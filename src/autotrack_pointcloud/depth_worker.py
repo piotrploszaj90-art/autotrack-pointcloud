@@ -68,6 +68,10 @@ CROSS_WEIGHT = 0.5         # weight of the agreement between frames, relative to
 CROSS_SAMPLES = 800        # pixel samples per frame pair at full weight
 SAMPLE_STEP = 7            # spacing of those samples in depth map pixels
 TO_ZERO = 5.0              # pull of the corrections towards none (keeps frames without data in place)
+SPREAD_LIMIT = 0.15        # the corrections may change the near/far proportions inside a picture by this much
+                           # (median of the frames, log depth): sound shots stay at 0.06-0.09, shots whose
+                           # frames agree on a common but wrong shape reach 0.27-0.30
+TO_ZERO_STRONG = 300.0     # above it the frames are matched again with this pull instead of TO_ZERO
 PARTNERS_NEAR = 4          # partner frames with the biggest overlap
 PARTNERS_FAR = 2           # and with the longest baseline among the rest
 MIN_OVERLAP = 0.3          # share of a frame another frame must see to be a partner
@@ -551,6 +555,7 @@ class JointScale:
         self.su, self.sv = wm / camera.width, hm / camera.height
         self.unknowns = len(views) * self.PARAMS
         self.theta = np.zeros(self.unknowns)
+        self.to_zero = TO_ZERO
         self.point_error = 0.0
         self.agreement_error = 0.0
         self._prepare()
@@ -701,13 +706,25 @@ class JointScale:
                 if b != a:
                     lhs += m.T
         # A weak pull towards no correction keeps frames without data where they are.
-        lhs[np.arange(n), np.arange(n)] += TO_ZERO
-        rhs -= TO_ZERO * self.theta
+        lhs[np.arange(n), np.arange(n)] += self.to_zero
+        rhs -= self.to_zero * self.theta
         return lhs, rhs
 
-    def run(self, report):
-        _, point0, _ = self._terms(JOINT_SIGMAS[-1])
-        before = float(np.median(np.concatenate(point0))) if point0 else 0.0
+    def spread(self):
+        """How much the corrections change the proportions inside a picture: the 10-90 % range of
+        the log depth change in a frame, median of the frames (0: every frame is only scaled)."""
+        spans = []
+        for k, vw in enumerate(self.views):
+            if len(vw["s_w"]) == 0:
+                continue
+            val, ok, _, _ = self._logdepth(k, vw["s_a"], vw["s_b"], vw["s_w"])
+            if not ok.any():
+                return float("inf")
+            lo, hi = np.percentile((val + np.log(vw["s_w"]))[ok], (10, 90))
+            spans.append(hi - lo)
+        return float(np.median(spans)) if spans else 0.0
+
+    def _solve(self, report):
         for it, limit in enumerate(JOINT_SIGMAS):
             parts, point_err, cross_err = self._terms(limit)
             if not parts:
@@ -719,6 +736,24 @@ class JointScale:
                 step = np.linalg.lstsq(lhs, rhs, rcond=None)[0]
             self.theta += step
             report(it + 1, len(JOINT_SIGMAS))
+
+    def run(self, report):
+        _, point0, _ = self._terms(JOINT_SIGMAS[-1])
+        before = float(np.median(np.concatenate(point0))) if point0 else 0.0
+        self._solve(report)
+        spread = self.spread()
+        if spread > SPREAD_LIMIT:
+            # Frames that see few points can agree with each other on a common but
+            # wrong (flattened, tilted) shape. Matched again with a stronger pull.
+            self.theta[:] = 0.0
+            self.to_zero = TO_ZERO_STRONG
+            self._solve(report)
+            held = self.spread()
+            info("the joint correction bent the depth too much (%.0f%%): matched again with a limit (%.0f%%)" % (
+                100.0 * spread, 100.0 * held))
+            if held > SPREAD_LIMIT:
+                info("still too much: the key frames keep their own scales")
+                self.theta[:] = 0.0
         parts, point_err, cross_err = self._terms(JOINT_SIGMAS[-1])
         self.point_error = float(np.median(np.concatenate(point_err))) if point_err else 0.0
         self.agreement_error = float(np.median(np.concatenate(cross_err))) if cross_err else 0.0

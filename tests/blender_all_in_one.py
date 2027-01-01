@@ -296,7 +296,7 @@ def run():
         raise AssertionError("depth mesh geometry changed after wall detection failure")
     if _tracked(scene):
         raise AssertionError("walls created despite find_surfaces failure")
-    if not any("Ściany nie powstały" in line for line in logs):
+    if not any("Walls not created" in line for line in logs):
         raise AssertionError(f"failure not logged through utils.log: {logs}")
     if summaries and "Walls not created:" not in summaries[-1]:
         raise AssertionError(f"summary missing wall failure: {summaries}")

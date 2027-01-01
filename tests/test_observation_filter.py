@@ -1,4 +1,4 @@
-"""Testy filtra obserwacji COLMAP (bez Blendera)."""
+"""COLMAP observation filter tests (no Blender)."""
 
 import importlib.util
 import os
@@ -98,7 +98,7 @@ def _write_model(folder, camera, images, points):
 
 
 def _read_model_simple(folder):
-    # prosty odczyt do asercji
+    # simple read for assertions
     cameras = []
     with open(os.path.join(folder, "cameras.txt")) as fh:
         for line in fh:
@@ -140,7 +140,7 @@ def _make_synthetic_model(folder, n_good=30, n_weak=3, weak_points=20, good_poin
     params = [1200.0, 960.0, 540.0, -0.01]
     camera = (model, width, height, params)
 
-    # punkty 3D przed kamerami
+    # 3D points in front of cameras
     n_all_pts = 300
     pts_xyz = np.column_stack([
         rng.uniform(-2, 2, n_all_pts),
@@ -149,18 +149,18 @@ def _make_synthetic_model(folder, n_good=30, n_weak=3, weak_points=20, good_poin
     ])
 
     images = []
-    # kamery patrzą w +Z, lekki ruch
+    # cameras look in +Z, slight movement
     for i in range(n_good + n_weak):
         angle = (i - (n_good + n_weak) / 2) * 0.002
-        # obrót wokół Y (mały) i przesunięcie X
+        # rotate around Y (slight) and translate X
         qw = np.cos(angle / 2)
         qx, qy, qz = 0.0, np.sin(angle / 2), 0.0
         R = _qvec_to_matrix(qw, qx, qy, qz)
         t = np.array([i * 0.01, 0.0, 0.0])
         is_weak = i >= n_good
         n_obs = weak_points if is_weak else good_points
-        # wybierz punkty widoczne
-        # rzut wszystkich, wybierz te w kadrze
+        # select visible points
+        # project all, pick those in frame
         u, v, valid = _project(model, params, R, t, pts_xyz)
         inside = valid & (u >= 10) & (u < width - 10) & (v >= 10) & (v < height - 10)
         candidates = np.nonzero(inside)[0]
@@ -171,28 +171,28 @@ def _make_synthetic_model(folder, n_good=30, n_weak=3, weak_points=20, good_poin
             xys.append((float(u[pi]), float(v[pi]), int(pi + 1)))  # point id = index+1
         images.append({"id": i + 1, "q": [qw, qx, qy, qz], "t": t.tolist(), "name": "frame_%04d.png" % (i + 1), "xys": xys, "R": R})
 
-    # dodaj złe obserwacje (duży błąd reprojekcji) do dobrych klatek
-    # przez przesunięcie współrzędnych 2D obserwacji
+    # add bad observations (high reprojection error) to good frames
+    # by shifting 2D coordinates of observations
     for i in range(n_good):
         xys = images[i]["xys"]
         n_bad = max(5, len(xys) // 10)
         for j in range(n_bad):
             x, y, pid = xys[j]
-            xys[j] = (x + 20.0, y + 20.0, pid)  # błąd 28 px
+            xys[j] = (x + 20.0, y + 20.0, pid)  # error ~28 px
 
-    # dla słabych klatek daj kilka bardzo złych obserwacji, żeby testować oszczędzanie
+    # for weak frames add a few very bad observations, to test saving
     for i in range(n_good, n_good + n_weak):
         xys = images[i]["xys"]
-        # większość zrób bardzo złymi, ale część zostaw jako dobre (do oddania od najmniejszego błędu)
+        # make most very bad, but leave some as good (to be returned starting from lowest error)
         for j in range(len(xys)):
             x, y, pid = xys[j]
             if j < 15:
-                xys[j] = (x + 50.0, y + 0.0, pid)  # bardzo złe
+                xys[j] = (x + 50.0, y + 0.0, pid)  # very bad
             elif j < 18:
-                xys[j] = (x + 3.0, y + 0.0, pid)   # ponad próg, ale małe (do ratowania)
-            # reszta (2) zostaje dobra
+                xys[j] = (x + 3.0, y + 0.0, pid)   # above threshold, but small (to be saved)
+            # rest (2) remain good
 
-    # zbuduj points3D tracki z images
+    # build points3D tracks from images
     tracks = {pid + 1: [] for pid in range(n_all_pts)}
     for im in images:
         for pt2d_idx, (x, y, pid) in enumerate(im["xys"]):
@@ -246,29 +246,29 @@ class ObservationFilterTests(unittest.TestCase):
             self.assertEqual(len(imgs_dst), 33)
             self.assertGreater(len(pts_dst), 0)
 
-            # średni błąd spada
+            # mean error drops
             src_errs = []
             for im in imgs_src:
-                # policz błąd z grubsza nie mamy tu; użyjemy wyniku
+                # rough error calculation; we'll use result
                 pass
-            # wynik mówi średni błąd zachowanych
+            # result says mean error of kept
             self.assertLess(res["mean_error"], 2.0)
             self.assertGreater(res["share_kept"], 0.5)
             self.assertLess(res["share_kept"], 1.0)
 
-            # słabe klatki trzymają próg (mniej niż min_points, więc próg = połowa wejścia)
-            # ostatnie 3 to słabe
+            # weak frames maintain threshold (less than min_points, so threshold = half of input)
+            # last 3 are weak
             for im in imgs_dst[-3:]:
                 n_keep = int(np.count_nonzero(im["pids"] >= 0))
-                # miały 20 punktów -> próg 10
+                # had 20 points -> threshold 10
                 self.assertGreaterEqual(n_keep, 10)
 
-            # dobre klatki straciły złe obserwacje, ale zostały >= min_points
+            # good frames lost bad observations, but remained >= min_points
             for im in imgs_dst[:30]:
                 n_keep = int(np.count_nonzero(im["pids"] >= 0))
                 self.assertGreaterEqual(n_keep, 100)
 
-            # są klatki oszczędzone (słabe miały połowę złych)
+            # there are saved frames (weak had half bad)
             self.assertGreaterEqual(res["saved_frames"], 1)
 
             # min_points_per_frame sensowne
@@ -285,7 +285,7 @@ class ObservationFilterTests(unittest.TestCase):
             observation_filter.filter_text_model(src, dst, max_error=2.0, min_points=50, min_track=3)
             _, images, points = _read_model_simple(dst)
 
-            # mapa obraz -> zestaw (point2d_idx, point3d_id)
+            # map image -> set (point2d_idx, point3d_id)
             obs_from_images = {}  # point3d_id -> list of (image_id, point2d_idx)
             for im in images:
                 image_id = int(im["pose"][0])
@@ -298,14 +298,14 @@ class ObservationFilterTests(unittest.TestCase):
                 pid = p["id"]
                 obs_from_points[pid] = [(int(a), int(b)) for a, b in p["track"]]
 
-            # te same klucze
+            # same keys
             self.assertEqual(set(obs_from_images.keys()), set(obs_from_points.keys()))
-            # te same obserwacje
+            # same observations
             for pid in obs_from_images:
                 self.assertEqual(sorted(obs_from_images[pid]), sorted(obs_from_points[pid]),
-                                 "niespójny track dla punktu %s" % pid)
+                                 "inconsistent track for point %s" % pid)
 
-            # błąd punktu przeliczony (nie ujemny, skończony)
+            # point error calculated (not negative, finite)
             for p in points:
                 self.assertTrue(np.isfinite(p["error"]))
                 self.assertGreaterEqual(p["error"], 0.0)
@@ -325,19 +325,19 @@ class ObservationFilterTests(unittest.TestCase):
             _, imgs1, pts1 = _read_model_simple(dst1)
             _, imgs2, pts2 = _read_model_simple(dst2)
 
-            # ten sam zestaw punktów i obserwacji
+            # same set of points and observations
             self.assertEqual([p["id"] for p in pts1], [p["id"] for p in pts2])
             for a, b in zip(imgs1, imgs2):
                 self.assertTrue(np.array_equal(a["pids"], b["pids"]))
 
-            # model identyczny (statystyki liczone względem wejścia mogą się różnić)
+            # model identical (statistics calculated against input may differ)
             self.assertAlmostEqual(res1["mean_error"], res2["mean_error"], places=10)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_weak_frame_track1_gets_second_observation(self):
-        # słaba klatka: wszystkie jej punkty są "oszczędzone" progiem klatki,
-        # a ich inne obserwacje są powyżej progu błędu -> bez poprawki tor=1.
+        # weak frame: all its points are "saved" by frame threshold,
+        # and their other observations are above error threshold -> without track=1 correction.
         tmp = tempfile.mkdtemp(prefix="obsf_")
         src = os.path.join(tmp, "src")
         dst = os.path.join(tmp, "dst")
@@ -345,16 +345,16 @@ class ObservationFilterTests(unittest.TestCase):
             model = "SIMPLE_PINHOLE"
             params = [1000.0, 640.0, 360.0]
             camera = (model, 1280, 720, params)
-            # 4 dobre klatki + 1 słaba
+            # 4 good frames + 1 weak
             rng = np.random.default_rng(7)
             n_good = 4
-            # wspólne punkty 3D widoczne wszędzie
+            # common 3D points visible everywhere
             shared_xyz = np.column_stack([
                 rng.uniform(-0.5, 0.5, 30),
                 rng.uniform(-0.3, 0.3, 30),
                 np.full(30, 5.0),
             ])
-            # dodatkowe punkty tylko dla dobrych klatek (żeby dobre miały >= min_points)
+            # extra points only for good frames (so that good have >= min_points)
             extra_xyz = np.column_stack([
                 rng.uniform(-0.5, 0.5, 120),
                 rng.uniform(-0.3, 0.3, 120),
@@ -367,7 +367,7 @@ class ObservationFilterTests(unittest.TestCase):
                 t = [i * 0.01, 0.0, 0.0]
                 R = _qvec_to_matrix(*q)
                 if i < n_good:
-                    # dobre klatki: widzą extra + shared
+                    # good frames: see extra + shared
                     xyz = all_xyz
                     u, v, valid = _project(model, params, R, np.array(t), xyz)
                     xys = []
@@ -376,12 +376,12 @@ class ObservationFilterTests(unittest.TestCase):
                             continue
                         uu, vv = float(u[pi]), float(v[pi])
                         pid = pi + 1
-                        # obserwacje shared są ZŁE w dobrych klatkach (powyżej progu)
+                        # shared observations are BAD in good frames (above threshold)
                         if pi < len(shared_xyz):
                             uu += 50.0
                         xys.append((uu, vv, pid))
                 else:
-                    # słaba klatka: widzi tylko shared (mało punktów < min_points)
+                    # weak frame: sees only shared (few points < min_points)
                     xyz = shared_xyz
                     u, v, valid = _project(model, params, R, np.array(t), xyz)
                     xys = []
@@ -407,13 +407,13 @@ class ObservationFilterTests(unittest.TestCase):
             res = observation_filter.filter_text_model(src, dst, max_error=2.0, min_points=50, min_track=3)
             _, imgs, pts = _read_model_simple(dst)
 
-            # żaden punkt nie ma toru < 2
+            # no point has track < 2
             for p in pts:
-                self.assertGreaterEqual(len(p["track"]), 2, "punkt %s ma tor %s" % (p["id"], len(p["track"])))
-            # słaba klatka (ostatnia) ma dotrzymany próg (30 punktów na wejściu < 50 => próg 30)
+                self.assertGreaterEqual(len(p["track"]), 2, "point %s has track %s" % (p["id"], len(p["track"])))
+            # weak frame (last) has met threshold (30 points at input < 50 => threshold 30)
             n_keep_weak = int(np.count_nonzero(imgs[-1]["pids"] >= 0))
             self.assertGreaterEqual(n_keep_weak, 30)
-            # spójność images <-> points3D
+            # consistency images <-> points3D
             obs_from_images = {}
             for im in imgs:
                 image_id = int(im["pose"][0])
@@ -424,13 +424,13 @@ class ObservationFilterTests(unittest.TestCase):
             self.assertEqual(set(obs_from_images.keys()), set(obs_from_points.keys()))
             for pid in obs_from_images:
                 self.assertEqual(sorted(obs_from_images[pid]), sorted(obs_from_points[pid]))
-            # min_points_per_frame respektuje próg słabej klatki
+            # min_points_per_frame respects weak frame threshold
             self.assertGreaterEqual(res["min_points_per_frame"], 30)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_random_models_invariants(self):
-        # kilka ziaren: min tor >= 2, progi klatek, spójność, drugi przebieg ostrzejszy
+        # a few seeds: min track >= 2, frame thresholds, consistency, second pass sharper
         for seed in (1, 2, 3, 5, 13):
             tmp = tempfile.mkdtemp(prefix="obsf_")
             src = os.path.join(tmp, "src")
@@ -442,27 +442,27 @@ class ObservationFilterTests(unittest.TestCase):
                 _, imgs_src, _ = _read_model_simple(src)
                 _, imgs, pts = _read_model_simple(dst)
 
-                # min tor >= 2 bez wyjątków
+                # min track >= 2 without exceptions
                 for p in pts:
-                    self.assertGreaterEqual(len(p["track"]), 2, "seed=%s pid=%s tor=%s" % (seed, p["id"], len(p["track"])))
+                    self.assertGreaterEqual(len(p["track"]), 2, "seed=%s pid=%s track=%s" % (seed, p["id"], len(p["track"])))
 
-                # progi klatek (dotrzymane gdy możliwe; tor>=2 jest niezmiennikiem twardym)
+                # frame thresholds (met when possible; track>=2 is a hard invariant)
                 for im_s, im_d in zip(imgs_src, imgs):
                     n_src = int(np.count_nonzero(im_s["pids"] >= 0))
                     n_dst = int(np.count_nonzero(im_d["pids"] >= 0))
                     threshold = n_src if n_src < 40 else 40
                     if n_dst < threshold:
-                        # dopuszczalne tylko gdy nie da się dobić bez tworzenia toru 1:
-                        # każda odrzucona obserwacja należy do punktu o torze 0 w wyniku.
+                        # allowed only when impossible to reach without creating track 1:
+                        # each rejected observation belongs to a point with track 0 in result.
                         kept_pids = set(int(x) for x in im_d["pids"] if x >= 0)
                         src_pids = [int(x) for x in im_s["pids"] if x >= 0]
                         dst_point_ids = {p["id"] for p in pts}
                         for pid in src_pids:
                             if pid not in kept_pids:
                                 self.assertNotIn(pid, dst_point_ids,
-                                                 "seed=%s img=%s pid=%s dałoby się uratować próg" % (seed, im_s["pose"][0], pid))
+                                                 "seed=%s img=%s pid=%s the threshold could have been kept" % (seed, im_s["pose"][0], pid))
 
-                # spójność
+                # consistency
                 obs_from_images = {}
                 for im in imgs:
                     image_id = int(im["pose"][0])
@@ -479,7 +479,7 @@ class ObservationFilterTests(unittest.TestCase):
                 _, imgs2, pts2 = _read_model_simple(dst2)
                 for p in pts2:
                     self.assertGreaterEqual(len(p["track"]), 2, "seed=%s pass2 pid=%s" % (seed, p["id"]))
-                # spójność po 2. przebiegu
+                # consistency after 2nd pass
                 obs2i = {}
                 for im in imgs2:
                     image_id = int(im["pose"][0])
@@ -508,7 +508,7 @@ class ObservationFilterTests(unittest.TestCase):
                 res = observation_filter.filter_text_model(src, dst, max_error=2.0)
                 self.assertEqual(res["min_points_per_frame"], 0)
 
-            # nieobsługiwany model
+            # unsupported model
             src = os.path.join(tmp, "src_bad")
             dst = os.path.join(tmp, "dst_bad")
             os.makedirs(src, exist_ok=True)
@@ -553,7 +553,7 @@ class ObservationFilterTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_stop_interrupts_every_stage(self):
-        """Esc: filtr kończy się przy najbliższym sprawdzeniu, na każdym etapie, także przy zapisie."""
+        """Esc: filter finishes at next check, at any stage, also during write."""
         tmp = tempfile.mkdtemp(prefix="obsf_stop_")
         src = os.path.join(tmp, "src")
         dst = os.path.join(tmp, "dst")
@@ -584,7 +584,7 @@ class ObservationFilterTests(unittest.TestCase):
         src = os.path.join(tmp, "src")
         dst = os.path.join(tmp, "dst")
         try:
-            # model testowy (mniejszy, żeby cały plik <8s; proporcja 500x3000 mierzona osobno)
+            # test model (smaller, so whole file <8s; 500x3000 ratio measured separately)
             rng = np.random.default_rng(0)
             model = "SIMPLE_RADIAL"
             width, height = 1920, 1080
@@ -621,7 +621,7 @@ class ObservationFilterTests(unittest.TestCase):
                     u = np.where(bad, u + 30.0, u)
                     fh.write("%d 1 0 0 0 %.9g 0 0 1 f_%04d.png\n" % (i + 1, t[0], i + 1))
                     pids = (chosen + 1).astype(np.int64)
-                    # zapis hurtowy
+                    # bulk write
                     flat = np.empty(n_obs * 3, dtype=object)
                     flat[0::3] = np.round(u, 3)
                     flat[1::3] = np.round(v, 3)
@@ -634,7 +634,7 @@ class ObservationFilterTests(unittest.TestCase):
             with open(os.path.join(src, "points3D.txt"), "w") as fh:
                 fh.write("# 3D point list with one line of data per point:\n")
                 fh.write("#   POINT3D_ID, X, Y, Z, R, G, B, ERROR, TRACK[] as (IMAGE_ID, POINT2D_IDX)\n")
-                # count
+                # point count
                 used = [pid for pid in range(1, n_pts + 1) if all_tracks[pid]]
                 fh.write("# Number of points: %d, mean track length: 0\n" % len(used))
                 for pid in used:

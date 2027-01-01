@@ -1,24 +1,24 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Pion sceny z podłogi, sufitu i ścian znalezionych w siatce (sam NumPy, bez bpy).
+"""Scene vertical from floor, ceiling, and walls found in the grid (NumPy only, no bpy).
 
-Szukany jest kierunek, do którego podłoga i sufit są prostopadłe, a ściany
-równoległe. Siatka głębi bywa wygięta: na filmie sali lekcyjnej jej blaty
-i ściany odbiegały od pionu widocznego w obrazie o 2-15 stopni, każde inaczej,
-a pion toru kamery tylko o 2-3. Dlatego liczy się zgodność powierzchni: pewność
-jest duża tylko wtedy, gdy wszystkie wskazują ten sam pion i jest ich więcej,
-niż potrzeba do jego wyliczenia.
+The goal is a direction where floor and ceiling are perpendicular, and walls
+parallel. The depth grid is distorted: in the classroom video, its surfaces
+deviated from the image vertical by 2-15 degrees, each differently,
+while the camera path vertical only by 2-3. Thus, surface consistency counts:
+confidence is high only if all point to the same vertical and there are more
+than needed for its calculation.
 """
 
 import math
 
 import numpy as np
 
-_WORST = 6.0        # stopnie: przy takiej niezgodności jednej powierzchni pewność spada do 0
-_ENOUGH_SHARE = 0.3  # część siatki, którą powierzchnie mają pokrywać
-_MIN_GAP = 0.02     # poniżej tego kierunek nie jest wyznaczony (np. same ściany równoległe)
+_WORST = 6.0        # degrees: at this surface discrepancy, confidence drops to 0
+_ENOUGH_SHARE = 0.3  # share of the grid surfaces must cover
+_MIN_GAP = 0.02     # below this, direction is not determined (e.g., only parallel walls)
 _PASSES = 4
-_UNSURE = 0.4       # najwyższa pewność bez nadmiarowej powierzchni do sprawdzenia
-_SAME_DEG = 10.0    # stopnie: płaszczyzny bliżej niż to wskazują ten sam kąt pionu
+_UNSURE = 0.4       # highest confidence without an extra surface for verification
+_SAME_DEG = 10.0    # degrees: planes closer than this indicate the same vertical angle
 _SAME_COS = math.cos(math.radians(_SAME_DEG))
 
 
@@ -29,7 +29,7 @@ def _unit(v):
 
 
 def _fitted_normal(surface):
-    """Kierunek normalnej ``fitted``; ``None``, gdy jest zerowa, NaN-owa albo nieskończona."""
+    """Direction of the `fitted` normal; `None` if zero, NaN, or infinite."""
     v = np.asarray(surface["fitted"], dtype=np.float64).reshape(3)
     if not bool(np.all(np.isfinite(v))):
         return None
@@ -38,12 +38,12 @@ def _fitted_normal(surface):
 
 
 def angle(a, b):
-    """Kąt między kierunkami w stopniach."""
+    """Angle between directions in degrees."""
     return math.degrees(math.acos(max(-1.0, min(1.0, float(np.sum(_unit(a) * _unit(b)))))))
 
 
 def up_from_surfaces(surfaces, up=(0.0, 0.0, 1.0)):
-    """``(pion, pewność 0-1)`` najlepiej pasujący do wyniku ``walls.find_surfaces``."""
+    """`(vertical, confidence 0-1)` best matching the `walls.find_surfaces` result."""
     base = _unit(up)
     used = [s for s in surfaces if _fitted_normal(s) is not None]
     total = sum(float(s["share"]) for s in used)
@@ -51,7 +51,7 @@ def up_from_surfaces(surfaces, up=(0.0, 0.0, 1.0)):
         return base, 0.0
     matrix = np.zeros((3, 3))
     checks = 0
-    flats = []  # osie policzonych płaszczyzn poziomych: podłoga i sufit w jednej osi to jedno
+    flats = []  # axes of calculated horizontal planes: floor and ceiling as one
     for s in used:
         n = _fitted_normal(s)
         wall = s["kind"] in ("wall", "front")
@@ -72,16 +72,16 @@ def up_from_surfaces(surfaces, up=(0.0, 0.0, 1.0)):
         off = angle(s["fitted"], result)
         worst = max(worst, abs(90.0 - off) if s["kind"] in ("wall", "front") else min(off, 180.0 - off))
     confidence = max(0.0, 1.0 - worst / _WORST) * min(1.0, total / _ENOUGH_SHARE)
-    # Dwa kąty pionu: dwie ściany albo sama podłoga pasują zawsze, więc niczego nie potwierdzają.
+    # Two vertical angles: two walls or the floor alone always fit, confirming nothing.
     return result, confidence if checks >= 3 else min(confidence, _UNSURE)
 
 
 def estimate_up(find, up=(0.0, 0.0, 1.0), max_tilt=20.0):
-    """``(pion, pewność 0-1)`` sceny; bez wyniku zwraca ``up`` i 0.
+    """`(vertical, confidence 0-1)` of the scene; returns `up` and 0 if no result.
 
     ``find(up)`` zwraca powierzchnie z ``walls.find_surfaces`` dla danego pionu.
-    Po poprawieniu pionu szuka się ich jeszcze raz, bo mocno pochylone mogły
-    zostać za pierwszym razem pominięte.
+    After correcting the vertical, they are searched again, as heavily tilted ones
+    could have been skipped the first time.
     """
     base = _unit(up)
     current, confidence = base, 0.0

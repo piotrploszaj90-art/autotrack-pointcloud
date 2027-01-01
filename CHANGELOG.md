@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.1
+
+1. **False walls removed** — false walls standing in front of the camera are removed.
+2. **Door and passage openings** — walls have openings where the camera sees through a door or passage (a wall then consists of several parts).
+3. **Tilted walls detected** — walls tilted on footage by up to 15 degrees are found.
+4. **Stable depth mesh** — the depth mesh no longer bends heavily on dark videos.
+
 ## 1.7.0
 
 1. **English interface** — the add-on is now in English. When Blender itself is set to Polish, the add-on is in Polish.

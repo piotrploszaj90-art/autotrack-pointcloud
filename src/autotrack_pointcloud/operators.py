@@ -38,7 +38,7 @@ def _solve_clip(context):
 
 
 def _blad_dysku(ex):
-    """Czytelny komunikat o braku miejsca lub innym błędzie pliku."""
+    """Readable message about missing disk space or other file error."""
     if getattr(ex, "errno", None) == errno.ENOSPC:
         return tr("Out of disk space. Free up space or select a different working folder and try again")
     return tr("Failed to write or read file (%s)") % (ex.strerror or ex)

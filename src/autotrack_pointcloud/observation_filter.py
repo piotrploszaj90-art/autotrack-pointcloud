@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Filtr obserwacji modelu COLMAP (tekst lub binarny), oszczędzający słabe klatki (bez bpy)."""
+"""COLMAP model observation filter (text or binary), sparing weak frames (without bpy)."""
 
 import importlib.util
 import os
@@ -24,7 +24,7 @@ def _check_cancelled(cancelled):
 
 
 def _qvec_to_matrix(qw, qx, qy, qz):
-    # world -> camera (COLMAP), wzór na składowych, bez @
+    # world -> camera (COLMAP), formula on components, without @
     return np.array([
         [1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy - qz * qw),     2 * (qx * qz + qy * qw)],
         [2 * (qx * qy + qz * qw),     1 - 2 * (qx * qx + qz * qz), 2 * (qy * qz - qx * qw)],
@@ -138,7 +138,7 @@ def _parse_points(path, cancelled=None):
 
 
 def _project(model, params, R, t, xyz):
-    """Rzut punktów świata do obrazu. Zwraca (u, v, valid). Bez @/np.dot."""
+    """Project world points to image. Returns (u, v, valid). Without @/np.dot."""
     x = xyz[:, 0] - t[0]
     y = xyz[:, 1] - t[1]
     z = xyz[:, 2] - t[2]
@@ -185,17 +185,17 @@ def _project(model, params, R, t, xyz):
 
 
 def _frame_threshold(n_obs, min_points):
-    # klatka nie może zejść poniżej min(min_points, połowa punktów na wejściu,
-    # gdy miała ich mniej niż min_points).
-    # Słabe klatki (< min_points): próg = liczba punktów na wejściu (nic nie usuwamy),
-    # co spełnia warunek połowy i daje stabilny drugi przebieg.
+    # frame cannot drop below min(min_points, half of input points,
+    # when it had fewer than min_points).
+    # Weak frames (< min_points): threshold = input point count (remove nothing),
+    # which satisfies the half condition and gives a stable second pass.
     if n_obs < min_points:
         return int(n_obs)
     return int(min_points)
 
 
 def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelled=None, binary=False):
-    """Filtruje obserwacje modelu COLMAP (tekst) i zapisuje do dst."""
+    """Filters COLMAP model observations (text) and writes to dst."""
     if os.path.abspath(src) != os.path.abspath(dst):
         if os.path.exists(dst):
             shutil.rmtree(dst)
@@ -214,7 +214,7 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
         if 0 <= pid <= max_pid:
             pid_lookup[pid] = idx
 
-    # liczba obserwacji na wejściu na klatkę (tylko ważne point3d_id)
+    # input observations count per frame (only valid point3d_id)
     frame_obs_count = []
     for img in images:
         _check_cancelled(cancelled)
@@ -223,13 +223,13 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
 
     thresholds = np.array([_frame_threshold(int(n), min_points) for n in frame_obs_count], dtype=np.int32)
 
-    # dla każdej obserwacji (obraz, lokalny indeks punktu 2D) liczymy błąd
-    # przechowujemy per-obraz: maska keep i błędy
+    # for each observation (image, local 2D point index) compute error
+    # store per-image: keep mask and errors
     per_image_keep = []
     per_image_err = []
-    per_image_pidindex = []  # indeks w tablicy points, -1 gdy brak
+    per_image_pidindex = []  # index in points array, -1 if none
 
-    # przygotuj xyz punktów jako tablica
+    # prepare point xyz as array
     if n_points:
         xyz_all = np.array([p["xyz"] for p in points], dtype=np.float64)
     else:
@@ -273,14 +273,14 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
                 e = np.where(infront, e, np.inf)
                 errs[valid_idx] = e
                 pidx[valid_idx] = valid_pindex
-                # wstępnie: zachowaj te w progu błędu
+                # preliminary: keep those within error threshold
                 keep[valid_idx] = e <= float(max_error)
 
         per_image_keep.append(keep)
         per_image_err.append(errs)
         per_image_pidindex.append(pidx)
 
-    # Reguła 1: klatka nie może zejść poniżej progu — oddaj obserwacje o najmniejszym błędzie.
+    # Rule 1: frame cannot drop below threshold — give back the observations with the smallest error.
     saved_frames = 0
     for i, img in enumerate(images):
         _check_cancelled(cancelled)
@@ -294,7 +294,7 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
         threshold = int(thresholds[i])
         n_keep = int(np.count_nonzero(keep & valid_obs))
         if n_keep < threshold:
-            # oddaj od najmniejszego błędu (spośród odrzuconych, ale realnych obserwacji)
+            # give back starting from the smallest error (among dropped, but real observations)
             dropped = np.nonzero(valid_obs & (~keep))[0]
             if len(dropped):
                 order = dropped[np.argsort(errs[dropped], kind="mergesort")]
@@ -318,8 +318,8 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
         k = per_image_keep[ii]; px = per_image_pidindex[ii]
         return int(np.count_nonzero(k & (px >= 0)))
 
-    # Reguła 2: punkt z torem krótszym niż min_track wypada w całości,
-    # CHYBA że klatka spadłaby przez to poniżej swojego progu.
+    # Rule 2: point with track shorter than min_track drops entirely,
+    # UNLESS frame would drop below its threshold because of this.
     track_len = _recompute_track_len()
 
     short_points = np.nonzero((track_len > 0) & (track_len < int(min_track)))[0]
@@ -352,9 +352,9 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
                 for (i, j) in obs:
                     per_image_keep[i][j] = False
 
-    # Niezmiennik twardy: każdy zachowany punkt ma tor >= 2 (w różnych klatkach).
-    # Punkt z torem 1: oddaj mu najlepszą odrzuconą obserwację z innej klatki
-    # (najmniejszy błąd, skończony); gdy brak -> usuń punkt.
+    # Hard invariant: every kept point has track >= 2 (in different frames).
+    # Point with track 1: give back its best dropped observation from another frame
+    # (smallest error, finite); if none -> delete point.
     track_len = _recompute_track_len()
     ones = np.nonzero(track_len == 1)[0]
     if len(ones):
@@ -389,16 +389,16 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
             if bi >= 0 and bi != ko[0]:
                 per_image_keep[bi][bj] = True
             else:
-                # brak innej obserwacji -> usuń punkt (może naruszyć próg klatki)
+                # no other observation -> delete point (may violate frame threshold)
                 i, j = ko
                 per_image_keep[i][j] = False
 
-    # Ratowanie progów klatek po usunięciach: oddawaj odrzucone obserwacje od
-    # najmniejszego błędu, tylko takie, których punkt ma po tym tor >= 2.
-    # (punkt z torem 0 dostałby tor 1 -> niedozwolone; z torem 1 -> tor 2, OK;
-    #  z torem >=2 -> zostaje >=2).
+    # Saving frame thresholds after deletions: give back dropped observations from
+    # smallest error, only those whose point has track >= 2 after this.
+    # (point with track 0 would get track 1 -> disallowed; with track 1 -> track 2, OK;
+    #  with track >=2 -> stays >=2).
     track_len = _recompute_track_len()
-    # kilka przejść (przywrócenie może zmienić track_len punktów o torze 1)
+    # several passes (restoration may change track_len of points with track 1)
     for _pass in range(3):
         changed = False
         for i in range(len(images)):
@@ -419,23 +419,23 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
                 pi = int(pidx[j])
                 tl = int(track_len[pi])
                 if tl >= 2:
-                    # bezpieczne: punkt dalej ma tor >=2
+                    # safe: point still has track >= 2
                     pass
                 elif tl == 1:
-                    # stanie się 2 (inna klatka niż ta jedna zachowana) -> OK
+                    # will become 2 (different frame than that single kept one) -> OK
                     pass
                 else:
-                    # tl == 0 -> dałoby tor 1, zakazane
+                    # tl == 0 -> would give track 1, forbidden
                     continue
                 if not np.isfinite(errs[j]):
-                    # preferuj skończone, ale jeśli nic innego nie ma, i tak lepsze niż brak progu?
-                    # trzymaj się skończonych najpierw; nieskończone na końcu
+                    # prefer finite, but if nothing else, still better than no threshold?
+                    # stick to finite first; infinite at the end
                     continue
                 per_image_keep[i][j] = True
                 track_len[pi] = tl + 1
                 n_keep += 1
                 changed = True
-            # jeśli nadal brakuje, dopuść nieskończone błędy (rzadkie), nadal z warunkiem toru
+            # if still missing, allow infinite errors (rare), still with track condition
             if n_keep < threshold:
                 for j in order:
                     if n_keep >= threshold:
@@ -453,9 +453,9 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
         if not changed:
             break
 
-    # Ostateczne wymuszenie: żaden punkt o torze < 2 nie zostaje (bez wyjątków).
-    # (Jeśli usunięcie znowu zepchnie klatkę poniżej progu, próg i tak nie może
-    # być spełniony punktami o torze 1; zostawiamy klatkę jak jest — ale to skrajny przypadek.)
+    # Final enforcement: no point with track < 2 remains (without exceptions).
+    # (If deletion again pushes frame below threshold, threshold cannot be met
+    # anyway with points of track 1; we leave frame as is — but this is an extreme case.)
     track_len = _recompute_track_len()
     bad = np.nonzero((track_len > 0) & (track_len < 2))[0]
     if len(bad):
@@ -506,11 +506,11 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
     if min_points_frame is None:
         min_points_frame = 0
 
-    # Buduj nowe tracki punktów i filtruj punkty bez toru
-    # potrzebujemy mapę (image_id, point2d_idx) -> kept? ale łatwiej zbudować z images
-    # Zbuduj track per point z zachowanych obserwacji
+    # Build new point tracks and filter points without track
+    # we need map (image_id, point2d_idx) -> kept? but easier to build from images
+    # Build track per point from kept observations
     kept_tracks = [[] for _ in range(n_points)]
-    # do przeliczenia błędu punktu potrzebujemy błędy obserwacji
+    # to recompute point error we need observation errors
     kept_errs_for_point = [[] for _ in range(n_points)]
 
     image_id_by_index = [img["image_id"] for img in images]
@@ -531,7 +531,7 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
         tr = kept_tracks[pi]
         if len(tr) == 0:
             continue
-        # przelicz ERROR punktu jako średni błąd obserwacji
+        # recompute point ERROR as mean observation error
         e = float(np.mean(kept_errs_for_point[pi])) if kept_errs_for_point[pi] else float(p["error"])
         new_points.append({
             "point_id": p["point_id"],
@@ -625,7 +625,7 @@ def _write_points(path, new_points, cancelled=None):
                      _fmt(xyz[0]), _fmt(xyz[1]), _fmt(xyz[2]),
                      str(int(rgb[0])), str(int(rgb[1])), str(int(rgb[2])),
                      _fmt(p["error"])]
-            # track jako płaska lista
+            # track as flat list
             if isinstance(tr, np.ndarray):
                 flat = tr.reshape(-1).astype(np.int64).tolist()
                 parts.extend([str(x) for x in flat])

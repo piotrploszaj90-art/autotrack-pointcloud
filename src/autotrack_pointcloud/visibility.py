@@ -1,33 +1,34 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Ściany a to, co widziała kamera.
+"""Walls and what the camera sees.
 
-Przez prawdziwą ścianę kamera nie przechodzi i nie widać przez nią innych rzeczy.
-Ścianę, która temu przeczy, ten moduł przycina do kawałków popartych jej własnymi
-punktami; w przejściu zostaje otwór. Sam numpy.
+The camera cannot pass through real walls, nor see through them. Any wall
+that contradicts this is trimmed to parts supported by its own points;
+a hole remains in the passage. NumPy only.
 """
-
 import numpy as np
 
-_MIN_FRAMES = 5        # z mniejszej liczby różnych położeń kamery nic nie wynika
-_MIN_RAYS = 1000       # ...i z mniejszej liczby promieni też
-_CELLS = 48            # oczka bufora głębokości na dłuższym boku kadru
-_SAME_DEPTH = 1.1      # punkt tyle razy dalej niż najbliższy w oczku jest zasłonięty
-_MAX_POINTS = 60000    # z tylu punktów biegną promienie (bufor liczy się ze wszystkich)
-_MARGIN = 0.03         # bliżej płaszczyzny (część rozmiaru sceny) punkt należy do ściany
-_MAX_BLOCKED = 0.10    # ściana może zasłonić najwyżej taką część promieni z klatek, w których ją widać
-_ROWS = 12             # oczka ściany na jej wysokość
-_THROUGH = 2.0         # słup oczek jest pusty, gdy tyle razy więcej promieni go przebija niż w nim kończy
-_SUPPORT = 0.25        # słup jest poparty od takiej części średniej liczby własnych punktów
-_SUPPORT_ROWS = 3      # ...leżących na takiej części wysokości (listwa czy brzeg łóżka to nie ściana)
-_SAME_COS = 0.94       # ściana przed prostowaniem jest obrócona o mniej niż 20 stopni
-_MIN_COLUMNS = 3       # węższy kawałek ściany odpada, a węższa szczelina się zasklepia (ćwierć wysokości)
+_MIN_FRAMES = 5        # fewer distinct camera positions than this prove nothing
+_MIN_RAYS = 1000       # ...and neither do fewer rays than this
+_CELLS = 48            # depth buffer cells along the longer side of the frame
+_SAME_DEPTH = 1.1      # a point this many times farther than the nearest one in its cell is hidden
+_MAX_POINTS = 60000    # rays are cast from at most this many points (the buffer uses all of them)
+_MARGIN = 0.03         # a point closer to the plane than this (share of scene size) belongs to the wall
+_MAX_BLOCKED = 0.10    # a wall may block at most this share of rays from the frames that see it
+_ROWS = 12             # wall cells along its height
+_THROUGH = 2.0         # a column of cells is empty when this many times more rays pierce it than end in it
+_LEAK = 4.0            # in a single cell up to this many times more rays may slip between the points of a solid wall
+_SUPPORT = 0.25        # a column is supported from this share of the average number of own points
+_SUPPORT_ROWS = 3      # ...lying in at least this many rows (a skirting board or bed edge is not a wall)
+_FILLED_ROWS = 10      # a column hardly seen by the camera still counts with points in this many rows
+_SAME_COS = 0.94       # straightening rotates a wall by less than 20 degrees
+_MIN_COLUMNS = 3       # a narrower piece of wall is dropped and a narrower gap is closed (a quarter of the height)
 
 
 def visible_rays(points, cameras):
-    """Punkty widoczne z każdej kamery: lista (położenie kamery, punkty N x 3).
+    """Points visible from each camera: list (camera pos, N x 3 points).
 
-    ``cameras``: krotki (położenie, obrót 3x3, kadr); kamera patrzy wzdłuż swojej osi -Z,
-    a kadr to (x0, x1, y0, y1) w odległości 1 od niej.
+    `cameras`: tuples (pos, 3x3 rotation, frame); camera looks along its -Z axis,
+    and frame is (x0, x1, y0, y1) at distance 1 from it.
     """
     points = np.asarray(points, dtype=np.float64)
     points = points[np.isfinite(points).all(axis=1)]
@@ -55,16 +56,15 @@ def visible_rays(points, cameras):
         rays.append((np.asarray(position, dtype=np.float64), points[index[seen]]))
     return rays
 
-
 def _scene_size(points):
     low, high = np.percentile(points, [2.0, 98.0], axis=0)
     return float(np.linalg.norm(high - low))
 
 
 def _hits(surface, start, end, margin):
-    """Gdzie odcinki start -> end trafiają w prostokąt: (przebite, własne, u, v), u i v od 0 do 1.
+    """Where segments start -> end hit a rectangle: (pierced, own, u, v), u and v from 0 to 1.
 
-    Własny odcinek kończy się na ścianie, przebity wyraźnie za nią.
+    A segment of its own ends at the wall, a pierced one clearly behind it.
     """
     corners = np.asarray(surface["corners"], dtype=np.float64)
     origin, along, upward = corners[0], corners[1] - corners[0], corners[3] - corners[0]
@@ -80,10 +80,10 @@ def _hits(surface, start, end, margin):
 
 
 def _sources(surface, found, margin):
-    """Powierzchnie przed prostowaniem, z których powstała ściana.
+    """Surfaces before straightening from which the wall was created.
 
-    Prostowanie odsuwa pochyloną ścianę od jej własnych punktów, więc te punkty
-    trzeba poznać po dawnej płaszczyźnie: nie świadczą, że widać coś za ścianą.
+    Straightening moves a tilted wall away from its own points, so these points
+    must be recognized by the old plane: they do not testify that something is visible behind the wall.
     """
     return [s for s in found if s["kind"] == surface["kind"] and s is not surface
             and float(s["normal"] @ surface["normal"]) >= _SAME_COS
@@ -91,8 +91,8 @@ def _sources(surface, found, margin):
 
 
 def _measure(surface, rays, margin, sources=()):
-    """Promienie przebijające ścianę i kończące się na niej w jej oczkach, miejsca przejścia
-    kamery i liczba promieni z klatek, w których ścianę widać."""
+    """Rays piercing the wall and ending on it in its cells, camera crossing points
+    and the number of rays from frames in which the wall is visible."""
     corners = np.asarray(surface["corners"], dtype=np.float64)
     width, height = (float(np.linalg.norm(corners[i] - corners[0])) for i in (1, 3))
     columns = max(1, int(np.ceil(_ROWS * width / height - 1e-6)))
@@ -113,19 +113,19 @@ def _measure(surface, rays, margin, sources=()):
 
 
 def blocked_share(surface, rays, margin, sources=()):
-    """Jaka część promieni z klatek, w których widać ścianę, ją przebija."""
+    """What share of rays from frames in which the wall is visible pierces it."""
     through, _own, _passed, total = _measure(surface, rays, margin, sources)
     return float(through.sum()) / max(1, total)
 
 
 def _runs(mask):
-    """Odcinki [początek, koniec) samych prawd."""
+    """Runs [start, end) of consecutive True values."""
     edges = np.flatnonzero(np.diff(np.concatenate([[False], mask, [False]]).astype(int)))
     return list(zip(edges[::2].tolist(), edges[1::2].tolist()))
 
 
 def _piece(surface, columns, rows, grid, own):
-    """Fragment ściany z podanych oczek."""
+    """Wall fragment from the given cells."""
     corners = np.asarray(surface["corners"], dtype=np.float64)
     along, upward = corners[1] - corners[0], corners[3] - corners[0]
     (u0, u1), (v0, v1) = (np.array(columns) / grid[1], np.array(rows) / grid[0])
@@ -134,26 +134,49 @@ def _piece(surface, columns, rows, grid, own):
         [corners[0] + u * along + v * upward for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]))
 
 
-def _cut(surface, rays, margin, sources):
-    """Kawałki ściany, które mają własne punkty i niczego nie zasłaniają."""
+def _open_cells(through, own):
+    """Rays piercing each cell, without the ones that slipped between the points of a solid wall.
+
+    A sparse cloud does not stop every ray, so a cell with enough points of its own is solid.
+    """
+    return np.where(through > _LEAK * own, through, 0.0)
+
+
+def _filled_columns(surface, points, margin, grid):
+    """Columns with points of the cloud in most rows: a wall, even where the camera hardly saw it."""
+    corners = np.asarray(surface["corners"], dtype=np.float64)
+    along, upward = corners[1] - corners[0], corners[3] - corners[0]
+    at = points[np.abs(points @ surface["normal"] + surface["d"]) <= margin] - corners[0]
+    u, v = at @ along / (along @ along), at @ upward / (upward @ upward)
+    inside = (u >= 0.0) & (u < 1.0) & (v >= 0.0) & (v < 1.0)
+    filled = np.zeros(grid, dtype=bool)
+    filled[(v[inside] * grid[0]).astype(int), (u[inside] * grid[1]).astype(int)] = True
+    return filled.sum(axis=0) >= _FILLED_ROWS
+
+
+def _cut(surface, rays, margin, sources, points):
+    """Wall pieces that have their own points and don't block anything."""
     through, own, passed, total = _measure(surface, rays, margin, sources)
     if not len(passed) and through.sum() <= _MAX_BLOCKED * total:
         return [surface]
     grid = own.shape
-    empty = through.sum(axis=0) > _THROUGH * own.sum(axis=0)
+    through = _open_cells(through, own)
+    # points above a door must not hide the opening below them, hence also the count of open cells
+    empty = (through.sum(axis=0) > _THROUGH * own.sum(axis=0)) | ((through > 0).sum(axis=0) > _ROWS / 2)
     for start, end in _runs(empty):
         if end - start < _MIN_COLUMNS and start > 0 and end < grid[1]:
             empty[start:end] = False
-    for column in passed:  # tędy przeszedł człowiek z kamerą
+    for column in passed:  # the person with the camera walked through here
         empty[max(0, column - 1):column + 2] = True
     supported = ~empty & (own.sum(axis=0) >= _SUPPORT * own.sum() / grid[1]) & ((own > 0).sum(axis=0) >= _SUPPORT_ROWS)
+    filled = supported | (~empty & _filled_columns(surface, points, margin, grid))
     runs = []
     for start, end in _runs(~empty):
-        columns = np.flatnonzero(supported[start:end])
-        if len(columns) and columns[-1] + 1 - columns[0] >= _MIN_COLUMNS:
+        columns = np.flatnonzero(filled[start:end])
+        if supported[start:end].any() and columns[-1] + 1 - columns[0] >= _MIN_COLUMNS:
             runs.append((start + int(columns[0]), start + int(columns[-1]) + 1))
     pieces = [_piece(surface, run, (0, grid[0]), grid, own) for run in runs]
-    for (_start, left), (right, _end) in zip(runs, runs[1:]):  # nad drzwiami i pod oknem ściana zostaje
+    for (_start, left), (right, _end) in zip(runs, runs[1:]):  # the wall stays above a door and below a window
         rows = np.flatnonzero(through[:, left:right].sum(axis=1) > 0.01 * through[:, left:right].sum())
         if not len(rows):
             continue
@@ -163,16 +186,17 @@ def _cut(surface, rays, margin, sources):
     kept = []
     for piece in pieces:
         through, own, passed, total = _measure(piece, rays, margin, sources)
+        through = _open_cells(through, own)
         if not len(passed) and through.sum() <= _MAX_BLOCKED * total and through.sum() <= _THROUGH * own.sum():
             kept.append(piece)
     return sorted(kept, key=lambda piece: piece["share"], reverse=True)
 
 
 def open_walls(surfaces, points, cameras, found=()):
-    """Przycina albo usuwa ściany, przez które kamera przeszła lub widziała dużą część sceny.
+    """Trims or removes walls the camera passed through or saw a large part of the scene through.
 
-    ``found``: te same powierzchnie przed prostowaniem. Podłogi, sufitu i frontów nie rusza.
-    Gdy kamer lub promieni jest za mało, zwraca wejście.
+    `found`: same surfaces before straightening. Floors, ceilings, and fronts are left alone.
+    If there are too few cameras or rays, returns input.
     """
     if len({tuple(np.round(position, 6)) for position, _rotation, _frame in cameras}) < _MIN_FRAMES:
         return surfaces
@@ -180,13 +204,15 @@ def open_walls(surfaces, points, cameras, found=()):
     if sum(len(seen) for _position, seen in rays) < _MIN_RAYS:
         return surfaces
     margin = scene_margin(points)
+    points = np.asarray(points, dtype=np.float64)
+    points = points[np.isfinite(points).all(axis=1)]
     result = []
     for surface in surfaces:
-        result += _cut(surface, rays, margin, _sources(surface, found, margin)) if surface["kind"] == "wall" else [surface]
+        result += _cut(surface, rays, margin, _sources(surface, found, margin), points) if surface["kind"] == "wall" else [surface]
     return result
 
 
 def scene_margin(points):
-    """Odległość od płaszczyzny ściany, do której punkt jeszcze do niej należy."""
+    """Distance from the wall plane to which a point still belongs."""
     points = np.asarray(points, dtype=np.float64)
     return _MARGIN * _scene_size(points[np.isfinite(points).all(axis=1)])

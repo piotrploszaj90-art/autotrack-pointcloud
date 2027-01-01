@@ -24,10 +24,10 @@ _SIN_ALONG = math.sin(math.radians(12.0))  # ...or to a right angle share one di
 _SHARED = 0.3        # a wall with more of its points on a larger wall is that wall again
 _FLOOR_SHARE = 0.02  # a floor mostly hidden by furniture still counts from this share on ...
 _BELOW_FLOOR = 0.03  # ... and a surface with more of the scene below it is a table top
-_FRONT_GAP_H = 0.08     # odsuniecie frontu przed sciane jako ulamek wysokosci sceny (dla 2,5 m: 0,20 m)
-_FRONT_MARGIN_H = 0.06  # margines obszaru sciany jako ulamek wysokosci sceny (dla 2,5 m: 0,15 m)
+_FRONT_GAP_H = 0.08     # front offset before wall as a share of scene height (for 2.5 m: 0.20 m)
+_FRONT_MARGIN_H = 0.06  # wall area margin as a share of scene height (for 2.5 m: 0.15 m)
 _FRONT_MIN_TOL = 3.0    # dolna granica obu progow: kilka tolerancji, zeby grubosc szumu nie robila frontow
-_FRONT_COVER = 0.60     # czesc punktow frontu rzutujaca sie na wieksza sciane (front jest na jej tle)
+_FRONT_COVER = 0.60     # share of front points projecting onto a larger wall (front is on its background)
 
 
 def _unit(v):
@@ -351,9 +351,9 @@ def _corners(points_idx, px, py, pz, normal, d, u, v):
 
 
 def _front_cover(cloud, front, back, margin):
-    """Ułamek punktów frontu, których rzut w płaszczyźnie ``back`` mieści się
-    w jej obszarze (percentyle 1-99 + margines). Front i ściana są równoległe,
-    więc przesunięcie wzdłuż normalnej nie zmienia współrzędnych w płaszczyźnie."""
+    """Fraction of front points whose projection in the ``back`` plane fits
+    within its area (percentiles 1-99 + margin). Front and wall are parallel,
+    so shift along the normal does not change coordinates in the plane."""
     n = back["normal"]
     ref = np.array([0.0, 0.0, 1.0]) if abs(float(n[2])) < 0.9 else np.array([1.0, 0.0, 0.0])
     u = _unit(_cross(n, ref))
@@ -376,13 +376,13 @@ def _front_cover(cloud, front, back, margin):
 
 
 def _mark_fronts(walls, cloud, scene_h, tol):
-    """Oznacza kind="front" pionowe płaszczyzny, które są frontami szaf/drzwi:
-    równoległe (zgodna normalna po orientacji do wnętrza) do większej ściany,
-    wyraźnie przed nią i w dużej części na jej tle. Wszystko niepewne zostaje wall.
-    Zmienia tylko flagę na słowniku płaszczyzny, niczego nie usuwa ani nie przesuwa.
+    """Marks kind="front" for vertical planes that are cabinet/door fronts:
+    parallel (matching normal after orienting towards interior) to a larger wall,
+    clearly before it and largely on its background. Everything uncertain remains wall.
+    Changes only the flag on the plane dictionary, does not remove or shift anything.
 
-    Progi odstępu i marginesu są względne do wysokości sceny (skala filmu nie
-    zawsze jest metrowa), z dolną granicą kilku tolerancji dopasowania."""
+    Distance and margin thresholds are relative to scene height (film scale not
+    always metric), with a lower limit of a few fit tolerances."""
     gap = max(_FRONT_GAP_H * scene_h, _FRONT_MIN_TOL * tol)
     margin = max(_FRONT_MARGIN_H * scene_h, _FRONT_MIN_TOL * tol)
     x, y, z = cloud.p
@@ -392,12 +392,12 @@ def _mark_fronts(walls, cloud, scene_h, tol):
             if back is front or back["inliers"].size <= front["inliers"].size:
                 continue
             nb = back["normal"]
-            # Zgodna orientacja (ta sama strona wnętrza): odrzuca przeciwległe
-            # ściany korytarza (normalne przeciwne) i ściany prostopadłe.
+            # Matching orientation (same side of interior): rejects opposite
+            # corridor walls (opposite normals) and perpendicular walls.
             if _dot(nf, nb) < _COS_CLASS:
                 continue
-            # Signed distance punktów większej ściany do płaszczyzny frontu.
-            # Ujemna mediana: ściana leży za frontem, front jest bliżej wnętrza.
+            # Signed distance of larger wall points to the front plane.
+            # Negative median: wall lies behind front, front is closer to interior.
             signed = (x[back["inliers"]] * nf[0]
                       + y[back["inliers"]] * nf[1]
                       + z[back["inliers"]] * nf[2] + front["d"])
@@ -503,8 +503,8 @@ def find_surfaces(points, normals, up=(0, 0, 1), tolerance=None, min_share=0.02,
             dots = cloud.facing(points_idx, direction)
             return float((dots > 0.0).sum()) >= share * points_idx.size
 
-        # Jeden poziom: normalne punktów rozstrzygają, czy to sufit czy podłoga.
-        # Wątpliwość (< 80%) zostawia dawne zachowanie (najpierw próba podłogi).
+        # One level: point normals decide if it is ceiling or floor.
+        # Doubt (< 80%) leaves previous behavior (try floor first).
         treat_as_floor = True
         clearly_ceiling = False
         if only_one:
@@ -522,14 +522,14 @@ def find_surfaces(points, normals, up=(0, 0, 1), tolerance=None, min_share=0.02,
             floor_info = low if below <= _BELOW_FLOOR * N else None
 
         above = int((cloud.distance(everything, top["normal"], top["d"]) > tol).sum())
-        # Bez podłogi wysokość sufitu odnosimy do dolnego krańca chmury (h2): blat
-        # stołu odpada przez "above" i brak wymaganej wysokości nad tym krańcem.
+        # Without floor, ceiling height is related to the bottom edge of cloud (h2): table
+        # top falls off due to "above" and lack of required height above that edge.
         base_h = floor_info["h"] if floor_info is not None else h2
         ceiling_ok = (not top["level"] and top["inliers"].size >= min_count and above < 0.02 * N
                       and not (only_one and floor_info is not None))
         if ceiling_ok:
             high_enough = top["h"] - base_h >= max(0.4 * scene_h, 0.5 * tol)
-            # Sam sufit (normalne w dół): brak innej geometrii, więc sprawdzamy tylko kierunek i "above".
+            # Only ceiling (normals downwards): no other geometry, so check only direction and "above".
             if high_enough or clearly_ceiling:
                 ceiling_info = dict(top, normal=-top["normal"], d=-top["d"])
 

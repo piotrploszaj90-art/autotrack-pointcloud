@@ -1,3 +1,10 @@
+# Co nowego w wersji 1.7.1
+
+1. **Usuwanie fałszywych ścian** — fałszywe ściany stojące przed kamerą są usuwane.
+2. **Otwory na drzwi i przejścia** — w ścianach są otwory tam, gdzie kamera widzi przez drzwi lub przejście (ściana składa się wtedy z kilku części).
+3. **Wykrywanie pochylonych ścian** — ściany pochylone na nagraniu do 15 stopni są znajdowane.
+4. **Stabilna siatka głębi** — siatka głębi nie wygina się już mocno na ciemnych filmach.
+
 # Co nowego w wersji 1.7.0
 
 1. **Dodatek po angielsku** — angielski jest teraz językiem głównym. Po polsku dodatek działa, gdy sam Blender jest ustawiony na polski.

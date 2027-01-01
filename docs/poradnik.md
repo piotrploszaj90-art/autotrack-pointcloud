@@ -22,7 +22,7 @@ AutoTrack Point Cloud to darmowy dodatek do Blendera, który pozwala jednym przy
 ## 2. Jak pobrać dodatek
 
 1. Wejdź na oficjalną stronę wydania dodatku na GitHubie: [https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest).
-2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.7.0.zip`, numer może być nowszy).
+2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.7.1.zip`, numer może być nowszy).
 3. **Ważne:** Nie rozpakowuj pobranego pliku ZIP. Blender musi zainstalować go w nienaruszonym formacie.
 4. *Uwaga:* Nie pobieraj linku „Source code (zip)”, ponieważ zawiera on surowy kod źródłowy przeznaczony dla programistów, a nie gotowy instalator dodatku.
 
@@ -96,7 +96,7 @@ Od jakości nagrania zależy precyzja śledzenia kamery i wykrywania ścian. Oto
 ## 8. Co powstało w scenie i co dalej
 
 W scenie znajdziesz kamerę, która porusza się tak jak Twój telefon, oraz:
-* **Floor**, **Ceiling**, **Wall_1**, **Wall_2** itd. w kolekcji **Walls**. Powstaje tylko to, co dodatek rozpoznał na filmie.
+* **Floor**, **Ceiling**, **Wall_1**, **Wall_2** itd. w kolekcji **Walls**. Ściana z przejściem może składać się z kilku obiektów. Powstaje tylko to, co dodatek rozpoznał na filmie.
 * **Wardrobe_or_Door**: wąska płaszczyzna stojąca przed ścianą.
 * **AutoTrack Points**: chmura punktów, pomocna przy ustawianiu obiektów.
 * **AutoTrack Depth Mesh**: siatka głębi, z której dodatek odczytuje ściany. Jest nierówna i to normalne, dlatego po wykryciu ścian jest ukrywana. Pokażesz ją opcją **Pokaż siatkę** w sekcji **Ściany**.

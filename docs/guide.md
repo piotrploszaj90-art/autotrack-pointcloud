@@ -20,7 +20,7 @@ AutoTrack Point Cloud is a free add-on for Blender that allows you to turn a reg
 ## 2. How to Download the Add-on
 
 1. Go to the official release page of the add-on on GitHub: [https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest).
-2. Download the ZIP file with the add-on package (the name looks like this: `autotrack_pointcloud-1.7.0.zip`, the number may be newer).
+2. Download the ZIP file with the add-on package (the name looks like this: `autotrack_pointcloud-1.7.1.zip`, the number may be newer).
 3. **Important:** Do not unpack the downloaded ZIP file. Blender must install it in its untouched format.
 4. *Note:* Do not download the "Source code (zip)" link, as it contains raw source code intended for developers, not a ready add-on installer.
 
@@ -94,7 +94,7 @@ The precision of camera tracking and wall detection depends on recording quality
 ## 8. What Was Created in the Scene and What's Next
 
 In the scene, you will find a camera that moves like your phone, as well as:
-* **Floor**, **Ceiling**, **Wall_1**, **Wall_2**, etc., in the **Walls** collection. Only what the add-on recognized in the video is created.
+* **Floor**, **Ceiling**, **Wall_1**, **Wall_2**, etc., in the **Walls** collection. A wall with a passage can consist of several objects. Only what the add-on recognized in the video is created.
 * **Wardrobe_or_Door**: a narrow plane standing in front of the wall.
 * **AutoTrack Points**: point cloud, helpful for placing objects.
 * **AutoTrack Depth Mesh**: depth mesh from which the add-on reads walls. It is uneven, and that is normal, so it is hidden once walls are detected. You can show it with the **Show Depth Mesh** option in the **Walls** section.

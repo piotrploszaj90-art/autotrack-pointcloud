@@ -98,6 +98,29 @@ class OpenWallsTest(unittest.TestCase):
         self.assertTrue(covered(0.7, 1.0))
         self.assertTrue(covered(3.3, 1.0))
 
+    def test_both_sides_of_a_door_stay_in_sparse_and_dense_clouds(self):
+        rng = np.random.default_rng(405368341)  # this room used to lose one or both sides at every density
+        w, d = rng.uniform(3.0, 6.0, 2)
+        rng.uniform(size=2)
+        y, door, top = d * rng.uniform(0.60, 0.75), rng.uniform(0.8, 1.0), rng.uniform(2.0, 2.1)
+        left = rng.uniform(0.6, w - door - 0.6)
+        right, middle = left + door, w / 2 + rng.uniform(-0.2, 0.2)
+        cameras = _cameras((middle - 0.4, d * 0.15, 1.5), (middle + 0.4, min(d * 0.45, y - 0.4), 1.5))
+        wall = _surface("wall", (0, y, 0), (w, 0, 0), (0, 0, H))
+        for step in (0.05, 0.03, 0.02):
+            with self.subTest(step=step):
+                points = np.concatenate([_sheet(*sheet, step) for sheet in (
+                    ((0, 0, 0), (w, 0, 0), (0, d, 0)), ((0, d, 0), (w, 0, 0), (0, 0, H)),
+                    ((0, 0, 0), (w, 0, 0), (0, 0, H)), ((0, 0, 0), (0, d, 0), (0, 0, H)),
+                    ((w, 0, 0), (0, d, 0), (0, 0, H)), ((0, y, 0), (left, 0, 0), (0, 0, H)),
+                    ((right, y, 0), (w - right, 0, 0), (0, 0, H)),
+                    ((left, y, top), (door, 0, 0), (0, 0, H - top)))])
+                pieces = visibility.open_walls([wall], points, cameras)
+                covered = [any(p["corners"][0][0] <= x <= p["corners"][1][0]
+                               and p["corners"][0][2] <= 1.0 <= p["corners"][2][2] for p in pieces)
+                           for x in (left - 0.35, (left + right) / 2, right + 0.35)]
+                self.assertEqual(covered, [True, False, True])
+
     def test_own_points_of_a_straightened_wall_do_not_count_against_it(self):
         lean = np.radians(13.6)
         upward = H * np.array([0.0, np.sin(lean), np.cos(lean)])

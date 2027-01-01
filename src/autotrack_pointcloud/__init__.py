@@ -9,7 +9,7 @@ scene and shows the reconstructed points as a point cloud in the 3D viewport.
 bl_info = {
     "name": "AutoTrack Point Cloud",
     "author": "AutoTrack Point Cloud contributors",
-    "version": (1, 7, 0),
+    "version": (1, 7, 1),
     "blender": (5, 2, 0),
     "location": "Movie Clip Editor > Sidebar > AutoTrack, 3D Viewport > Sidebar > AutoTrack",
     "description": "One-click camera tracking with a point cloud and an AI depth mesh in the 3D viewport",

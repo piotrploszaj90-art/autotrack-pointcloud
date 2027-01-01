@@ -1,16 +1,16 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Dostępna pamięć na karcie graficznej (sam biblioteka standardowa, bez bpy).
+"""Available GPU memory (standard library only, no bpy).
 
-Gdy karta jest zajęta przez inny program, dodatek nie powinien na niej liczyć.
-``free_memory_mb`` zwraca największą spośród wolnych MB na kartach albo ``None``,
-gdy to nie wiadomo (brak programu, błąd, czas, dziwny wynik) — nigdy nie rzuca.
+If the card is busy with another program, the add-on should not count on it.
+``free_memory_mb`` returns the largest free memory in MB among the cards or ``None``,
+if unknown (missing program, error, timeout, odd output) and never raises.
 """
 
 import subprocess
 
 
 def free_memory_mb(run=subprocess.run):
-    """Wolne MB na karcie z największą wolną pamięcią, albo None gdy nie wiadomo."""
+    """Free MB on card with largest free memory, or None if unknown."""
     creationflags = getattr(subprocess, "CREATE_NO_WINDOW", None)
     kwargs = {"capture_output": True, "text": True, "timeout": 5}
     if creationflags is not None:
@@ -43,7 +43,7 @@ def free_memory_mb(run=subprocess.run):
 
 
 def enough_memory(needed_mb, free_mb):
-    """True gdy brak danych (None) albo free_mb wystarcza."""
+    """True when no data (None) or free_mb is sufficient."""
     if free_mb is None:
         return True
     try:

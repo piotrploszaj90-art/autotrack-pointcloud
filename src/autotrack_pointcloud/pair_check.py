@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Sprawdza kamerę klatki dopasowaniami par klatek z bazy COLMAP-a (NumPy i sqlite3, bez bpy).
+"""Checks a frame's camera with frame pair matches from the COLMAP database (NumPy and sqlite3, no bpy).
 
-Zweryfikowane dopasowania dwóch klatek nie zależą od punktów 3D, więc mówią, która z dwóch
-kamer tej samej klatki lepiej pasuje do obrazu.
+Verified matches of two frames do not depend on 3D points, so they say which of two
+cameras of the same frame fits the image better.
 """
 
 import os
@@ -12,9 +12,9 @@ from pathlib import Path
 import numpy as np
 
 _MAX_IMAGE_ID = 2147483647
-MIN_MATCHES = 8      # mniej dopasowań pary nic nie mówi
-MAX_PAIRS = 8        # tyle najbliższych klatek wystarczy
-CLEARLY = 1.25       # tyle razy mniejszy błąd to wyraźna różnica
+MIN_MATCHES = 8      # a pair with fewer matches tells nothing
+MAX_PAIRS = 8        # this many nearest frames are enough
+CLEARLY = 1.25       # an error this many times smaller is a clear difference
 
 
 def _rays(lens, xy):
@@ -28,7 +28,7 @@ def _rays(lens, xy):
 
 
 def epipolar_errors(lens, first, second, xy_first, xy_second):
-    """Błąd Sampsona (px) dopasowań między kamerami (obrót świat -> kamera, pozycja), pusty bez ruchu kamery."""
+    """Sampson error (px) of matches between cameras (world -> camera rotation, position); empty without camera motion."""
     (ra, pa), (rb, pb) = first, second
     turn, move = rb @ ra.T, rb @ (pa - pb)
     size = np.linalg.norm(move)
@@ -43,7 +43,7 @@ def epipolar_errors(lens, first, second, xy_first, xy_second):
 
 
 class PairMatches:
-    """Zweryfikowane dopasowania z bazy, otwartej tylko do odczytu."""
+    """Verified matches from the database, opened read-only."""
 
     def __init__(self, database):
         if not os.path.isfile(database):
@@ -85,9 +85,9 @@ class PairMatches:
 
 
 def compare(pairs, lens, name, solved, filled, others):
-    """(mediana błędu kamery `solved`, kamery `filled`, liczba dopasowań); (None, None, 0) bez dopasowań.
+    """(median error of camera `solved`, of camera `filled`, number of matches); (None, None, 0) without matches.
 
-    ``others`` to lista (nazwa, kamera) klatek, z którymi porównujemy.
+    ``others`` is a list of (name, camera) of the frames to compare with.
     """
     errors = [], []
     for other, camera in others:

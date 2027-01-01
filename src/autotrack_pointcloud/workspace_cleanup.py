@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Usuwanie starych folderów roboczych dodatku (COLMAP i głębia).
+"""Removing old add-on work folders (COLMAP and depth).
 
-Foldery z obliczeniami mają dokładnie nazwę ``<film>_RRRRMMDD_GGMMSS``
-i leżą bezpośrednio w folderze ``autotrack_colmap`` albo
-``autotrack_depth`` we wspólnym folderze roboczym. Przy starcie nowego
-liczenia sprzątamy tylko takie własne foldery, starsze niż dwa dni.
-Nigdy nie ruszamy folderów o innych nazwach, dowiązań ani plików.
+Folders with calculations have exactly the name ``<film>_RRRRMMDD_GGMMSS``
+and lie directly in the ``autotrack_colmap`` or
+``autotrack_depth`` folder in the common work folder. When a new computation
+starts, we only clean up such folders of our own, older than two days.
+Never touch folders of other names, links, or files.
 
-Moduł nie importuje bpy, żeby działał też w zwykłym Pythonie z testami.
+The module does not import bpy, so it also works with regular Python for tests.
 """
 
 import os
@@ -17,11 +17,11 @@ from datetime import datetime, timedelta
 
 DEFAULT_MAX_AGE_DAYS = 2
 
-# Znacznik folderu utworzonego jako tymczasowy. Foldery bez niego (celowo
-# zachowane przez użytkownika albo ze starszej wersji dodatku) nigdy nie są usuwane.
+# Marker of a folder created as temporary. Folders without it (kept on purpose
+# by the user or made by an older add-on version) are never removed.
 MARKER_NAME = ".autotrack_tymczasowy"
 
-# Dowolna nazwa filmu, potem data i godzina na samym końcu nazwy.
+# Any movie name, then date and time at the end of the name.
 _JOB_NAME = re.compile(
     r"^(?P<stem>.+)_(?P<year>\d{4})(?P<month>\d{2})(?P<day>\d{2})"
     r"_(?P<hour>\d{2})(?P<minute>\d{2})(?P<second>\d{2})$"
@@ -37,8 +37,8 @@ _MARKER_TEXT = (
 def mark_temporary_workspace(workspace):
     """Zapisuje w folderze znacznik folderu tymczasowego.
 
-    Zwraca True, gdy znacznik powstał. Błąd zapisu (np. brak miejsca lub uprawnień)
-    nie przerywa liczenia: zwracamy False, a folder po prostu nie będzie czyszczony.
+    Returns True when marker was created. Save error (e.g. no space or permissions)
+    does not interrupt the computation: we return False, and the folder will simply not be cleaned.
     """
     try:
         with open(os.path.join(workspace, MARKER_NAME), "w", encoding="utf-8") as fh:
@@ -49,7 +49,7 @@ def mark_temporary_workspace(workspace):
 
 
 def keep_workspace(workspace):
-    """Zdejmuje znacznik: folder zostaje na stałe."""
+    """Removes the marker: the folder becomes permanent."""
     try:
         os.remove(os.path.join(workspace, MARKER_NAME))
     except OSError:
@@ -57,7 +57,7 @@ def keep_workspace(workspace):
 
 
 def _job_timestamp(name):
-    """Czas z daty w nazwie folderu albo None, gdy nazwa nie jest naszym wzorcem."""
+    """Time from date in folder name, or None if the name does not match our pattern."""
     match = _JOB_NAME.match(name)
     if match is None:
         return None
@@ -67,20 +67,20 @@ def _job_timestamp(name):
             int(match["hour"]), int(match["minute"]), int(match["second"]),
         )
     except ValueError:
-        return None  # np. miesiąc 13 albo godzina 99
+        return None  # e.g. month 13 or hour 99
 
 
 def remove_old_job_folders(root, days=DEFAULT_MAX_AGE_DAYS, now=None):
-    """Usuwa bezpośrednie foldery w ``root`` starsze niż ``days`` dni.
+    """Removes direct folders in ``root`` older than ``days`` days.
 
-    Zwraca listę nazw usuniętych folderów. Bezpieczniki:
+    Returns list of deleted folder names. Safeguards:
 
-    * nazwa musi w całości pasować do wzorca z datą i godziną,
-    * wpis musi być zwykłym folderem (nie dowiązaniem ani plikiem),
-    * wiek liczy się z daty w nazwie; przyszłe daty zostają,
-    * rozpatrywane są tylko bezpośrednie dzieci ``root``.
+    * name must fully match the date-and-hour pattern,
+    * entry must be a regular folder (not a link or file),
+    * age is calculated from the date in the name; future dates remain,
+    * only direct children of ``root`` are considered.
 
-    Brak folderu ``root`` (albo pusta ścieżka) nie jest błędem i zwraca pustą listę.
+    Lack of ``root`` folder (or empty path) is not an error and returns an empty list.
     """
     if not root or not os.path.isdir(root):
         return []
@@ -92,22 +92,22 @@ def remove_old_job_folders(root, days=DEFAULT_MAX_AGE_DAYS, now=None):
         with os.scandir(root_abs) as scan:
             entries = list(scan)
     except OSError:
-        return []  # sprzątanie nigdy nie przerywa liczenia
+        return []  # cleaning never interrupts the computation
     for entry in entries:
         created = _job_timestamp(entry.name)
         if created is None or created >= cutoff:
             continue
-        # is_symlink() przed is_dir(): dowiązanie do folderu nie może być usunięte.
+        # is_symlink() before is_dir(): a link to a folder must not be removed.
         if entry.is_symlink() or not entry.is_dir(follow_symlinks=False):
             continue
         path = entry.path
-        # Druga osłona: ścieżka musi leżeć bezpośrednio w root i nie być dowiązaniem.
+        # Second safeguard: path must lie directly in root and not be a link.
         if os.path.dirname(os.path.abspath(path)) != root_abs:
             continue
         if os.path.islink(path) or not os.path.isdir(path):
             continue
-        # Folder musi mieć zwykły plik-znacznik. Samo dowiązanie znacznika
-        # (ani jego brak) nie wystarcza: wtedy folder mógł być zachowany celowo.
+        # Folder must have a regular marker file. A mere link to a marker
+        # (or no marker) is not enough: the folder may have been kept on purpose.
         marker_path = os.path.join(path, MARKER_NAME)
         if os.path.islink(marker_path) or not os.path.isfile(marker_path):
             continue

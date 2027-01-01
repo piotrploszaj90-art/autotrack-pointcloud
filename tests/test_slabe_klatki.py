@@ -1,4 +1,4 @@
-"""Testy T17: słabe klatki nie blokują zmniejszania błędu."""
+"""T17 tests: weak frames do not block error reduction."""
 
 import importlib.util
 import os
@@ -21,7 +21,7 @@ for path in (SRC, TESTS):
 
 import atrapa_bpy  # noqa: E402
 
-# Wspólna atrapa bpy/mathutils, bez nadpisywania bpy.app w całym discover.
+# Shared bpy/mathutils mock, without overriding bpy.app in the whole discover.
 atrapa_bpy.install()
 
 pkg = types.ModuleType("autotrack_pointcloud")
@@ -108,7 +108,7 @@ def _make_engine(tmp, strengths):
 
 class LowerErrorWeakFrameTests(unittest.TestCase):
     def test_weak_1pt_frame_drops_to_zero_but_stays_in_model(self):
-        # Słaba klatka (1 pkt na starcie) spada do 0, ale nadal jest w modelu -> nie blokuje.
+        # Weak frame (1 pt at start) drops to 0, but is still in the model -> does not block.
         with tempfile.TemporaryDirectory() as tmp:
             start = ("text_start",)
             strengths = {
@@ -124,16 +124,16 @@ class LowerErrorWeakFrameTests(unittest.TestCase):
                 result = run_gen(eng._lower_error(text, False))
             finally:
                 colmap_engine._model_strength = orig
-            # krok zaakceptowany (błąd spadł do 0.30 <= celu 0.308) -> model podmieniony
+            # step accepted (error dropped to 0.30 <= target 0.308) -> model swapped
             self.assertTrue(os.path.exists(os.path.join(tmp, "text_before_tighter")))
             self.assertEqual(eng.notes, [])
 
     def test_frame_disappears_from_model_blocks(self):
-        # Klatka znika z modelu (brak nazwy w counts) -> blokuje, nawet jeśli była słaba.
+        # Frame disappears from model (no name in counts) -> blocks, even if it was weak.
         with tempfile.TemporaryDirectory() as tmp:
             strengths = {
                 os.path.join(tmp, "text"): (0.50, {"weak": 1, "strong": 200}),
-                "after": (0.30, {"strong": 190}),  # weak zniknęła
+                "after": (0.30, {"strong": 190}),  # weak disappeared
             }
             eng, fake_strength = _make_engine(tmp, strengths)
             orig = colmap_engine._model_strength
@@ -148,7 +148,7 @@ class LowerErrorWeakFrameTests(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(tmp, "text_before_tighter")))
 
     def test_strong_frame_100_to_85_ok_100_to_70_blocks(self):
-        # Mocna klatka 100 -> 85: nie blokuje (próg 0.8*100=80).
+        # Strong frame 100 -> 85: does not block (threshold 0.8*100=80).
         with tempfile.TemporaryDirectory() as tmp:
             strengths = {
                 os.path.join(tmp, "text"): (0.50, {"a": 100, "b": 120}),
@@ -183,8 +183,8 @@ class LowerErrorWeakFrameTests(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(tmp, "text_before_tighter")))
 
     def test_mid_frame_uses_04_ratio(self):
-        # Klatka między WEAK_FRAME_POINTS a TIGHTER_MIN_POINTS: próg 0.4*n.
-        # start 20 -> 7 punktów: 7 < 8, więc blokuje.
+        # Frame between WEAK_FRAME_POINTS and TIGHTER_MIN_POINTS: threshold 0.4*n.
+        # start 20 -> 7 points: 7 < 8, so it blocks.
         with tempfile.TemporaryDirectory() as tmp:
             strengths = {
                 os.path.join(tmp, "text"): (0.50, {"mid": 20, "strong": 200}),
@@ -202,7 +202,7 @@ class LowerErrorWeakFrameTests(unittest.TestCase):
             self.assertFalse(os.path.exists(os.path.join(tmp, "text_before_tighter")))
 
     def test_weak_frame_below_15_not_blocked_even_low(self):
-        # Klatka 10 pkt na starcie spada do 2 -> nie blokuje (słaba, <15).
+        # Frame 10 pts at start drops to 2 -> does not block (weak, <15).
         with tempfile.TemporaryDirectory() as tmp:
             strengths = {
                 os.path.join(tmp, "text"): (0.50, {"weak": 10, "strong": 200}),
@@ -222,7 +222,7 @@ class LowerErrorWeakFrameTests(unittest.TestCase):
 
 class FilterCancelTests(unittest.TestCase):
     def _make_big_model(self, folder, n_images=600, n_points=1000):
-        # Prosty model syntetyczny: kamery SIMPLE_PINHOLE, punkty przed kamerami.
+        # Simple synthetic model: SIMPLE_PINHOLE cameras, points in front of cameras.
         os.makedirs(folder, exist_ok=True)
         # cameras.txt
         with open(os.path.join(folder, "cameras.txt"), "w") as fh:
@@ -281,7 +281,7 @@ class FilterCancelTests(unittest.TestCase):
 
             def cancelled():
                 calls["n"] += 1
-                # przerywamy po chwili pracy (po wejściu w pętle przetwarzania)
+                # interrupt after a moment of work (after entering the processing loops)
                 return calls["n"] > 200
 
             t0 = time.monotonic()
@@ -291,8 +291,8 @@ class FilterCancelTests(unittest.TestCase):
             except Exception as ex:
                 err = ex
             dt = time.monotonic() - t0
-            self.assertIsNotNone(err, "filtr powinien zostać przerwany")
-            self.assertLess(dt, 1.0, "przerwanie trwało za długo: %.2fs" % dt)
+            self.assertIsNotNone(err, "the filter should have been interrupted")
+            self.assertLess(dt, 1.0, "the interruption took too long: %.2fs" % dt)
 
 
 if __name__ == "__main__":

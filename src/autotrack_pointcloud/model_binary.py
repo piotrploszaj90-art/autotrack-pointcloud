@@ -1,15 +1,15 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Odczyt modelu COLMAP w formacie binarnym (cameras/images/points3D.bin).
+"""Read COLMAP binary model (cameras/images/points3D.bin).
 
-COLMAP 3.x/4.x zapisuje obok nich także rigs.bin i frames.bin; te pliki są
-pomijane (potrzebne są tylko kamery, obrazy i punkty). Moduł nie używa bpy
+COLMAP 3.x/4.x also saves rigs.bin and frames.bin next to them; these are
+skipped (only cameras, images and points are needed). This module does not use bpy
 ani mathutils.
 
-Zwracane struktury są takie same jak w tekstowych parserach:
+Returned structures are the same as in text parsers:
 - read_cameras_bin: {camera_id: (model, width, height, params)}
 - read_images_bin: [{image_id, q, t, camera_id, name, xy, point_ids}]
 - read_points_bin: [{point_id, xyz, rgb, error, track}]
-- read_model_bin: słownik taki jak colmap_engine.read_model
+- read_model_bin: dictionary like colmap_engine.read_model
 """
 
 import os
@@ -17,8 +17,8 @@ import struct
 
 import numpy as np
 
-# Identyfikatory modeli kamery w COLMAP (sensor/models/base.h) i liczba ich
-# parametrów. Kolejność i wartości są stałe dla formatu 3.x/4.x.
+# Camera model identifiers in COLMAP (sensor/models/base.h) and the number of their
+# parameters. The order and values are fixed for the 3.x/4.x format.
 CAMERA_MODELS = {
     0: ("SIMPLE_PINHOLE", 3),
     1: ("PINHOLE", 4),
@@ -96,7 +96,7 @@ def read_cameras_bin(path):
 
 
 def read_images_bin(path):
-    """images.bin -> lista słowników jak observation_filter._parse_images."""
+    """images.bin -> list of dictionaries like observation_filter._parse_images."""
     data = _read_file(path)
     count = _count(data, path, 73, "images.bin")
     pos = 8
@@ -145,7 +145,7 @@ def read_images_bin(path):
 
 
 def read_points_bin(path):
-    """points3D.bin -> lista słowników jak observation_filter._parse_points."""
+    """points3D.bin -> list of dictionaries like observation_filter._parse_points."""
     data = _read_file(path)
     count = _count(data, path, 51, "points3D.bin")
     pos = 8
@@ -250,7 +250,7 @@ def write_cameras_bin(path, cameras):
 
 
 def write_images_bin(path, images):
-    """Zapis obrazów z read_images_bin (lista słowników)."""
+    """Writing images from read_images_bin (list of dictionaries)."""
     with open(path, "wb") as fh:
         fh.write(struct.pack("<Q", len(images)))
         for img in images:
@@ -272,7 +272,7 @@ def write_images_bin(path, images):
 
 
 def write_points_bin(path, points):
-    """Zapis punktów z read_points_bin (lista słowników)."""
+    """Writing points from read_points_bin (list of dictionaries)."""
     with open(path, "wb") as fh:
         fh.write(struct.pack("<Q", len(points)))
         for p in points:

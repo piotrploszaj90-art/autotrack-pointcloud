@@ -96,12 +96,12 @@ FINAL_TOLERANCE = 1e-6
 TARGET_ERROR_SMOOTH = 0.308
 TARGET_ERROR_NO_SMOOTH = 0.335
 TIGHTER_STEPS = (0.8, 0.7, 0.6, 0.6, 0.55)
-# Realne modele z reki przy progu 0.6 trzymaja 72-75% obserwacji (przy 0.7: 83-85%).
-# Slabe klatki sa chronione progiem filtra (min_points) i osobnym guardem liczby punktow,
-# wiec globalny share moze byc nizszy niz dawniej: 0.68 z marginesem na dalsze rundy.
+# Real camera models from hand held at threshold 0.6 keep 72-75% observations (at 0.7: 83-85%).
+# Weak frames are protected by the filter threshold (min_points) and a separate point count guard,
+# so the global share may be lower than before: 0.68 with a margin for further rounds.
 TIGHTER_MIN_SHARE = 0.68
 TIGHTER_MIN_POINTS = 100
-WEAK_FRAME_POINTS = 15  # klatki z tak małą liczbą punktów na starcie nie blokują zmniejszania błędu
+WEAK_FRAME_POINTS = 15  # frames with so few points at start do not block error reduction
 # SIFT settings of COLMAP (its defaults).
 SIFT_OPTIONS = []
 # More Features: about twice as many SIFT points (lower contrast threshold, more per frame) and matching
@@ -674,8 +674,8 @@ def _model_size(folder):
 
 
 class _TextFilter(threading.Thread):
-    """Filtr tekstowy modelu COLMAP liczony w tle, żeby 7-14 s pracy nie zamrażało
-    okna Blendera. Wątek używa tylko plików i numpy, nigdy bpy."""
+    """COLMAP text model filter computed in background so 7-14 s of work does not freeze
+    Blender window. Thread uses only files and numpy, never bpy."""
 
     def __init__(self, source, target, max_error, min_points, min_track):
         super().__init__(daemon=True)
@@ -697,7 +697,7 @@ class _TextFilter(threading.Thread):
                 self.source, self.target, max_error=self.max_error,
                 min_points=self.min_points, min_track=self.min_track,
                 cancelled=self._cancel.is_set, binary=True)
-        except Exception as ex:  # wyjątek przenosimy do generatora tą samą drogą co dawniej
+        except Exception as ex:  # exception passed to generator via same path as before
             self.error = ex
 
 
@@ -1100,12 +1100,12 @@ class ColmapPipeline:
                         continue
                     self._log("mapping placed %d frames: used instead of the global model" % _model_size(model))
                 if timed_out:
-                    # Limit przerwał mapping: zapamiętaj najlepszy zapisany model i spróbuj globalnego.
+                    # Limit aborted mapping: remember best saved model and try global one.
                     best = model
                     continue
             best = model
         if first_timed_out and (best is None or _model_size(best) < enough):
-            # Global zawiódł / dał za mało; spróbuj mapping jeszcze raz bez limitu i weź większy model.
+            # Global failed / gave too few; try mapping again without limit and take larger model.
             self._log("mapping: retrying without time limit")
             partial = None
             if best is not None:
@@ -1562,13 +1562,12 @@ class ColmapPipeline:
         return (yield from self._lower_error(text, long_shot))
 
     def _filter_text(self, source, target, max_error):
-        """Filtr tekstowy (observation_filter) w osobnym wątku. Generator:
-        yield True co ok. 0,1 s, żeby interfejs Blendera żył; zwraca statystyki
-        filtra. Wyjątek z wątku jest podnoszony po jego zakończeniu i obsługiwany
-        tak jak przy bezpośrednim wywołaniu. Przy zamknięciu generatora (Esc,
-        GeneratorExit) przerywa filtr i czeka na koniec wątku: zapisuje on do
-        folderu workspace, który _cleanup zaraz usunie, więc nie może zostać
-        działający w tle."""
+        """Text filter (observation_filter) in a separate thread. Generator:
+        yield True approx every 0.1 s so Blender UI stays alive; returns filter
+        statistics. Exception from thread is raised after it ends and handled
+        as in direct call. On generator close (Esc, GeneratorExit) aborts filter
+        and waits for thread end: it writes to workspace folder which _cleanup
+        will delete immediately, so it cannot keep running in background."""
         job = _TextFilter(source, target, max_error, TIGHTER_MIN_POINTS, 3)
         job.start()
         try:

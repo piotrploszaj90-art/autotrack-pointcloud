@@ -13,7 +13,7 @@ CATEGORY = "AutoTrack"
 
 
 def _zawin_tekst(tekst, szerokosc_znakow):
-    """Dzieli tekst na linie po słowach. Zwraca listę linii."""
+    """Splits text into word-wrapped lines. Returns a list of lines."""
     if not tekst:
         return [""]
     if szerokosc_znakow <= 0:
@@ -34,7 +34,7 @@ def _zawin_tekst(tekst, szerokosc_znakow):
 
 
 def _dlugi_napis(layout, text, icon, context):
-    """Pokazuje długi napis w liniach, żeby nie ucinał się w wąskim panelu."""
+    """Shows a long text on multiple lines so it doesn't get cut off in a narrow panel."""
     tekst = tr(str(text))
     szerokosc = 0
     region = getattr(context, "region", None)
@@ -43,7 +43,7 @@ def _dlugi_napis(layout, text, icon, context):
     ui_scale = 1.0
     prefs = getattr(context, "preferences", None)
     if prefs is not None:
-        # system.ui_scale obejmuje też powiększenie ekranu, view.ui_scale tylko suwak użytkownika
+        # system.ui_scale also includes screen enlargement, view.ui_scale is only the user slider
         system = getattr(prefs, "system", None)
         ui_scale = float(getattr(system, "ui_scale", 1.0) or 1.0)
     zapas = (60 if icon and icon != 'NONE' else 36) * ui_scale
@@ -95,7 +95,7 @@ def _draw_run(layout, context, clip):
 
 
 def _draw_track_solve_modes(layout):
-    # Osobne tryby; panel „Zrób wszystko” jest na górze, te są w „Zaawansowane”.
+    # Separate modes; the "Do Everything" panel is at the top, these are in "Advanced".
     row = layout.row(align=True)
     op = row.operator("autotrack.track_solve", text=tr("Track & Solve"), icon='TRACKER')
     op.mode = 'FULL'
@@ -204,7 +204,7 @@ def _draw_tracking(layout, context, clip):
 
 
 def _draw_depth_install(layout, context):
-    # Widoczne na wierzchu: bez modelu głębi nie ma ścian.
+    # Visible on top: without a depth model, no walls are made.
     s = context.scene.autotrack_pc
     if depth.ready(s):
         return
@@ -283,7 +283,7 @@ def _draw_walls(layout, context):
 
 
 def _draw_scene(layout, context):
-    # Pozostałe sekcje sceny; rysowane tylko wewnątrz „Zaawansowane”.
+    # Remaining scene sections; drawn only inside "Advanced".
     s = context.scene.autotrack_pc
     layout.use_property_split = True
     layout.use_property_decorate = False

@@ -22,6 +22,7 @@ _SUPPORT_ROWS = 3      # ...lying in at least this many rows (a skirting board o
 _FILLED_ROWS = 10      # a column hardly seen by the camera still counts with points in this many rows
 _SAME_COS = 0.94       # straightening rotates a wall by less than 20 degrees
 _MIN_COLUMNS = 3       # a narrower piece of wall is dropped and a narrower gap is closed (a quarter of the height)
+_BINS = 4              # slices of a cell in which the exact edge of an opening is looked for
 
 
 def visible_rays(points, cameras):
@@ -129,7 +130,8 @@ def _piece(surface, columns, rows, grid, own):
     corners = np.asarray(surface["corners"], dtype=np.float64)
     along, upward = corners[1] - corners[0], corners[3] - corners[0]
     (u0, u1), (v0, v1) = (np.array(columns) / grid[1], np.array(rows) / grid[0])
-    part = own[rows[0]:rows[1], columns[0]:columns[1]].sum() / max(own.sum(), 1.0)
+    (c0, c1), (r0, r1) = (np.rint(x).astype(int) for x in (columns, rows))  # edges may lie inside a cell
+    part = own[r0:r1, c0:c1].sum() / max(own.sum(), 1.0)
     return dict(surface, share=surface["share"] * float(part), corners=np.array(
         [corners[0] + u * along + v * upward for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]))
 
@@ -142,16 +144,40 @@ def _open_cells(through, own):
     return np.where(through > _LEAK * own, through, 0.0)
 
 
-def _filled_columns(surface, points, margin, grid):
-    """Columns with points of the cloud in most rows: a wall, even where the camera hardly saw it."""
+def _plane_points(surface, points, margin, grid):
+    """Column and row coordinates (in cells, fractional) of the points on the wall."""
     corners = np.asarray(surface["corners"], dtype=np.float64)
     along, upward = corners[1] - corners[0], corners[3] - corners[0]
     at = points[np.abs(points @ surface["normal"] + surface["d"]) <= margin] - corners[0]
     u, v = at @ along / (along @ along), at @ upward / (upward @ upward)
     inside = (u >= 0.0) & (u < 1.0) & (v >= 0.0) & (v < 1.0)
+    return u[inside] * grid[1], v[inside] * grid[0]
+
+
+def _filled_columns(at, grid):
+    """Columns with points of the cloud in most rows: a wall, even where the camera hardly saw it."""
     filled = np.zeros(grid, dtype=bool)
-    filled[(v[inside] * grid[0]).astype(int), (u[inside] * grid[1]).astype(int)] = True
+    filled[at[1].astype(int), at[0].astype(int)] = True
     return filled.sum(axis=0) >= _FILLED_ROWS
+
+
+def _edge(into, side, edge, span):
+    """Exact place where the wall ends, near the cell boundary `edge`.
+
+    `into` grows from the wall into the opening and `side` runs along the edge, both in cells;
+    only `side` within `span` counts. Without a clear end of the points, `edge` stays.
+    """
+    start, step = edge - 1.5, 1.0 / _BINS
+    chosen = (into >= start) & (into < edge + 2.0) & (side >= span[0]) & (side < span[1])
+    into, side = into[chosen], side[chosen]
+    at = ((into - start) * _BINS).astype(int)
+    seen = np.zeros((int(3.5 * _BINS) + 1, span[1] - span[0]), dtype=bool)
+    seen[at, side.astype(int) - span[0]] = True
+    wall = seen.mean(axis=1) >= 0.5  # wall along at least half of the edge, not a stray object
+    for first, end in _runs(~wall):
+        if end - first >= _BINS // 2:  # half a cell without wall: the opening
+            return float(into[at < first].max()) + 0.1 * step if wall[:first].any() else edge
+    return edge
 
 
 def _cut(surface, rays, margin, sources, points):
@@ -169,20 +195,37 @@ def _cut(surface, rays, margin, sources, points):
     for column in passed:  # the person with the camera walked through here
         empty[max(0, column - 1):column + 2] = True
     supported = ~empty & (own.sum(axis=0) >= _SUPPORT * own.sum() / grid[1]) & ((own > 0).sum(axis=0) >= _SUPPORT_ROWS)
-    filled = supported | (~empty & _filled_columns(surface, points, margin, grid))
+    at = _plane_points(surface, points, margin, grid)
+    filled = supported | (~empty & _filled_columns(at, grid))
     runs = []
     for start, end in _runs(~empty):
         columns = np.flatnonzero(filled[start:end])
         if supported[start:end].any() and columns[-1] + 1 - columns[0] >= _MIN_COLUMNS:
             runs.append((start + int(columns[0]), start + int(columns[-1]) + 1))
-    pieces = [_piece(surface, run, (0, grid[0]), grid, own) for run in runs]
-    for (_start, left), (right, _end) in zip(runs, runs[1:]):  # the wall stays above a door and below a window
+    lintels = []
+    for index in range(len(runs) - 1):  # the wall stays above a door and below a window
+        left, right = runs[index][1], runs[index + 1][0]
         rows = np.flatnonzero(through[:, left:right].sum(axis=1) > 0.01 * through[:, left:right].sum())
         if not len(rows):
             continue
-        for band in ((0, int(rows[0])), (int(rows[-1]) + 1, grid[0])):
-            if (own[band[0]:band[1], left:right].sum(axis=0) > 0).mean() >= 0.5:
-                pieces.append(_piece(surface, (left, right), band, grid, own))
+        low, high = int(rows[0]), int(rows[-1]) + 1
+        span = (max(1, low), high - 1)  # row 0 holds floor points, the top row may hold the lintel
+        if span[1] > span[0]:  # move the jambs from cell boundaries to where the points end
+            left = _edge(at[0], at[1], left, span)
+            right = -_edge(-at[0], at[1], -right, span)
+            runs[index] = (runs[index][0], left)
+            runs[index + 1] = (right, runs[index + 1][1])
+        inner = (int(np.ceil(left)), int(right))  # whole columns of the opening
+        for band in ((0, low), (high, grid[0])):
+            # floor points along the foot of the wall are not a sill
+            body = at[1] >= (1.0 / _BINS if band[0] == 0 else band[0])
+            part = at[0][body & (at[1] < band[1]) & (at[0] >= inner[0]) & (at[0] < inner[1])]
+            if len(np.unique(part.astype(int))) >= 0.5 * max(1, inner[1] - inner[0]):
+                if band[1] == grid[0] and inner[1] > inner[0]:
+                    band = (-_edge(-at[1], at[0], -band[0], inner), band[1])
+                lintels.append(((left, right), band))
+    pieces = [_piece(surface, run, (0, grid[0]), grid, own) for run in runs]
+    pieces += [_piece(surface, columns, band, grid, own) for columns, band in lintels]
     kept = []
     for piece in pieces:
         through, own, passed, total = _measure(piece, rays, margin, sources)

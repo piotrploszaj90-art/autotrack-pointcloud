@@ -136,7 +136,7 @@ class DensifyMixin:
             raise PipelineError(tr("A tripod shot has no depth, there is nothing to densify"))
         model = scene_setup.camera_model(clip)
         if model is None:
-            raise PipelineError(tr("Densify supports the Polynomial lens distortion model only"))
+            raise PipelineError(tr("Densify supports the Polynomial lens distortion model only. Set the lens distortion of the clip to Polynomial and run Track & Solve again"))
 
         width, height = self.width, self.height
         frames, cam_rot, cam_pos = scene_setup.camera_matrices(clip)

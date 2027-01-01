@@ -116,13 +116,13 @@ class BladDyskuTest(unittest.TestCase):
 
     def test_tekst_innego_bledu_pliku(self):
         msg = operators._blad_dysku(OSError(errno.EACCES, "Permission denied"))
-        self.assertEqual(msg, "Failed to write or read file (Permission denied)")
+        self.assertEqual(msg, "Failed to write or read file (Permission denied). Check that the disk is connected and the folder allows writing, then try again")
 
     def test_modal_sledzenia_sprzata_i_raportuje(self):
         for err, expected in [
             (OSError(errno.ENOSPC, "No space left on device"), BRAK_MIEJSCA),
             (OSError(errno.EACCES, "Permission denied"),
-             "Failed to write or read file (Permission denied)"),
+             "Failed to write or read file (Permission denied). Check that the disk is connected and the folder allows writing, then try again"),
         ]:
             with self.subTest(errno=err.errno):
                 op, cleaned, reports = self._op(
@@ -136,7 +136,7 @@ class BladDyskuTest(unittest.TestCase):
         for err, expected in [
             (OSError(errno.ENOSPC, "No space left on device"), BRAK_MIEJSCA),
             (OSError(errno.EACCES, "Permission denied"),
-             "Failed to write or read file (Permission denied)"),
+             "Failed to write or read file (Permission denied). Check that the disk is connected and the folder allows writing, then try again"),
         ]:
             with self.subTest(errno=err.errno):
                 op, cleaned, reports = self._op(
@@ -160,7 +160,7 @@ class BladDyskuTest(unittest.TestCase):
         result = op.execute(None)
         self.assertEqual(result, {'CANCELLED'})
         self.assertEqual(cleaned, ["_finish"])
-        self.assertEqual(reports, [({'ERROR'}, "Failed to write or read file (Permission denied)")])
+        self.assertEqual(reports, [({'ERROR'}, "Failed to write or read file (Permission denied). Check that the disk is connected and the folder allows writing, then try again")])
 
     def test_blad_siatki_glebii_nie_niszczy_dopasowania(self):
         class Fake:

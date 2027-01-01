@@ -296,7 +296,7 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
         try:
             os.makedirs(folder, exist_ok=True)
         except OSError as ex:
-            self.report({'ERROR'}, tr("Cannot create the export folder: %s") % ex)
+            self.report({'ERROR'}, tr("Cannot create the export folder (%s). Choose another folder and try again") % ex)
             return {'CANCELLED'}
         clip = s.solved_clip or s.clip or scene.active_clip
         base = _safe(clip.name if clip is not None else scene.name)

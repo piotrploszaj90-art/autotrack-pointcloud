@@ -2,12 +2,22 @@
 """Polish texts of the interface, shown when Blender itself is set to Polish."""
 
 POLISH = {
+    " | Walls not created: %s. Click Detect Walls to try again":
+        " | Ściany nie powstały: %s. Kliknij Wykryj ściany, aby spróbować ponownie",
     "Camera: good":
         "Kamera: dobra",
     "Camera: OK":
         "Kamera: w porządku",
     "Camera: poor":
         "Kamera: słaba",
+    "Cannot create the export folder (%s). Choose another folder and try again":
+        "Nie można utworzyć folderu eksportu (%s). Wybierz inny folder i spróbuj ponownie",
+    "Densify is not needed here: the COLMAP solve already has its points":
+        "Zagęszczanie nie jest tu potrzebne: dopasowanie COLMAP ma już swoje punkty",
+    "Densify supports the Polynomial lens distortion model only. Set the lens distortion of the clip to Polynomial and run Track & Solve again":
+        "Zagęszczanie obsługuje tylko wielomianowy model dystorsji obiektywu. Ustaw w klipie dystorsję obiektywu na wielomianową i ponownie kliknij Śledź i dopasuj",
+    "Failed to write or read file (%s). Check that the disk is connected and the folder allows writing, then try again":
+        "Nie udało się zapisać lub odczytać pliku (%s). Sprawdź, czy dysk jest podłączony i czy w folderze można zapisywać, i spróbuj ponownie",
     "Film again: move slowly, keep the picture sharp and do not zoom.":
         "Nagraj jeszcze raz: ruszaj się powoli, pilnuj ostrego obrazu i nie używaj zoomu.",
     "Many frames were guessed: film with more light and move slowly.":
@@ -24,10 +34,8 @@ POLISH = {
         " Karta graficzna jest zajęta (wolne %d MB): liczył procesor. Zamknij inne programy, aby było szybciej",
     " | Depth mesh not built: %s":
         " | Nie zbudowano siatki głębi: %s",
-    " | Walls not created: %s":
-        " | Ściany nie powstały: %s",
     " | Walls require depth model: click Install Depth Model":
-        " | Ściany wymagają modelu głębi: kliknij Install Depth Model",
+        " | Ściany wymagają modelu głębi: kliknij Zainstaluj model głębi",
     "%d points (COLMAP)":
         "%d punktów (COLMAP)",
     "%d tracks, %d points":
@@ -246,8 +254,6 @@ POLISH = {
         "Kamera na %d z %d klatek%s. %s",
     "Camera solve failed: %s":
         "Błąd dopasowania kamery: %s",
-    "Cannot create the export folder: %s":
-        "Nie można utworzyć folderu eksportu: %s",
     "Cannot read image sequence frame numbers":
         "Nie można odczytać numerów klatek sekwencji obrazów",
     "Cannot write to the depth folder %s: %s. Choose another Depth Folder in the add-on preferences":
@@ -300,8 +306,6 @@ POLISH = {
         "Szczegóły zagęszczania",
     "Densify Point Cloud":
         "Zagęść chmurę punktów",
-    "Densify supports the Polynomial lens distortion model only":
-        "Zagęszczanie obsługuje tylko wielomianowy model dystorsji obiektywu",
     "Depth Anything 2 Small: quicker on the processor, less detail (95 MB download)":
         "Depth Anything 2 Small: szybszy na procesorze, mniej szczegółów (pobieranie 95 MB)",
     "Depth Anything 3 Large: the most detailed and consistent depth (656 MB download, best with a graphics card)":
@@ -398,8 +402,6 @@ POLISH = {
         "Nie udało się zapisać klatek dla COLMAP: %s",
     "Failed to start depth process: %s":
         "Nie udało się uruchomić procesu głębi: %s",
-    "Failed to write or read file (%s)":
-        "Nie udało się zapisać lub odczytać pliku (%s)",
     "Fast":
         "Szybka",
     "Features":
@@ -612,8 +614,8 @@ POLISH = {
         "Brak kolorów z filmu: pokazywany błąd",
     "No solved camera to orient":
         "Brak dopasowanej kamery do ustawienia",
-    "No solved points in view for test cones":
-        "Brak dopasowanych punktów w widoku dla stożków testowych",
+    "No solved points in view for test cones. Move to another frame and try again":
+        "Brak dopasowanych punktów w widoku dla stożków testowych. Przejdź do innej klatki i spróbuj ponownie",
     "No track could be placed: the camera barely moves while they are tracked (track them over more frames)":
         "Nie udało się umieścić żadnej ścieżki: kamera prawie się na nich nie porusza (śledź je przez większą liczbę klatek)",
     "Normalize Lighting":

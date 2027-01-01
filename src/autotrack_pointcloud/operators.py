@@ -41,7 +41,7 @@ def _blad_dysku(ex):
     """Readable message about missing disk space or other file error."""
     if getattr(ex, "errno", None) == errno.ENOSPC:
         return tr("Out of disk space. Free up space or select a different working folder and try again")
-    return tr("Failed to write or read file (%s)") % (ex.strerror or ex)
+    return tr("Failed to write or read file (%s). Check that the disk is connected and the folder allows writing, then try again") % (ex.strerror or ex)
 
 
 class AUTOTRACK_OT_track_solve(bpy.types.Operator):
@@ -107,7 +107,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
         pipe_mode = 'FULL' if self.mode == 'ALL' else self.mode
         use_colmap = pipe_mode == 'FULL' and colmap_engine.wants_colmap(settings)
         if self.mode == 'DENSIFY' and settings.result_engine == 'COLMAP':
-            return "Densify works on a solve of the built-in engine; the COLMAP solve already has its points"
+            return "Densify is not needed here: the COLMAP solve already has its points"
         self._summary = ""
         self._note = ""
         self._depth_built = False
@@ -236,7 +236,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
                 if message:
                     self._summary += " | " + message
             except Exception as ex:
-                self._summary += tr(" | Walls not created: %s") % ex
+                self._summary += tr(" | Walls not created: %s. Click Detect Walls to try again") % ex
                 utils.log("Walls not created:", ex)
 
     def _end(self, context):
@@ -653,7 +653,7 @@ class AUTOTRACK_OT_add_test_cones(bpy.types.Operator):
     def execute(self, context):
         count = scene_setup.add_test_cones(context.scene, context.scene.autotrack_pc)
         if not count:
-            self.report({'WARNING'}, tr("No solved points in view for test cones"))
+            self.report({'WARNING'}, tr("No solved points in view for test cones. Move to another frame and try again"))
             return {'CANCELLED'}
         self.report({'INFO'}, tr("AutoTrack: %d test cones on solved points (collection '%s')") % (
             count, scene_setup.TEST_CONES_NAME))

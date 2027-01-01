@@ -297,6 +297,8 @@ class DensifyMixin:
         total = len(old_pos) + added
         self._set_frame(self.sfra)
         self.summary = "Densify added %d points (%d in total)" % (added, total)
+        if not added:
+            self.summary += tr(". Nothing was added: try more Points / Frame or Key Frames, or a lower Min Angle")
         self._log(self.summary)
         self._status(1.0, tr("Done"))
         yield False

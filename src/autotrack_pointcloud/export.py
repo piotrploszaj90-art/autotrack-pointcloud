@@ -167,7 +167,7 @@ def _save(path, label, write, complete, probe=0):
     """Write into a temporary folder and move over `path` only a whole file. Returns the problem, "" if none.
 
     `probe` bytes are test-written first, for an exporter that crashes Blender when the disk is full."""
-    problem = tr("%s: the file is not complete, the disk may be full") % label
+    problem = tr("%s: the file is not complete, the disk may be full. Free some space and try again") % label
     temp = None
     try:
         temp = tempfile.mkdtemp(prefix=".export_", dir=os.path.dirname(path))
@@ -427,7 +427,7 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
             self.report({'WARNING'}, tr("AutoTrack export: %d files written to %s; failed: %s")
                         % (len(written), folder, "; ".join(failed)))
         elif not written:
-            self.report({'WARNING'}, tr("AutoTrack export: nothing to export"))
+            self.report({'WARNING'}, tr("AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud or depth mesh)"))
             return {'CANCELLED'}
         else:
             self.report({'INFO'}, tr("AutoTrack export: %d files written to %s") % (len(written), folder))

@@ -686,7 +686,7 @@ class AUTOTRACK_OT_place_on_points(bpy.types.Operator):
         target = np.array(context.scene.cursor.location, np.float64)
         found = scene_setup.surface_at(points[good], target)
         if found is None:
-            self.report({'WARNING'}, tr("Too few solved points near the 3D cursor"))
+            self.report({'WARNING'}, tr("Too few solved points near the 3D cursor. Move the 3D cursor closer to the points"))
             return {'CANCELLED'}
         point, normal, count, spread = found
         cam = s.camera_object

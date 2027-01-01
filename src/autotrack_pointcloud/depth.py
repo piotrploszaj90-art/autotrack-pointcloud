@@ -438,7 +438,7 @@ class DepthSetup:
             self.summary = ("Installed: " + ", ".join(done)) if done else "Already installed"
             self.succeeded = True
         except OSError as ex:
-            raise PipelineError(tr("Cannot write to the depth folder %s: %s") % (depth_folder(), ex.strerror or ex))
+            raise PipelineError(tr("Cannot write to the depth folder %s: %s. Choose another Depth Folder in the add-on preferences") % (depth_folder(), ex.strerror or ex))
         finally:
             if self._job is not None:
                 self._job.stop()
@@ -550,7 +550,7 @@ class DepthSetup:
         error = self._download.error
         self._download = None
         if error or not model_ready(key):
-            raise PipelineError(tr("Downloading %s failed: %s") % (info["label"], error or tr("file missing")))
+            raise PipelineError(tr("Downloading %s failed: %s. Check the internet connection and try again") % (info["label"], error or tr("file missing")))
 
 
 # ---------------------------------------------------------------------------
@@ -856,7 +856,7 @@ class DepthPipeline:
                 image = reader.read(frame)
                 if image is None:
                     if reader.failed:
-                        raise PipelineError(tr("Could not read the footage"))
+                        raise PipelineError(tr("Could not read the footage. Check that the footage file is still in its place"))
                     continue
                 rgb = image[::-1, :, :3]
                 if reader.is_linear:

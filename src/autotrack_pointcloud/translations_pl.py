@@ -102,8 +102,8 @@ POLISH = {
         "Eksport AutoTrack: zapisano %d plików do %s",
     "AutoTrack export: %d files written to %s; failed: %s":
         "Eksport AutoTrack: zapisano %d plików do %s; nieudane: %s",
-    "AutoTrack export: nothing to export":
-        "Eksport AutoTrack: nie ma nic do wyeksportowania",
+    "AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud or depth mesh)":
+        "Eksport AutoTrack: nie ma nic do wyeksportowania. Zaznacz typ pliku dla czegoś, co jest w scenie (kamera, chmura punktów lub siatka głębi)",
     "AutoTrack: %d object(s) on the plane of %d solved points (spread %.3g, moved the cursor by %.3g)":
         "AutoTrack: obiekty na płaszczyźnie: %d, z dopasowanych punktów: %d (rozrzut %.3g, przesunięto kursor o %.3g)",
     "AutoTrack: %d test cones on solved points (collection '%s')":
@@ -250,8 +250,8 @@ POLISH = {
         "Nie można utworzyć folderu eksportu: %s",
     "Cannot read image sequence frame numbers":
         "Nie można odczytać numerów klatek sekwencji obrazów",
-    "Cannot write to the depth folder %s: %s":
-        "Nie można zapisać w folderze głębi %s: %s",
+    "Cannot write to the depth folder %s: %s. Choose another Depth Folder in the add-on preferences":
+        "Nie można zapisać w folderze głębi %s: %s. Wybierz inny „Folder głębi” w ustawieniach dodatku",
     "Check the solve and place objects on it":
         "Sprawdź dopasowanie i ustawiaj na nim obiekty",
     "Classic SIFT features: fast on any computer, the most tested choice":
@@ -282,8 +282,8 @@ POLISH = {
         "Korelacja",
     "Could not find enough trackable features in the footage":
         "Nie znaleziono wystarczającej liczby punktów do śledzenia w materiale",
-    "Could not read the footage":
-        "Nie udało się odczytać materiału filmowego",
+    "Could not read the footage. Check that the footage file is still in its place":
+        "Nie udało się odczytać materiału filmowego. Sprawdź, czy plik filmu jest nadal na swoim miejscu",
     "Could not start %s: %s":
         "Nie udało się uruchomić %s: %s",
     "Create the point cloud and the camera path again from the current camera solve":
@@ -294,6 +294,8 @@ POLISH = {
         "Zagęszczanie",
     "Densify %d / %d: detecting features":
         "Zagęszczanie %d / %d: wykrywanie cech",
+    ". Nothing was added: try more Points / Frame or Key Frames, or a lower Min Angle":
+        ". Nic nie dodano: zwiększ „Punkty / klatkę” lub „Klatki kluczowe” albo zmniejsz „Min. kąt”",
     "Densify Details":
         "Szczegóły zagęszczania",
     "Densify Point Cloud":
@@ -358,8 +360,8 @@ POLISH = {
         "Pobierz środowisko ONNX Runtime oraz model głębi do folderu głębi (ustawionego w preferencjach dodatku). Wymaga jednorazowego połączenia z internetem",
     "Download: %s":
         "Pobierz: %s",
-    "Downloading %s failed: %s":
-        "Pobieranie %s nie powiodło się: %s",
+    "Downloading %s failed: %s. Check the internet connection and try again":
+        "Pobieranie %s nie powiodło się: %s. Sprawdź połączenie z internetem i spróbuj jeszcze raz",
     "Downloading %s: %d of %d MB":
         "Pobieranie %s: %d z %d MB",
     "Draw the point cloud in the 3D viewports":
@@ -864,8 +866,8 @@ POLISH = {
         "Próg wykrywania",
     "Too few keyframes could be read from video":
         "Z filmu udało się odczytać za mało klatek kluczowych",
-    "Too few solved points near the 3D cursor":
-        "Za mało dopasowanych punktów w pobliżu kursora 3D",
+    "Too few solved points near the 3D cursor. Move the 3D cursor closer to the points":
+        "Za mało dopasowanych punktów w pobliżu kursora 3D. Ustaw kursor 3D bliżej punktów",
     "Track & Solve":
         "Śledź i dopasuj",
     "Track Backwards":
@@ -998,8 +1000,8 @@ POLISH = {
         "ściany: %d",
     "wardrobes or doors: %d":
         "szafy lub drzwi: %d",
-    "%s: the file is not complete, the disk may be full":
-        "%s: plik nie jest cały, dysk może być pełny",
+    "%s: the file is not complete, the disk may be full. Free some space and try again":
+        "%s: plik nie jest cały, dysk może być pełny. Zwolnij miejsce i spróbuj jeszcze raz",
     "Done: the walls are in the scene":
         "Gotowe: ściany są w scenie",
     "Next step: open your video":

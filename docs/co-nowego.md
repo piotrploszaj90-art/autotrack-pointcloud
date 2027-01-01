@@ -1,0 +1,28 @@
+# Co nowego w wersji 1.5.0 względem 1.4.0
+
+1. **Przycisk „Zrób wszystko: kamera i ściany”** — jedno kliknięcie uruchamia śledzenie kamery, budowanie siatki głębi oraz wykrywanie ścian.
+2. **Automatyczne wykrywanie ścian** — dodatek potrafi rozpoznać w siatce głębi podłogę, sufit i ściany pokoju, a także prostować scenę do podłogi, szukać podłogi i pochylonych ścian.
+3. **Obiekty ścian w Blenderze** — wykryte powierzchnie trafiają do dedykowanej kolekcji `Sciany` jako gotowe obiekty siatkowe (`Podloga`, `Sufit`, `Sciana_1` itd.).
+4. **Ochrona przed nadpisaniem** — ponowne wykrywanie ścian podmienia stare obiekty, chyba że zmienisz im nazwy.
+5. **Cały interfejs po polsku** — przyciski, opisy ustawień, komunikaty i okno eksportu wraz z jego opcjami są teraz po polsku.
+6. **Suwak czułości ścian** — pozwala łatwo kontrolować, jak dokładnie i jak wiele ścian ma zostać wykrytych.
+7. **Ostrzeżenie o małym ruchu kamery** — dodatek ostrzega, gdy kamera poruszyła się zbyt słabo, by poprawnie wyznaczyć pozycje punktów.
+8. **Bezpieczeństwo na karcie graficznej i głębia na procesorze** — dodatek automatycznie wykrywa sytuacje, gdy karta graficzna zawiedzie po cichu lub zwróci za mało punktów, a także gdy jest zajęta, i w razie potrzeby bezpiecznie przełącza obliczenia na procesor.
+9. **Wygładzanie ruchu i pomijanie klatek** — dodatek oferuje przełącznik „Wygładź ruch”, pomijanie powtórzonych klatek oraz odrzucanie słabych punktów, żeby zmniejszyć błąd (cel poniżej 0,35 piksela; gdy cel nie jest możliwy do osiągnięcia, dodatek pisze, że dalsze odrzucanie osłabiłoby wynik). Samo odrzucanie najsłabszych punktów liczy się w tle i może potrwać do kilku minut, a panel cały czas pokazuje postęp. Klatki, które miały mało punktów, są przy tym oszczędzane: dodatek nie odbiera im wszystkich punktów.
+10. **Poprawka obiektywu** — krótkie filmy ze znanych telefonów dają mniej spłaszczoną scenę.
+11. **Sufit także bez widocznej podłogi** — sufit jest znajdowany również wtedy, gdy na filmie nie widać podłogi; jego wysokość jest wtedy liczona od dolnej krawędzi chmury punktów.
+12. **Szafa lub drzwi z osobną nazwą** — wąska pionowa płaszczyzna stojąca przed większą ścianą i równoległa do niej dostaje nazwę **Szafa_lub_drzwi**, żeby nie mylić jej ze ścianą.
+13. **Automatyczna zmiana metody liczenia kamery** — gdy liczenie kamery pierwszą metodą trwa zbyt długo, dodatek przerywa je po ustalonym limicie czasu i sam przechodzi na drugą metodę; nie trzeba nic klikać.
+14. **Poradnik rozwiązywania problemów** — osobny plik `docs/problemy.md` po polsku objaśnia kolejne komunikaty i podpowiada, co zrobić.
+15. **Szybsze liczenie** — klatki filmu zapisuje kilka procesów naraz, a wyniki między krokami są czytane wprost, bez zamiany na tekst.
+16. **Gładsza kamera na ciemnych filmach** — kilka klatek bez punktów nie blokuje już zmniejszania błędu ani wygładzania całej kamery.
+17. **Przybliżona skala bez podłogi** — gdy na filmie nie widać podłogi, scena dostaje rozsądną wielkość zamiast przypadkowej.
+18. **Szybkie anulowanie** — klawisz Esc przerywa liczenie od razu, a potem można zacząć jeszcze raz.
+19. **Porządek na dysku** — dodatek sam usuwa swoje porzucone pliki tymczasowe starsze niż 2 dni; plików, które kazałeś zachować, nie rusza.
+
+## Co jeszcze nie działa dobrze
+- Na trudnych filmach błąd może zostać powyżej 0,35 piksela.
+- W najciemniejszych fragmentach filmu część klatek może zostać bez kamery albo kamera może tam lekko drżeć.
+- Bardzo krótkie albo ciemne filmy, na których kamera prawie się nie przesuwa, nie dają dobrej sceny.
+- W klatkach, w których sam obraz szarpnął (np. przez stabilizację telefonu), kamera też szarpnie, bo musi pasować do filmu.
+- Część pionowych płaszczyzn może być szafą albo drzwiami, a nie ścianą.

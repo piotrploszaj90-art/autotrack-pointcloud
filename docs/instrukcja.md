@@ -1,0 +1,55 @@
+# Instrukcja obsługi dodatku AutoTrack Point Cloud
+
+## 1. Instalacja pliku ZIP w Blenderze 5.3
+
+1. Otwórz Blendera 5.3.
+2. Wejdź w **Edit > Preferences > Add-ons** i kliknij **Install from Disk...**
+3. Wybierz spakowany plik ZIP z dodatkiem i włącz go na liście.
+
+## 2. Przygotowanie (jeden raz)
+
+1. W ustawieniach dodatku w Preferences wskaż ścieżkę do programu **COLMAP** (pole `COLMAP`). Jeśli go nie ustawisz, dodatek użyje wbudowanego trackera.
+2. W panelu bocznym **AutoTrack** zainstaluj model głębi przyciskiem **Zainstaluj model głębi**. Wymaga to zgody na dostęp do internetu (**Preferences > System > Allow Online Access**). Bez modelu głębi nie powstaną ściany.
+
+## 3. Nagrywanie i uruchamianie
+
+### Jak nagrywać, żeby wyszło:
+- iść bokiem, nie tylko obracać telefon;
+- dobre światło;
+- bez szarpania;
+- widoczna podłoga.
+
+1. Nagraj film (15-20 sekund, jasne światło, powolny marsz, widoczna podłoga i dwie ściany).
+2. Otwórz film w edytorze klipów wideo w Blenderze.
+3. W zakładce **AutoTrack** kliknij przycisk **Zrób wszystko: kamera i ściany**.
+4. Poczekaj (przetwarzanie może zająć około 10 minut, zwłaszcza gdy karta graficzna jest zajęta). Klawisz `Esc` przerywa pracę.
+
+Na końcu dodatek może jeszcze przez kilka minut odrzucać najsłabsze punkty, żeby zmniejszyć błąd. Liczy to w tle, więc pasek postępu dalej się porusza. Klatki, które miały mało punktów, są oszczędzane: dodatek nie odbiera im wszystkich punktów.
+
+Gdy liczenie kamery jedną metodą trwa za długo, dodatek sam przechodzi na drugą metodę — nie trzeba nic przerywać ani klikać.
+
+## 4. Wykrywanie ścian i suwak czułości
+
+1. Siatkę głębi możesz zbudować także osobno w menu **Zaawansowane > Siatka głębi** przyciskiem **Zbuduj siatkę głębi**.
+2. W sekcji **Ściany** kliknij **Wykryj ściany**.
+3. Suwak **Czułość** pozwala dobrać liczbę wykrywanych elementów (większa wartość znajduje więcej ścian).
+4. Sufit zostanie znaleziony także wtedy, gdy na filmie nie widać podłogi.
+
+## 5. Co powstaje i zasada podmiany
+
+W kolekcji **Sciany** powstają obiekty: **Podloga**, **Sufit**, **Sciana_1**, **Sciana_2** itd.
+Jeśli dodatek rozpozna wąską płaszczyznę stojącą przed ścianą (np. front szafy albo drzwi), dostanie ona nazwę **Szafa_lub_drzwi**.
+Ponowne wykrywanie podmienia te obiekty na nowe, chyba że zmienisz im nazwy.
+
+## 6. Najczęstsze komunikaty i co zrobić
+
+- *„Model głębi nie jest zainstalowany”* — Kliknij **Zainstaluj model głębi**. Bez niego nie powstaną ściany.
+- *„Najpierw zbuduj siatkę głębi”* — Użyj przycisku **Zrób wszystko: kamera i ściany** albo **Zaawansowane > Siatka głębi**.
+- *„Nie znaleziono podłogi, sufitu ani ścian w siatce głębi”* — Zmień czułość lub sprawdź widoczność ścian w kadrze.
+- *„Kamera prawie się nie przesunęła: ściany i głębia mogą być błędne”* — Nagraj film jeszcze raz, przechodząc kilka kroków w bok. Samo obracanie się w miejscu nie wystarczy.
+
+Pełną listę komunikatów i kroków naprawy znajdziesz w poradniku `docs/problemy.md`, obok tej instrukcji.
+
+## 7. Eksport do innych programów
+
+W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij przycisk **Eksport do innych programów**. Otworzy się okno wyboru folderu z polskimi opcjami: kamerę zapiszesz jako FBX, Alembic lub USD, a chmurę i siatkę głębi jako PLY albo OBJ. Przyciski, opisy ustawień, komunikaty i samo okno eksportu są po polsku; po angielsku zostają tylko nazwy własne programów i formatów (np. COLMAP, FBX).

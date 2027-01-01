@@ -1,0 +1,17 @@
+schema_version = "1.0.0"
+
+id = "autotrack_pointcloud"
+version = "1.5.0"
+name = "AutoTrack Point Cloud"
+tagline = "One-click camera tracking with a point cloud and AI depth mesh"
+maintainer = "AutoTrack Point Cloud contributors"
+type = "add-on"
+
+blender_version_min = "5.2.0"
+
+license = ["SPDX:GPL-3.0-or-later"]
+tags = ["Tracking", "Camera", "3D View"]
+
+[permissions]
+files = "Write frames, COLMAP and depth jobs, and exported files"
+network = "Download ONNX Runtime, depth and feature models when needed"

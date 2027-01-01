@@ -28,18 +28,20 @@ Na końcu dodatek może jeszcze przez kilka minut odrzucać najsłabsze punkty, 
 
 Gdy liczenie kamery jedną metodą trwa za długo, dodatek sam przechodzi na drugą metodę — nie trzeba nic przerywać ani klikać.
 
-## 4. Wykrywanie ścian i suwak czułości
+## 4. Wykrywanie ścian, przełącznik Wyrównaj pokój i jeden kolor
 
 1. Siatkę głębi możesz zbudować także osobno w menu **Zaawansowane > Siatka głębi** przyciskiem **Zbuduj siatkę głębi**.
-2. W sekcji **Ściany** kliknij **Wykryj ściany**.
+2. W sekcji **Ściany** kliknij **Wykryj ściany**. Przełącznik **Wyrównaj pokój** pozwala włączyć lub wyłączyć proste ustawianie ścian i łączenie ich w rogach.
 3. Suwak **Czułość** pozwala dobrać liczbę wykrywanych elementów (większa wartość znajduje więcej ścian).
-4. Sufit zostanie znaleziony także wtedy, gdy na filmie nie widać podłogi.
+4. Ściany, podłoga i sufit mają wspólny jasny materiał **AutoTrack Sciany**, który można łatwo zmienić w jednym miejscu.
+5. Sufit zostanie znaleziony także wtedy, gdy na filmie nie widać podłogi.
 
-## 5. Co powstaje i zasada podmiany
+## 5. Ukrywanie siatki głębi, obiekty i zasada podmiany
 
-W kolekcji **Sciany** powstają obiekty: **Podloga**, **Sufit**, **Sciana_1**, **Sciana_2** itd.
-Jeśli dodatek rozpozna wąską płaszczyznę stojącą przed ścianą (np. front szafy albo drzwi), dostanie ona nazwę **Szafa_lub_drzwi**.
-Ponowne wykrywanie podmienia te obiekty na nowe, chyba że zmienisz im nazwy.
+1. Po wykryciu ścian kolorowa siatka głębi znika z widoku, aby nie zasłaniać sceny. Możesz ją w każdej chwili przywrócić opcją **Pokaż siatkę** w sekcji **Ściany**.
+2. W kolekcji **Sciany** powstają obiekty: **Podloga**, **Sufit**, **Sciana_1**, **Sciana_2** itd.
+3. Jeśli dodatek rozpozna wąską płaszczyznę stojącą przed ścianą (np. front szafy albo drzwi), dostanie ona nazwę **Szafa_lub_drzwi**.
+4. Ponowne wykrywanie podmienia te obiekty na nowe, chyba że zmienisz im nazwy.
 
 ## 6. Najczęstsze komunikaty i co zrobić
 

@@ -11,4 +11,4 @@
 - zadbaj o dobre światło;
 - upewnij się, że widoczna jest podłoga.
 
-Więcej znajdziesz w [instrukcji](instrukcja.md), a gdy coś nie działa, w [poradniku](problemy.md).
+Więcej znajdziesz w [pełnym poradniku](poradnik.md), a gdy coś nie działa, w [opisie problemów](problemy.md).

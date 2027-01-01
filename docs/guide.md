@@ -99,7 +99,7 @@ In the scene, you will find a camera that moves like your phone, as well as:
 * **Podloga** ("Floor"), **Sufit** ("Ceiling"), **Sciana_1** ("Wall_1"), **Sciana_2** ("Wall_2"), etc., in the **Sciany** ("Walls") collection. Only what the add-on recognized in the video is created.
 * **Szafa_lub_drzwi** ("Wardrobe_or_door"): a narrow plane standing in front of the wall.
 * **AutoTrack Points**: point cloud, helpful for placing objects.
-* **AutoTrack Depth Mesh**: depth mesh from which the add-on reads walls. It is uneven, and that is normal, so it is hidden once walls are detected. You can show it with the **Pokaż siatkę** ("Show mesh") option in the **Zaawansowane** ("Advanced") > **Siatka głębi** ("Depth mesh") section.
+* **AutoTrack Depth Mesh**: depth mesh from which the add-on reads walls. It is uneven, and that is normal, so it is hidden once walls are detected. You can show it with the **Pokaż siatkę** ("Show mesh") option in the **Ściany** ("Walls") section.
 * **AutoTrack Root**: empty parent object that can be used to scale the entire scene up or down.
 
 ### How to check if it succeeded:

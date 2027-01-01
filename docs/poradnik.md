@@ -97,7 +97,7 @@ W scenie znajdziesz kamerę, która porusza się tak jak Twój telefon, oraz:
 * **Podloga**, **Sufit**, **Sciana_1**, **Sciana_2** itd. w kolekcji **Sciany**. Powstaje tylko to, co dodatek rozpoznał na filmie.
 * **Szafa_lub_drzwi**: wąska płaszczyzna stojąca przed ścianą.
 * **AutoTrack Points**: chmura punktów, pomocna przy ustawianiu obiektów.
-* **AutoTrack Depth Mesh**: siatka głębi, z której dodatek odczytuje ściany. Jest nierówna i to normalne, dlatego po wykryciu ścian jest ukrywana. Pokażesz ją opcją **Pokaż siatkę** w sekcji **Zaawansowane > Siatka głębi**.
+* **AutoTrack Depth Mesh**: siatka głębi, z której dodatek odczytuje ściany. Jest nierówna i to normalne, dlatego po wykryciu ścian jest ukrywana. Pokażesz ją opcją **Pokaż siatkę** w sekcji **Ściany**.
 * **AutoTrack Root**: pusty obiekt nadrzędny, którym można powiększyć lub pomniejszyć całą scenę.
 
 ### Jak sprawdzić, czy się udało:

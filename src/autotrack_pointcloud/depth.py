@@ -44,6 +44,8 @@ ENV_WORKSPACE = "AUTOTRACK_COLMAP_WORKSPACE"
 MESH_NAME = "AutoTrack Depth Mesh"
 # The scene is turned upright after the depth mesh only when its walls and floor agree on it.
 UPRIGHT_MIN_CONFIDENCE = 0.5
+# The camera vertical replaces the scene's only when they differ by more than this (degrees).
+UPRIGHT_CAMERA_MIN_TURN = 8.0
 UPRIGHT_MIN_TURN = 0.5  # degrees
 MATERIAL_NAME = "AutoTrack Depth Mesh"
 COLOR_ATTR = "Col"
@@ -435,7 +437,7 @@ class DepthSetup:
             if self.model and not model_ready(self.model):
                 yield from self._fetch(self.model)
                 done.append(MODELS[self.model]["label"])
-            self.summary = ("Installed: " + ", ".join(done)) if done else "Already installed"
+            self.summary = (tr("Installed: %s") % ", ".join(done)) if done else tr("Already installed")
             self.succeeded = True
         except OSError as ex:
             raise PipelineError(tr("Cannot write to the depth folder %s: %s. Choose another Depth Folder in the add-on preferences") % (depth_folder(), ex.strerror or ex))
@@ -727,9 +729,37 @@ def set_depth_mesh(scene, clip, s, verts, quads, colors):
     return ob
 
 
+def _camera_up(s):
+    """World vertical of the camera path when it should replace the scene's, else None."""
+    stored = scene_setup._stored_camera(s)
+    if stored is None:
+        return None
+    up, reliable = geometry.level_vertical(stored[1], stored[2])
+    if not reliable:
+        return None
+    up = (s.path_object.matrix_world.to_3x3() @ Vector(up.tolist())).normalized()
+    current = Vector((0.0, 0.0, 1.0))
+    if upright.angle(up, current) <= UPRIGHT_CAMERA_MIN_TURN:
+        return None
+    mesh = s.depth_object.data
+    count = len(mesh.polygons)
+    normals = np.empty(count * 3, dtype=np.float32)
+    areas = np.empty(count, dtype=np.float32)
+    mesh.polygons.foreach_get("normal", normals)
+    mesh.polygons.foreach_get("area", areas)
+    normals = normals.reshape(count, 3)
+    to_local = s.depth_object.matrix_world.to_3x3().inverted_safe()
+    shares = [upright.aligned_share(normals, areas, to_local @ v) for v in (up, current)]
+    return np.array(up) if shares[0] >= shares[1] else None
+
+
 def refine_upright(scene, s):
-    """Turn the root (camera, points and mesh together) until the walls and the floor of the depth
-    mesh stand upright. Returns the angle in degrees, 0 when the surfaces do not agree on it."""
+    """Turn the root (camera, points and mesh together) until the scene stands upright.
+
+    The walls and the floor of the depth mesh decide when they agree on a vertical. When they do not
+    (a warped mesh of dark footage), the vertical of a level-held camera is used if it is reliable,
+    differs clearly from the current one and does not leave less of the mesh vertical or horizontal.
+    Returns the angle in degrees, 0 when the scene was left as it was."""
     root = s.root_object
     bpy.context.view_layer.update()
     surfaces = []
@@ -739,8 +769,13 @@ def refine_upright(scene, s):
         return surfaces
 
     up, confidence = upright.estimate_up(find)
+    if confidence < UPRIGHT_MIN_CONFIDENCE:
+        up = _camera_up(s)
+        if up is None:
+            return 0.0
+        find(up)  # the floor as seen with this vertical, for the pivot
     turn = upright.angle(up, (0.0, 0.0, 1.0))
-    if confidence < UPRIGHT_MIN_CONFIDENCE or turn <= UPRIGHT_MIN_TURN:
+    if turn <= UPRIGHT_MIN_TURN:
         return 0.0
     # Around the middle of the floor, which so stays at its height.
     floor = [surface for surface in surfaces if surface["kind"] == "floor"]
@@ -875,7 +910,7 @@ class DepthPipeline:
                 self.items.append({"frame": frame, "image": image_name, "rot": rot_cv.tolist(),
                                    "trans": trans_cv.tolist()})
                 self._status(0.01 + 0.14 * (n + 1) / len(self.keys),
-                             "Reading key frame %d of %d" % (n + 1, len(self.keys)))
+                             tr("Reading key frame %d of %d") % (n + 1, len(self.keys)))
                 yield True
         finally:
             reader.close()

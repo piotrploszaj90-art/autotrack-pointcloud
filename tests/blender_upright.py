@@ -52,7 +52,7 @@ def make_scene(tilt_deg, bend_deg=0.0):
     root.matrix_world = Matrix.LocRotScale(Vector((1.0, 2.0, 0.5)), None, Vector((2.0, 2.0, 2.0))) @ \
         Matrix.Rotation(math.radians(tilt_deg), 4, Vector((0.8, 0.6, 0.0))) @ Matrix.Rotation(0.7, 4, 'Z')
     bpy.context.view_layer.update()
-    return scene, types.SimpleNamespace(root_object=root, depth_object=ob, camera_object=camera)
+    return scene, types.SimpleNamespace(root_object=root, depth_object=ob, camera_object=camera, path_object=None)
 
 
 def lean(ob):

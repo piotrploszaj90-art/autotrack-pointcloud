@@ -1,6 +1,8 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Numerical helpers for AutoTrack Point Cloud (NumPy only, no bpy)."""
 
+import math
+
 import numpy as np
 
 
@@ -310,6 +312,40 @@ def fit_plane_ransac(points, tolerance, iters=500, rng=None):
         if same:
             break
     return normal, off, mask
+
+
+# A level-held phone keeps the side of its frame horizontal. Hand roll measured on real footage is 1-2
+# degrees RMS; well above that (or a frame turned by 90 degrees mid-shot) the assumption does not hold.
+MAX_SIDE_ROLL = math.radians(5.0)
+# The vertical is only observable if the side direction turns. This is the spread (second eigenvalue) of
+# a uniform 30 degree pan, (1 - sin(a) / a) / 2, about three times the largest accepted roll energy.
+MIN_SIDE_SPREAD = 0.5 * (1.0 - math.sin(math.radians(30.0)) / math.radians(30.0))
+# The vertical may be at most this far from the mean camera up (cosine, about 70 degrees).
+MIN_COS_UP = 0.35
+
+
+def level_vertical(cam_up, cam_fwd):
+    """Scene vertical from the frame sides (forward x up) of a level-held camera.
+
+    The vertical is the direction most nearly perpendicular to all sides. Returns
+    (vertical, reliable); vertical is None when there are too few usable frames.
+    """
+    side = np.cross(np.asarray(cam_fwd, dtype=np.float64), np.asarray(cam_up, dtype=np.float64))
+    length = np.linalg.norm(side, axis=1)
+    good = np.isfinite(length) & (length > 1e-9)
+    if good.sum() < 10:
+        return None, False
+    side = side[good] / length[good, None]
+    values, vectors = np.linalg.eigh(side.T @ side / len(side))
+    vertical = vectors[:, 0]
+    mean_up = np.asarray(cam_up, dtype=np.float64)[good].mean(axis=0)
+    agree = float(vertical @ mean_up) / max(float(np.linalg.norm(mean_up)), 1e-9)
+    if agree < 0.0:
+        vertical, agree = -vertical, -agree
+    # values[0] is the mean squared sine of the roll left over.
+    reliable = (values[0] <= math.sin(MAX_SIDE_ROLL) ** 2 and values[1] >= MIN_SIDE_SPREAD
+                and agree > MIN_COS_UP)
+    return vertical, bool(reliable)
 
 
 def find_floor(points, cam_pos, cam_up, cam_fwd, rng=None, rel_tolerance=0.012):

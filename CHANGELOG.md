@@ -10,6 +10,8 @@
 6. **More walls found** — walls with few points are found when they are wide, evenly covered and aligned with the room. Narrow passages stay open and the floor is kept.
 7. **Easier panel** — one next step with one big button, and the result rated in plain words with one piece of advice. The numbers are under **Details**.
 8. **Full disk** — free space is checked before a model is downloaded, and an interrupted export leaves only whole files.
+9. **Upright dark rooms** — when the depth mesh is too warped to show which way is up, the scene is stood upright by the way the camera was held.
+10. **Clearer messages** — error messages say what to do next, and with Blender set to Polish every message is in Polish.
 
 ## 1.7.1
 

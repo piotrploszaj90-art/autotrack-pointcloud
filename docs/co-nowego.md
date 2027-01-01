@@ -8,6 +8,8 @@
 6. **Więcej znalezionych ścian** — ściany z małą liczbą punktów są znajdowane, gdy są szerokie, równo pokryte i zgodne z układem pokoju. Wąskie przejścia zostają otwarte, a podłoga nie znika.
 7. **Łatwiejszy panel** — jeden następny krok z jednym dużym przyciskiem i wynik oceniony prostymi słowami z jedną radą. Liczby są w sekcji „Szczegóły”.
 8. **Pełny dysk** — wolne miejsce jest sprawdzane przed pobraniem modelu, a przerwany eksport zostawia tylko całe pliki.
+9. **Proste ciemne pokoje** — gdy siatka głębi jest zbyt wygięta, by pokazać, gdzie jest góra, scena jest ustawiana prosto według tego, jak trzymano kamerę.
+10. **Jaśniejsze komunikaty** — komunikaty o błędach mówią, co zrobić dalej, a przy polskim Blenderze wszystkie są po polsku.
 
 # Co nowego w wersji 1.7.1
 

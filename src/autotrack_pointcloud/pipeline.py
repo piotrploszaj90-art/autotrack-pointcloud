@@ -330,7 +330,7 @@ class Pipeline(SolveMixin, DensifyMixin):
                 self._select_only(alive)
                 last_detect = frame
             self._status(0.02 + 0.50 * (frame - sfra) / span,
-                         "Tracking frame %d / %d  (%d active tracks)" % (frame, efra, len(alive)))
+                         tr("Tracking frame %d / %d  (%d active tracks)") % (frame, efra, len(alive)))
             yield False
         self._log("forward tracking done: %d tracks created" % total)
 
@@ -364,7 +364,7 @@ class Pipeline(SolveMixin, DensifyMixin):
                 extended += len(keep)
                 buckets.setdefault(frame - 1, []).extend(keep)
             self._status(0.52 + 0.13 * (efra - frame) / span,
-                         "Tracking backwards, frame %d  (%d tracks)" % (frame, len(candidates)))
+                         tr("Tracking backwards, frame %d  (%d tracks)") % (frame, len(candidates)))
             yield False
         self._select_exactly([])
         self._log("backward tracking done: %d markers added" % extended)

@@ -229,7 +229,7 @@ class DensifyMixin:
                                 track.select = False
                         alive = survivors
                         self._status(base_progress + (done / span) / len(keys),
-                                     "Densify %d / %d: tracking %d points, frame %d" % (
+                                     tr("Densify %d / %d: tracking %d points, frame %d") % (
                                          ki + 1, len(keys), len(alive), frame))
                         yield False
 
@@ -296,7 +296,7 @@ class DensifyMixin:
             s.result_points = len(pos)
         total = len(old_pos) + added
         self._set_frame(self.sfra)
-        self.summary = "Densify added %d points (%d in total)" % (added, total)
+        self.summary = tr("Densify added %d points (%d in total)") % (added, total)
         if not added:
             self.summary += tr(". Nothing was added: try more Points / Frame or Key Frames, or a lower Min Angle")
         self._log(self.summary)

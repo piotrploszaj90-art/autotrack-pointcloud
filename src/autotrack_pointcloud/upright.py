@@ -42,6 +42,20 @@ def angle(a, b):
     return math.degrees(math.acos(max(-1.0, min(1.0, float(np.sum(_unit(a) * _unit(b)))))))
 
 
+def aligned_share(normals, areas, up, tolerance=5.0):
+    """Area share of the faces that stand vertical or horizontal (within `tolerance` degrees) for `up`.
+
+    `normals` are unit face normals in the same frame as `up`.
+    """
+    areas = np.asarray(areas, dtype=np.float64)
+    total = float(areas.sum())
+    if total <= 0.0:
+        return 0.0
+    cos = np.abs(np.asarray(normals, dtype=np.float64) @ _unit(up))
+    slack = math.radians(tolerance)
+    return float(areas[(cos >= math.cos(slack)) | (cos <= math.sin(slack))].sum()) / total
+
+
 def up_from_surfaces(surfaces, up=(0.0, 0.0, 1.0)):
     """`(vertical, confidence 0-1)` best matching the `walls.find_surfaces` result."""
     base = _unit(up)

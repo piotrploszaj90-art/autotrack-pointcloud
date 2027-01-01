@@ -1024,4 +1024,20 @@ POLISH = {
         "Następny krok: wykryj ściany",
     "Next step: build the depth mesh for the walls":
         "Następny krok: zbuduj siatkę głębi pod ściany",
+    "Densify %d / %d: tracking %d points, frame %d":
+        "Zagęszczanie %d / %d: śledzę %d punktów, klatka %d",
+    "Densify added %d points (%d in total)":
+        "Zagęszczanie dodało punkty: %d (razem %d)",
+    "Installed: %s":
+        "Zainstalowano: %s",
+    "Already installed":
+        "Już zainstalowane",
+    "Reading key frame %d of %d":
+        "Czytam kluczową klatkę %d z %d",
+    "Open a movie clip first":
+        "Najpierw otwórz film",
+    "Tracking frame %d / %d  (%d active tracks)":
+        "Śledzę klatkę %d / %d  (aktywne ślady: %d)",
+    "Tracking backwards, frame %d  (%d tracks)":
+        "Śledzę wstecz, klatka %d  (ślady: %d)",
 }

@@ -9,7 +9,7 @@ scene and shows the reconstructed points as a point cloud in the 3D viewport.
 bl_info = {
     "name": "AutoTrack Point Cloud",
     "author": "AutoTrack Point Cloud contributors",
-    "version": (1, 6, 0),
+    "version": (1, 7, 0),
     "blender": (5, 2, 0),
     "location": "Movie Clip Editor > Sidebar > AutoTrack, 3D Viewport > Sidebar > AutoTrack",
     "description": "One-click camera tracking with a point cloud and an AI depth mesh in the 3D viewport",
@@ -19,19 +19,20 @@ bl_info = {
 if "bpy" in locals():
     # Reloaded (e.g. after an update): a module that the older version did not have is imported.
     import importlib
-    for _name in ("utils", "geometry", "lens", "metadata", "properties", "scene_setup", "overlay", "solver",
+    for _name in ("translations_pl", "i18n", "utils", "geometry", "lens", "metadata", "properties", "scene_setup", "overlay", "solver",
                   "densify", "pipeline", "colmap_engine", "depth", "operators", "export", "ui"):
         _old = globals().get(_name)
         globals()[_name] = importlib.reload(_old) if _old is not None else \
             importlib.import_module("." + _name, __name__)
 else:
-    from . import utils, geometry, lens, metadata, properties, scene_setup, overlay, solver, densify, pipeline, \
+    from . import i18n, utils, geometry, lens, metadata, properties, scene_setup, overlay, solver, densify, pipeline, \
         colmap_engine, depth, operators, export, ui
 
 import bpy  # noqa: E402
 
 
 def register():
+    i18n.register()
     properties.register()
     operators.register()
     export.register()
@@ -45,3 +46,4 @@ def unregister():
     export.unregister()
     operators.unregister()
     properties.unregister()
+    i18n.unregister()

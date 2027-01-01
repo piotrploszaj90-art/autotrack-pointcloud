@@ -28,9 +28,9 @@ _JOB_NAME = re.compile(
 )
 
 _MARKER_TEXT = (
-    "Folder roboczy dodatku AutoTrack Point Cloud.\n"
-    "Ten ukryty plik oznacza, że folder jest tymczasowy i dodatek może go usunąć "
-    "po dwóch dniach. Bez tego pliku dodatek nigdy tego folderu nie usunie.\n"
+    "Working folder for the AutoTrack Point Cloud add-on.\nThis hidden file means the folder "
+    "is temporary and the add-on may delete it after two days. Without this file, the add-on "
+    "will never delete this folder.\n"
 )
 
 

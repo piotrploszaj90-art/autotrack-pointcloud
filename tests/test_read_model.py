@@ -51,7 +51,7 @@ colmap_engine = importlib.util.module_from_spec(spec)
 sys.modules["autotrack_pointcloud.colmap_engine"] = colmap_engine
 spec.loader.exec_module(colmap_engine)
 
-BROKEN = "Wynik COLMAP-a jest niepełny: sprawdź, czy na dysku jest wolne miejsce"
+BROKEN = "COLMAP result is incomplete: check if there is free disk space"
 
 
 def _write_model(folder, cameras, images, points):

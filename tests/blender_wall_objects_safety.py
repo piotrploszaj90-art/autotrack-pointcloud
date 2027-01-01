@@ -124,18 +124,18 @@ def run():
         if mesh.users == 0:
             bpy.data.meshes.remove(mesh)
 
-    # User object "Sciana_1" without tag.
+    # User object "Wall_1" without tag.
     user_mesh = bpy.data.meshes.new("MeshUzytkownika")
     user_verts = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
     user_mesh.from_pydata(user_verts, [], [(0, 1, 2, 3)])
     user_mesh.update()
-    user_ob = bpy.data.objects.new("Sciana_1", user_mesh)
+    user_ob = bpy.data.objects.new("Wall_1", user_mesh)
     scene.collection.objects.link(user_ob)
 
-    # Another user object inserted into the "Sciany" collection.
-    user_coll = bpy.data.collections.get("Sciany")
+    # Another user object inserted into the "Walls" collection.
+    user_coll = bpy.data.collections.get("Walls")
     if user_coll is None:
-        user_coll = bpy.data.collections.new("Sciany")
+        user_coll = bpy.data.collections.new("Walls")
         scene.collection.children.link(user_coll)
     user_mesh2 = bpy.data.meshes.new("MeshUzytkownika2")
     user_verts2 = [(0, 0, 5), (1, 0, 5), (1, 1, 5), (0, 1, 5)]
@@ -161,22 +161,22 @@ def run():
         raise AssertionError(f"expected 5 created, got {len(created)}")
 
     # Check user objects intact.
-    if bpy.data.objects.get("Sciana_1") is not user_ob:
-        raise AssertionError("user Sciana_1 changed")
+    if bpy.data.objects.get("Wall_1") is not user_ob:
+        raise AssertionError("user Wall_1 changed")
     if user_ob.data is not user_mesh:
-        raise AssertionError("user Sciana_1 mesh changed")
+        raise AssertionError("user Wall_1 mesh changed")
     if user_ob.name not in [o.name for o in scene.collection.objects]:
-        raise AssertionError("Sciana_1 removed from scene collection")
+        raise AssertionError("Wall_1 removed from scene collection")
     if bpy.data.objects.get("Użytkownik") is not user_ob2:
         raise AssertionError("user Użytkownik changed")
     if user_ob2.data is not user_mesh2:
         raise AssertionError("user Użytkownik mesh changed")
     if user_ob2.name not in [o.name for o in user_coll.objects]:
-        raise AssertionError("Użytkownik not in Sciany collection")
+        raise AssertionError("Użytkownik not in Walls collection")
 
     # Point 3: two scenes in one file.
     scene2 = bpy.data.scenes.new("Scene2")
-    coll2 = bpy.data.collections.new("Sciany")
+    coll2 = bpy.data.collections.new("Walls")
     scene2.collection.children.link(coll2)
     room2_ob, _ = _make_room_object(scene2)
     if len(room2_ob.data.vertices) < 25000:

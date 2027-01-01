@@ -27,6 +27,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+from .i18n import tr
 from . import camera_smooth
 from .colmap_export import frame_ranges
 from . import depth
@@ -295,10 +296,10 @@ def aliked_missing(lightglue=False):
 def _fetch_reason(problem):
     """Short reason for the result message from what ColmapPipeline._fetch_aliked returned."""
     if problem.startswith("online"):
-        return "dostęp do internetu jest wyłączony"
+        return tr("internet access is disabled")
     if problem.startswith("cannot write"):
-        return "nie można zapisać w folderze głębi"
-    return "pobieranie nie powiodło się"
+        return tr("cannot write to depth folder")
+    return tr("download failed")
 
 
 def wants_colmap(settings):
@@ -404,7 +405,7 @@ def read_model(folder, cancelled=None):
     names={image_id: name}, tracks=[image ids seeing each point],
     views={name: (indices into xyz (m,), pixels (m, 2))}).
     """
-    broken = "Wynik COLMAP-a jest niepełny: sprawdź, czy na dysku jest wolne miejsce"
+    broken = tr("COLMAP result is incomplete: check if there is free disk space")
     if not os.path.exists(os.path.join(folder, "cameras.txt")):
         try:
             return model_binary.read_model_bin(folder, cancelled=cancelled)
@@ -793,7 +794,7 @@ class ColmapPipeline:
         except OSError as ex:
             self.log_handle.close()
             self.log_handle = None
-            raise PipelineError("Nie udało się uruchomić %s: %s" % (label, ex))
+            raise PipelineError(tr("Could not start %s: %s") % (label, ex))
         started = time.time()
         checked = 0.0
         self._stage = (0.0, "")
@@ -842,7 +843,7 @@ class ColmapPipeline:
                         child_command(args), stdout=handles[-1], stderr=subprocess.STDOUT,
                         cwd=self.workspace, env=env, creationflags=_NO_WINDOW))
             except OSError as ex:
-                raise PipelineError("Nie udało się uruchomić %s: %s" % (label, ex))
+                raise PipelineError(tr("Could not start %s: %s") % (label, ex))
             while codes is None:
                 seen = [proc.poll() for proc in self.procs]
                 if all(c is not None for c in seen):
@@ -945,7 +946,7 @@ class ColmapPipeline:
                     )
                     self._log(self.last_error)
                     self.match_gpu = None
-                    note = "Karta graficzna zawiodła (czy pamięć jest pełna?): użyto procesora"
+                    note = tr("Graphics card failed (is memory full?): used CPU")
                     if note not in self.notes:
                         self.notes.append(note)
         if code != 0:
@@ -980,7 +981,7 @@ class ColmapPipeline:
                 return str(ex)
             try:
                 while job.is_alive():
-                    self._status(0.15, "Pobieranie %s: %d z %d MB" % (
+                    self._status(0.15, tr("Downloading %s: %d of %d MB") % (
                         what, (done + job.done) // 1048576, max(1, total // 1048576)))
                     if bpy.app.background:
                         time.sleep(0.1)
@@ -1080,7 +1081,7 @@ class ColmapPipeline:
                 time_limit = None
                 if when == "first" and any(t[0] == "global" for t in tries):
                     time_limit = max(150.0, 2.0 * len(names))  # good first tries took up to 1.2 s per frame
-                code = yield from self._colmap(label, "COLMAP: rekonstrukcja kamery", "mapper",
+                code = yield from self._colmap(label, tr("COLMAP: reconstructing the camera"), "mapper",
                                                options + extra + self.fixed_focal + self.fixed_distortion,
                                                p0, p1, total, time_limit=time_limit)
                 timed_out = bool(getattr(self, "_timed_out", False))
@@ -1114,7 +1115,7 @@ class ColmapPipeline:
                 best = partial
             shutil.rmtree(sparse, ignore_errors=True)
             os.makedirs(sparse, exist_ok=True)
-            code = yield from self._colmap("mapping_retry", "COLMAP: rekonstrukcja kamery", "mapper",
+            code = yield from self._colmap("mapping_retry", tr("COLMAP: reconstructing the camera"), "mapper",
                                            options + start + self.fixed_focal + self.fixed_distortion,
                                            p0, p1, total)
             models = [os.path.join(sparse, d) for d in os.listdir(sparse)
@@ -1125,7 +1126,7 @@ class ColmapPipeline:
                 if best is None or _model_size(retry_model) >= _model_size(best):
                     best = retry_model
         if best is None:
-            raise PipelineError("COLMAP nie mógł zrekonstruować kamery: %s" % (self.last_error or "no model"))
+            raise PipelineError(tr("COLMAP could not reconstruct camera: %s") % (self.last_error or "no model"))
         return best
 
     def _map_global(self, database, p0, p1, total, image_list=None):
@@ -1140,7 +1141,7 @@ class ColmapPipeline:
         # The lens options of the incremental mapper, under the global mapper's names.
         options += [("GlobalMapper." + key.split(".", 1)[1], value) for key, value in self.fixed_focal + self.fixed_distortion]
         self._log("mapping: global (%s at once)" % ("the listed frames" if image_list else "all %d frames" % total))
-        code = yield from self._colmap("global_mapping", "COLMAP: rekonstrukcja kamery (globalna)", "global_mapper",
+        code = yield from self._colmap("global_mapping", tr("COLMAP: reconstructing the camera (global)"), "global_mapper",
                                        options, p0, p1, total, stages=GLOBAL_STAGES)
         if code not in (0, 1) and colmap_has_cuda(self.colmap):
             # A crash, not COLMAP's usual "no model" exit (1), e.g. the graphics
@@ -1148,7 +1149,7 @@ class ColmapPipeline:
             # the global mapper uses the processor by itself.
             shutil.rmtree(sparse, ignore_errors=True)
             os.makedirs(sparse, exist_ok=True)
-            code = yield from self._colmap("global_mapping_cpu", "COLMAP: rekonstrukcja kamery (globalna, procesor)",
+            code = yield from self._colmap("global_mapping_cpu", tr("COLMAP: reconstructing the camera (global, CPU)"),
                                            "global_mapper", options + [("GlobalMapper.gp_use_gpu", 0),
                                                                        ("GlobalMapper.ba_ceres_use_gpu", 0)],
                                            p0, p1, total, stages=GLOBAL_STAGES)
@@ -1191,11 +1192,11 @@ class ColmapPipeline:
         s = self.s
         clip = self.clip
         if self.width <= 0 or self.height <= 0:
-            raise PipelineError("Klip nie ma czytelnych klatek")
+            raise PipelineError(tr("The clip has no readable frames"))
         self.colmap = find_colmap()
         if self.colmap is None:
-            raise PipelineError("Nie znaleziono programu COLMAP. Ustaw jego folder w Edycja > Preferencje > "
-                                "Dodatki > AutoTrack Point Cloud albo przełącz silnik na Wbudowany")
+            raise PipelineError(tr("COLMAP program not found. Set its folder in Edit > Preferences > Add-ons > AutoTrack "
+                                   "Point Cloud or switch engine to Built-in"))
         duration = max(1, clip.frame_duration)
         if s.use_scene_range:
             self.sfra = max(1, self.scene.frame_start - clip.frame_start + 1)
@@ -1203,7 +1204,7 @@ class ColmapPipeline:
         else:
             self.sfra, self.efra = 1, duration
         if self.efra - self.sfra + 1 < 3:
-            raise PipelineError("Potrzebne są co najmniej 3 klatki")
+            raise PipelineError(tr("At least 3 frames are needed"))
         if s.match_scene:
             scene_setup.match_scene_to_clip(self.scene, clip, self.sfra, self.efra)
 
@@ -1213,14 +1214,14 @@ class ColmapPipeline:
         if not s.colmap_keep_files:
             removed = remove_old_job_folders(job_root)
             if removed:
-                self._log("usunięto stare foldery robocze (%d): %s" % (len(removed), ", ".join(removed)))
+                self._log("deleted old working folders (%d): %s" % (len(removed), ", ".join(removed)))
         name = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.splitext(clip.name)[0])[:40] or "clip"
         self.workspace = os.path.join(job_root, "%s_%s" % (name, time.strftime("%Y%m%d_%H%M%S")))
         os.makedirs(self.workspace, exist_ok=True)
         if not s.colmap_keep_files:
             mark_temporary_workspace(self.workspace)
         self._log("COLMAP %s, workspace %s, frames %d-%d" % (self.colmap, self.workspace, self.sfra, self.efra))
-        self._status(0.01, "Przygotowywanie COLMAP-a")
+        self._status(0.01, tr("Preparing COLMAP"))
         yield True
 
     def _frames(self):
@@ -1233,7 +1234,7 @@ class ColmapPipeline:
             stem, ext = os.path.splitext(file_name)
             match = re.match(r"^(.*?)(\d+)(\D*)$", stem)
             if not match:
-                raise PipelineError("Nie można odczytać numerów klatek sekwencji obrazów")
+                raise PipelineError(tr("Cannot read image sequence frame numbers"))
             head, first, digits, tail = match.group(1), int(match.group(2)), len(match.group(2)), match.group(3) + ext
             names = []
             for frame in range(self.sfra, self.efra + 1):
@@ -1267,7 +1268,7 @@ class ColmapPipeline:
         workers = max(1, min(4, (os.cpu_count() or 1) // 2, total // 100))
         head = [bpy.app.binary_path, "-b", "--factory-startup", "--python", EXPORT_SCRIPT, "--",
                 path, self.images_dir]
-        title = "Zapisywanie klatek dla COLMAP"
+        title = tr("Saving frames for COLMAP")
         if workers == 1:
             code = yield from self._run("export", title, head + [str(first), str(last)], 0.01, 0.15,
                                         total=total, env=env, count_dir=self.images_dir)
@@ -1286,7 +1287,7 @@ class ColmapPipeline:
                                    if ln.startswith("AUTOTRACK_EXPORT_ERROR ")), reason)
             except OSError:
                 pass
-            raise PipelineError("Nie udało się zapisać klatek dla COLMAP: %s" % reason)
+            raise PipelineError(tr("Failed to save frames for COLMAP: %s") % reason)
         self._log("movie: %d frames written" % len(self.frame_of))
 
     def _safe_names(self, folder, names, ext):
@@ -1309,7 +1310,7 @@ class ColmapPipeline:
                     break
                 except OSError:
                     if len(methods) == 1:
-                        raise PipelineError("Nie udało się przygotować klatek dla COLMAP w %s" % self.images_dir)
+                        raise PipelineError(tr("Failed to prepare frames for COLMAP in %s") % self.images_dir)
                     methods.pop(0)
             self.frame_of[alias] = frame
             safe.append(alias)
@@ -1323,7 +1324,7 @@ class ColmapPipeline:
         try:
             w, h = img.size
             if w == 0 or h == 0:
-                raise ValueError("%s cannot be read" % name)
+                raise ValueError(tr("%s cannot be read") % name)
             if w > 64:
                 img.scale(64, max(1, int(round(h * 64 / w))))
                 w, h = img.size
@@ -1343,7 +1344,7 @@ class ColmapPipeline:
             for i, name in enumerate(names):
                 thumbs.append(self._thumbnail(name))
                 if i % 10 == 0:
-                    self._status(0.15, "Szukanie powtórzonych klatek: %d z %d" % (i + 1, len(names)))
+                    self._status(0.15, tr("Searching for repeated frames: %d of %d") % (i + 1, len(names)))
                     yield True
             repeated = set(duplicate_frames.find_duplicates(np.stack(thumbs)))
         except Exception as ex:
@@ -1420,12 +1421,12 @@ class ColmapPipeline:
         if s.colmap_features == 'ALIKED':
             if not colmap_supports_aliked(self.colmap):
                 self._log("features: this COLMAP has no ALIKED features (COLMAP 3.13 or later needed): using SIFT")
-                self.notes.append("ten COLMAP nie ma ALIKED: użyto SIFT")
+                self.notes.append(tr("this COLMAP does not have ALIKED: used SIFT"))
             else:
                 problem = yield from self._fetch_aliked()
                 if problem:
                     self._log("features: no ALIKED models (%s): using SIFT" % problem)
-                    self.notes.append("brak modeli ALIKED (%s): użyto SIFT" % _fetch_reason(problem))
+                    self.notes.append(tr("ALIKED models missing (%s): used SIFT") % _fetch_reason(problem))
                 else:
                     kinds = ['ALIKED', 'SIFT']
                     # LightGlue is optional and runs only on the graphics card of a CUDA
@@ -1434,7 +1435,7 @@ class ColmapPipeline:
                         problem = yield from self._fetch_aliked(lightglue=True)
                         if problem:
                             self._log("features: no LightGlue model (%s): plain matching" % problem)
-                            self.notes.append("brak modelu LightGlue (%s): użyto zwykłego dopasowania" %
+                            self.notes.append(tr("LightGlue model missing (%s): used standard solve") %
                                               _fetch_reason(problem))
                         else:
                             lightglue = True
@@ -1451,7 +1452,7 @@ class ColmapPipeline:
                          ("AlikedExtraction.n16rot_model_path", models["AlikedExtraction.n16rot_model_path"]),
                          ("AlikedExtraction.min_score", ALIKED_MIN_SCORE),
                          ("AlikedExtraction.max_num_features", ALIKED_MAX_FEATURES)]
-            name = "COLMAP: znajdowanie cech %s" % kind
+            name = tr("COLMAP: finding %s features") % kind
             for gpu in (1, 0):
                 # No usable CUDA device: the same on the processor, in a new database.
                 if os.path.exists(database):
@@ -1465,7 +1466,7 @@ class ColmapPipeline:
                     if not found:
                         code = 1
                         card_failed = True
-                        self.last_error = "karta graficzna znalazła za mało cech: " + text
+                        self.last_error = tr("Graphics card found too few features: ") + text
                         self._log(self.last_error)
                 if code == 0:
                     break
@@ -1473,13 +1474,13 @@ class ColmapPipeline:
                 break
             if kind == 'ALIKED':
                 self._log("ALIKED features failed (%s): using SIFT" % self.last_error)
-                self.notes.append("ALIKED nie zadziałał: użyto SIFT")
+                self.notes.append(tr("ALIKED did not work: used SIFT"))
         if code != 0:
-            raise PipelineError("Ekstrakcja cech COLMAP nie powiodła się: %s" % self.last_error)
+            raise PipelineError(tr("COLMAP feature extraction failed: %s") % self.last_error)
         self.match_gpu, self.match_cpu = [], []
         if card_failed and not gpu:
             self.match_gpu = None
-            self.notes.append("Karta graficzna zawiodła (czy pamięć jest pełna?): użyto procesora")
+            self.notes.append(tr("Graphics card failed (is memory full?): used CPU"))
         if kind == 'ALIKED':
             nearest = [("FeatureMatching.type", "ALIKED_BRUTEFORCE"),
                        ("AlikedMatching.bruteforce_model_path", models["AlikedMatching.bruteforce_model_path"])]
@@ -1498,10 +1499,9 @@ class ColmapPipeline:
                 self.match_gpu = nearest
                 how = "nearest neighbours on the graphics card"
             if s.colmap_lightglue and not colmap_has_cuda(self.colmap):
-                self.notes.append("LightGlue wymaga COLMAP-a z CUDA (karta NVIDIA): użyto zwykłego dopasowania")
+                self.notes.append(tr("LightGlue requires COLMAP with CUDA (NVIDIA card): used standard solve"))
             elif lightglue and not card:
-                self.notes.append("ALIKED liczył procesor, a LightGlue wymaga karty graficznej: "
-                                  "użyto zwykłego dopasowania")
+                self.notes.append(tr("ALIKED used CPU, and LightGlue requires a graphics card: used standard solve"))
             self._log("features: ALIKED (score %.2f, up to %d per frame), matched by %s" % (
                 ALIKED_MIN_SCORE, ALIKED_MAX_FEATURES, how))
 
@@ -1511,10 +1511,10 @@ class ColmapPipeline:
         # default), so that frames with few features stay connected.
         options = [("database_path", database), ("SequentialMatching.overlap", s.colmap_overlap),
                    ("SequentialMatching.quadratic_overlap", 0)] + MATCH_OPTIONS + self.match_extra
-        code = yield from self._colmap_gpu("matching", "COLMAP: dopasowywanie klatek", "sequential_matcher",
+        code = yield from self._colmap_gpu("matching", tr("COLMAP: matching frames"), "sequential_matcher",
                                            options, 0.30, 0.38 if long_shot else 0.40, total)
         if code != 0:
-            raise PipelineError("Dopasowywanie COLMAP nie powiodło się: %s" % self.last_error)
+            raise PipelineError(tr("COLMAP matching failed: %s") % self.last_error)
 
         solve_notes = len(self.notes)  # the notes from here on belong to one solve
         final = yield from self._solve_matched(database, names, long_shot, total)
@@ -1605,29 +1605,28 @@ class ColmapPipeline:
                     continue
                 seen_count[px] = seen_count.get(px, 0) + 1
                 label = "%03d_%d" % (round(100 * px), seen_count[px])
-                self._status(0.92, "COLMAP: zmniejszanie błędu dopasowania (%.2f px)" % best_error)
+                self._status(0.92, tr("COLMAP: reducing solve error (%.2f px)") % best_error)
                 yield True  # pokaz status przed trwajacym 13-28 s filtrem tekstowym
                 filtered = os.path.join(self.workspace, "tighter_filter_" + label)
                 try:
                     stats = yield from self._filter_text(best, filtered, px)
-                    self._log("limit %.1f: filtr oszczedzajacy: %.0f%% obserwacji zachowanych, min %d pkt w klatce, "
-                              "%d klatek oszczedzonych" % (
+                    self._log("limit %.1f: filtering: %.0f%% observations kept, min %d pts in frame, %d frames saved" % (
                                   px, 100.0 * stats["share_kept"],
                                   stats["min_points_per_frame"], stats["saved_frames"]))
                 except Exception as ex:
                     # Filtr tekstowy jest dodatkowa optymalizacja: przy klopotach z modelem
                     # zostaje sprawdzony point_filtering COLMAP-a (jak przed ta zmiana).
-                    self._log("filtr oszczedzajacy niedostepny (%s): point_filtering COLMAP-a" % ex)
+                    self._log("filtering unavailable (%s): COLMAP point_filtering" % ex)
                     filtered = yield from self._filter(
                         best, "tighter_filter_" + label, 0.92, 0.92, max_error=px)
-                model = yield from self._adjust(filtered, "tighter_adjust_" + label, "COLMAP: zmniejszanie błędu dopasowania",
+                model = yield from self._adjust(filtered, "tighter_adjust_" + label, tr("COLMAP: reducing solve error"),
                                                 0.92, 0.93, **limit)
                 new_error, counts = _model_strength(model, cancelled=cancelled)
                 share = sum(counts.values()) / max(1, total)
                 self._log("limit %.1f px: solve error %.3f -> %.3f px, %.0f%% of the observations, at least %d points "
                           "in a frame" % (px, best_error, new_error, 100.0 * share, min(counts.values(), default=0)))
                 if share < TIGHTER_MIN_SHARE:
-                    stopped = "too few observations would be left"
+                    stopped = tr("too few observations would be left")
                 elif any(name not in counts for name in start):
                     stopped = "frames would be lost"
                 elif any(
@@ -1655,16 +1654,16 @@ class ColmapPipeline:
             try:
                 converted = yield from self._convert(best, "text_tighter_final")
             except (PipelineError, OSError) as ex:
-                self._log("konwersja najlepszego modelu nie powiodla sie (%s): zostaje poprzedni model" % ex)
+                self._log("converting best model failed (%s): keeping previous model" % ex)
                 if error > 0.335:
-                    self.notes.append("Błąd %.2f px: dalsze odrzucanie punktów osłabiłoby wynik" % error)
+                    self.notes.append(tr("Error %.2f px: further point removal would weaken the result") % error)
                 return text
             shutil.rmtree(loose, ignore_errors=True)
             os.replace(text, loose)
             os.replace(converted, text)
         if best_error > 0.335:
             self._log("solve error stays at %.3f px: %s" % (best_error, stopped or "no stricter limit left"))
-            self.notes.append("Błąd %.2f px: dalsze odrzucanie punktów osłabiłoby wynik" % best_error)
+            self.notes.append(tr("Error %.2f px: further point removal would weaken the result") % best_error)
         return text
 
     def _without_distortion(self, text, k1, long_shot):
@@ -1685,10 +1684,10 @@ class ColmapPipeline:
         try:
             # Adjusted before the filter: with k1 just set to 0 good points have large errors too.
             model = yield from self._adjust(start, "adjust_no_distortion",
-                                            "COLMAP: dopasowanie wiązek bez zniekształceń", 0.88, 0.90, **limit)
+                                            tr("COLMAP: bundle adjustment without distortion"), 0.88, 0.90, **limit)
             model = yield from self._filter(model, "filtering_no_distortion", 0.90, 0.91)
             model = yield from self._adjust(model, "adjust_no_distortion_2",
-                                            "COLMAP: dopasowanie wiązek bez zniekształceń (2)", 0.91, 0.92, **limit)
+                                            tr("COLMAP: bundle adjustment without distortion (2)"), 0.91, 0.92, **limit)
             second = yield from self._convert(model)
         except PipelineError as ex:
             self._log("adjusting without distortion failed (%s)" % ex)
@@ -1711,10 +1710,10 @@ class ColmapPipeline:
         the camera path. Generator returning the new model folder."""
         limit = {"iterations": FINAL_ITERATIONS, "tolerance": FINAL_TOLERANCE} if long_shot else {}
         filtered = yield from self._filter(model, "filtering", 0.80, 0.82)
-        adjusted = yield from self._adjust(filtered, "bundle_adjustment", "COLMAP: końcowe dopasowanie wiązek",
+        adjusted = yield from self._adjust(filtered, "bundle_adjustment", tr("COLMAP: final bundle adjustment"),
                                            0.82, 0.87, **limit)
         filtered = yield from self._filter(adjusted, "filtering_2", 0.87, 0.88)
-        return (yield from self._adjust(filtered, "bundle_adjustment_2", "COLMAP: końcowe dopasowanie wiązek (2)",
+        return (yield from self._adjust(filtered, "bundle_adjustment_2", tr("COLMAP: final bundle adjustment (2)"),
                                         0.88, 0.92, **limit))
 
     def _solve_matched(self, database, names, long_shot, total):
@@ -1730,7 +1729,7 @@ class ColmapPipeline:
                 model = yield from self._map_global(database, 0.40, 0.80, total)
             except PipelineError as ex:
                 self._log("global mapping failed (%s): using the incremental mapper" % ex)
-                fallback = "Globalny mapper zawiódł"
+                fallback = tr("Global mapper failed")
             if model is not None:
                 placeable = connected_frames(database, names)
                 if _model_size(model) >= GLOBAL_MIN_SHARE * placeable:
@@ -1739,7 +1738,7 @@ class ColmapPipeline:
                 self._log("global mapping placed %d of %d frames (%d connected by matches): trying the "
                           "incremental mapper" % (_model_size(model), total, placeable))
                 candidate = model
-                fallback = "Globalny mapper umieścił %d klatek" % _model_size(model)
+                fallback = tr("Global mapper placed %d frames") % _model_size(model)
         try:
             final = yield from self._solve_incremental(database, names, long_shot, total)
         except PipelineError as ex:
@@ -1753,7 +1752,7 @@ class ColmapPipeline:
             final = yield from self._finish(candidate, long_shot)
             fallback = ""
         if fallback and self.s.colmap_mapper == 'GLOBAL':
-            self.notes.append(fallback + ": użyto przyrostowego")
+            self.notes.append(fallback + tr(": used incremental"))
         return final
 
     def _solve_incremental(self, database, names, long_shot, total):
@@ -1775,10 +1774,10 @@ class ColmapPipeline:
                 len(keys), gaps.min(), gaps.max(), total - len(keys)))
             pairs = keyframe_pairs(names, keys, s.colmap_overlap)
             if pairs:
-                code = yield from self._match_pairs("match_keyframes", "COLMAP: dopasowywanie klatek kluczowych", database,
+                code = yield from self._match_pairs("match_keyframes", tr("COLMAP: matching keyframes"), database,
                                                     pairs, 0.38, 0.40)
                 if code != 0:
-                    raise PipelineError("Dopasowywanie COLMAP nie powiodło się: %s" % self.last_error)
+                    raise PipelineError(tr("COLMAP matching failed: %s") % self.last_error)
             key_list = os.path.join(ws, "keyframes.txt")
             with open(key_list, "w", encoding="utf-8") as fh:
                 fh.writelines(names[k] + "\n" for k in keys)
@@ -1787,15 +1786,15 @@ class ColmapPipeline:
                 self._log("largest piece: %d of %d keyframes; frames outside it get no camera" % (
                     _model_size(model), len(keys)))
             filtered = yield from self._filter(model, "filter_keyframes", 0.72, 0.73)
-            adjusted = yield from self._adjust(filtered, "adjust_keyframes", "COLMAP: dopasowanie klatek kluczowych",
+            adjusted = yield from self._adjust(filtered, "adjust_keyframes", tr("COLMAP: adjusting the keyframes"),
                                                0.73, 0.76)
             registered = os.path.join(ws, "registered")
             os.makedirs(registered, exist_ok=True)
-            code = yield from self._colmap("register", "COLMAP: umieszczanie pozostałych klatek", "image_registrator", [
+            code = yield from self._colmap("register", tr("COLMAP: placing the other frames"), "image_registrator", [
                 ("database_path", database), ("input_path", adjusted), ("output_path", registered),
                 ("Mapper.fix_existing_frames", 1)] + self.fixed_focal + self.fixed_distortion, 0.76, 0.79, total)
             if code != 0 or _model_size(registered) < 2:
-                raise PipelineError("COLMAP nie mógł umieścić klatek między klatkami kluczowymi: %s" % self.last_error)
+                raise PipelineError(tr("COLMAP could not place frames between keyframes: %s") % self.last_error)
             final = yield from self._finish(registered, True)
         return final
 
@@ -1803,21 +1802,21 @@ class ColmapPipeline:
         """The model as text files. Generator returning their folder."""
         text = os.path.join(self.workspace, name)
         os.makedirs(text, exist_ok=True)
-        code = yield from self._colmap("convert", "COLMAP: odczyt wyniku", "model_converter", [
+        code = yield from self._colmap("convert", tr("COLMAP: reading the result"), "model_converter", [
             ("input_path", final), ("output_path", text), ("output_type", "TXT")], 0.92, 0.94)
         if code != 0:
-            raise PipelineError("COLMAP nie mógł wyeksportować wyniku: %s" % self.last_error)
+            raise PipelineError(tr("COLMAP could not export result: %s") % self.last_error)
         return text
 
     def _filter(self, model, label, p0, p1, max_error=None):
         """Remove observations with a large reprojection error. Generator returning the new model folder."""
         out = os.path.join(self.workspace, label)
         os.makedirs(out, exist_ok=True)
-        code = yield from self._colmap(label, "COLMAP: usuwanie punktów odstających", "point_filtering", [
+        code = yield from self._colmap(label, tr("COLMAP: removing outliers"), "point_filtering", [
             ("input_path", model), ("output_path", out),
             ("max_reproj_error", max_error or self.s.colmap_max_error), ("min_track_len", 3)], p0, p1)
         if code != 0:
-            raise PipelineError("Filtrowanie punktów COLMAP nie powiodło się: %s" % self.last_error)
+            raise PipelineError(tr("COLMAP point filtering failed: %s") % self.last_error)
         return out
 
     def _adjust(self, model, label, title, p0, p1, iterations=None, tolerance=None):
@@ -1834,7 +1833,7 @@ class ColmapPipeline:
         code = yield from self._colmap(label, title, "bundle_adjuster", [
             ("input_path", model), ("output_path", out)] + fixed, p0, p1)
         if code != 0:
-            raise PipelineError("Dopasowanie wiązek COLMAP nie powiodło się: %s" % self.last_error)
+            raise PipelineError(tr("COLMAP bundle adjustment failed: %s") % self.last_error)
         return out
 
     def _smooth_camera(self, data, frames, matrices, counts):
@@ -2114,7 +2113,7 @@ class ColmapPipeline:
         s = self.s
         scene = self.scene
         clip = self.clip
-        self._status(0.95, "Budowanie sceny i chmury punktów")
+        self._status(0.95, tr("Building the scene and the point cloud"))
         yield True
         data = read_model(folder)
         f, cx, cy, k1, k2 = _intrinsics(data["camera"])
@@ -2132,7 +2131,7 @@ class ColmapPipeline:
             frames.append(frame)
             matrices.append(world)
         if len(frames) < 2:
-            raise PipelineError("COLMAP umieścił kamerę na mniej niż 2 klatkach")
+            raise PipelineError(tr("COLMAP placed camera on less than 2 frames"))
         order = np.argsort(frames)
         frames = [frames[i] for i in order]
         matrices = [matrices[i] for i in order]
@@ -2146,7 +2145,7 @@ class ColmapPipeline:
         dropped = [frame for frame, kept in zip(frames, keep) if not kept]
         if dropped:
             self._log("dropping blurred frames: %s" % ", ".join(str(frame) for frame in dropped))
-            self.notes.append("uzupełniono rozmyte klatki: %d" % len(dropped))
+            self.notes.append(tr("blurred frames filled in: %d") % len(dropped))
         frames = [frame for frame, kept in zip(frames, keep) if kept]
         matrices = [matrix for matrix, kept in zip(matrices, keep) if kept]
         # After the blurred frames are gone, before anything uses the path. The skipped
@@ -2157,7 +2156,7 @@ class ColmapPipeline:
                 data, frames, matrices, [count for count, kept in zip(counts, keep) if kept], len(dropped))
             if uncertain:
                 self._log("dropping uncertain frames: %s" % ", ".join(str(frame) for frame in uncertain))
-                self.notes.append("uzupełniono niepewne klatki: %d" % len(uncertain))
+                self.notes.append(tr("uncertain frames filled in: %d") % len(uncertain))
         final_error = self._final_error(data, frames, matrices)
         filled_error = self._final_error(data, frames, matrices, filled=True)
         cam_pos = np.array([m[:3, 3] for m in matrices])
@@ -2166,7 +2165,7 @@ class ColmapPipeline:
 
         xyz, rgb, err, length = data["points"]
         if len(xyz) == 0:
-            raise PipelineError("COLMAP nie zwrócił żadnych punktów")
+            raise PipelineError(tr("COLMAP returned no points"))
         try:
             from . import parallax
             frame_to_cam = {frame: index for index, frame in enumerate(frames)}
@@ -2187,8 +2186,7 @@ class ColmapPipeline:
                 median_angle, "enough" if enough else "too little"))
             if not enough:
                 self.notes.append(
-                    "Kamera prawie się nie przesunęła: ściany i głębia mogą być błędne, "
-                    "nagraj film, przechodząc kilka kroków"
+                    tr("Camera barely moved: walls and depth may be incorrect, record video walking a few steps")
                 )
         except Exception as ex:
             self._log("camera motion check skipped: %s" % ex)
@@ -2264,10 +2262,10 @@ class ColmapPipeline:
         s.result_tracks = len(xyz)
         s.result_points = int(keep.sum())
         s.result_message = orientation
-        repeats = " (pominięto powtórzone klatki: %d)" % len(self.repeat_of) if self.repeat_of else ""
+        repeats = tr(" (skipped duplicate frames: %d)") % len(self.repeat_of) if self.repeat_of else ""
         if len(frames) < len(self.frame_of):
             # Frames without a camera are interpolated between their neighbours' keys.
-            s.result_message = "Kamera na %d z %d klatek%s. %s" % (
+            s.result_message = tr("Camera on %d of %d frames%s. %s") % (
                 len(frames), len(self.frame_of), repeats, orientation)
         # Per-frame quality (error graph) and the stretches that hold less well.
         id_of = {name: image_id for image_id, name in data["names"].items()}
@@ -2285,22 +2283,23 @@ class ColmapPipeline:
         weak = scene_setup.weak_frames(*zip(*rows))
         if weak:
             self._log("weaker frames (few points or higher error): %s" % weak)
-            self.notes.append("Słabsze klatki: %s" % weak)
+            self.notes.append(tr("Weaker frames: %s") % weak)
         if self.notes:
             s.result_message = "%s. %s" % ("; ".join(self.notes), s.result_message)
         s.result_focal_eq = equivalent
         s.result_lens = lens.describe(equivalent)
         if self.known_lens:
-            s.result_lens = "Znany obiektyw tego telefonu (zachowany)"
+            s.result_lens = tr("Known phone lens (preserved)")
         s.result_distortion = lens.describe_distortion(k1, k2)
         s.result_device = ""
         if clip.source == 'MOVIE':
             s.result_device = metadata.read_device(bpy.path.abspath(clip.filepath, library=clip.library))
         scene.frame_set(self.sfra + clip.frame_start - 1)
-        self.summary = "COLMAP: błąd dopasowania %.2f px, kamera na %d z %d klatek%s, uzupełnione: %d, %d punktów, obiektyw ekwiwalent %.1f mm" % (
+        self.summary = tr("COLMAP: solve error %.2f px, camera on %d of %d frames%s, filled-in: %d, %d points, "
+                          "lens equivalent %.1f mm") % (
             mean_error, len(frames), len(self.frame_of), repeats, filled_count, int(keep.sum()), equivalent)
         self._log("done: %s (%s)" % (self.summary, orientation))
-        self._status(1.0, "Gotowe")
+        self._status(1.0, tr("Done"))
         yield False
 
     def _cleanup(self):

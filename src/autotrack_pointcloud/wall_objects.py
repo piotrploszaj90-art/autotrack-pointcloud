@@ -7,11 +7,14 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from .i18n import tr
 from . import room_shape, walls
 
 _TAG = "autotrack_surface"
-_COLLECTION_NAME = "Sciany"
-_NAMES = {"floor": "Podloga", "ceiling": "Sufit", "front": "Szafa_lub_drzwi"}  # else "Sciana_<n>"
+_COLLECTION_NAME = "Walls"
+_OLD_COLLECTION_NAME = "Sciany"  # scenes made before version 1.7
+_NAMES = {"floor": "Floor", "ceiling": "Ceiling", "front": "Wardrobe_or_Door"}  # else "Wall_<n>"
+_OLD_NAMES = {"floor": "Podloga", "ceiling": "Sufit", "front": "Szafa_lub_drzwi"}
 _SAME_COS = 0.94       # a wall found again is turned by less than 20 degrees...
 _SAME_DISTANCE = 0.1   # ...and moved by less than this part of the room's diagonal
 
@@ -95,10 +98,10 @@ def surfaces_from_object(ob, **options):
 
 def _wall_material():
     """One shared material for all wall objects; do not touch an existing one."""
-    mat = bpy.data.materials.get("AutoTrack Sciany")
+    mat = bpy.data.materials.get("AutoTrack Walls")
     if mat is not None:
         return mat
-    mat = bpy.data.materials.new("AutoTrack Sciany")
+    mat = bpy.data.materials.new("AutoTrack Walls")
     try:
         mat.diffuse_color = (0.8, 0.8, 0.8, 1.0)
     except AttributeError:
@@ -160,7 +163,7 @@ def _root(scene):
 
 def _kind(ob):
     for kind, name in _NAMES.items():
-        if ob.name.startswith(name):
+        if ob.name.startswith((name, _OLD_NAMES[kind])):
             return kind
     return "wall"
 
@@ -281,7 +284,7 @@ def create_objects(scene, surfaces):
                         np.asarray(surface["corners"], dtype=np.float64).reshape(4, 3),
                         np.asarray(surface["normal"], dtype=np.float64).reshape(3)))
 
-    collection = _collection_in_scene(scene, _COLLECTION_NAME)
+    collection = _collection_in_scene(scene, _COLLECTION_NAME) or _collection_in_scene(scene, _OLD_COLLECTION_NAME)
     if collection is None:
         collection = bpy.data.collections.new(_COLLECTION_NAME)
         scene.collection.children.link(collection)
@@ -312,7 +315,7 @@ def create_objects(scene, surfaces):
         name = _NAMES.get(kind)
         while name is None or name in kept:
             wall_index += 1
-            name = f"Sciana_{wall_index}"
+            name = f"Wall_{wall_index}"
         matrix = Matrix.Translation(corners.mean(axis=0).tolist())
         ob = bpy.data.objects.new(name, _new_mesh(name, corners, normal, matrix, [_wall_material()]))
         ob.matrix_basis = matrix
@@ -334,30 +337,12 @@ def _any_visible(scene, objects):
 
 
 def _found_message(created, surfaces):
-    floors = sum(1 for s in surfaces if s.get("kind") == "floor")
-    ceilings = sum(1 for s in surfaces if s.get("kind") == "ceiling")
-    fronts = sum(1 for s in surfaces if s.get("kind") == "front")
-    wall_count = len(created) - floors - ceilings - fronts
-    parts = []
-    if floors:
-        parts.append("podłoga" if floors == 1 else f"{floors} podłogi")
-    if ceilings:
-        parts.append("sufit" if ceilings == 1 else f"{ceilings} sufity")
-    if wall_count:
-        if wall_count == 1:
-            parts.append("1 ściana")
-        elif wall_count % 10 in (2, 3, 4) and wall_count % 100 not in (12, 13, 14):
-            parts.append(f"{wall_count} ściany")
-        else:
-            parts.append(f"{wall_count} ścian")
-    if fronts:
-        if fronts == 1:
-            parts.append("1 szafa lub drzwi")
-        elif fronts % 10 in (2, 3, 4) and fronts % 100 not in (12, 13, 14):
-            parts.append(f"{fronts} szafy lub drzwi")
-        else:
-            parts.append(f"{fronts} szaf lub drzwi")
-    return "Znaleziono: " + ", ".join(parts)
+    counts = {kind: sum(1 for s in surfaces if s.get("kind") == kind) for kind in _NAMES}
+    counts["wall"] = len(created) - sum(counts.values())
+    texts = (("floor", tr("floor")), ("ceiling", tr("ceiling")), ("wall", tr("walls: %d")),
+             ("front", tr("wardrobes or doors: %d")))
+    parts = [text % counts[kind] if "%d" in text else text for kind, text in texts if counts[kind]]
+    return tr("Found: ") + ", ".join(parts)
 
 
 def detect_in_scene(scene):
@@ -375,21 +360,21 @@ def detect_in_scene(scene):
         except ReferenceError:
             valid = False
     if not valid:
-        return [], "Najpierw zbuduj siatkę głębi (Zaawansowane > Siatka głębi)"
+        return [], tr("Build the depth mesh first (Advanced > Depth Mesh)")
     sensitivity = max(0.0, min(1.0, float(settings.walls_sensitivity)))
     min_share = 0.04 * (0.25 ** sensitivity)
     surfaces = surfaces_from_object(ob, min_share=min_share)
     if not surfaces:
-        return [], "Nie znaleziono podłogi, sufitu ani ścian w siatce głębi"
+        return [], tr("No floor, ceiling or walls found in depth mesh")
     if settings.walls_tidy:
         surfaces = room_shape.tidy_room(surfaces) or surfaces
     edited = next((wall.name for wall in _old_walls(scene) if wall.mode == "EDIT"), None)
     if edited is not None:  # Blender does not change the mesh of an object in Edit Mode
-        return [], f"{edited} jest w trybie edycji: przełącz w tryb obiektu i wykryj ponownie"
+        return [], tr("%s is in Edit Mode: switch to Object Mode and detect again") % edited
     created = create_objects(scene, surfaces)
     message = _found_message(created, surfaces)
     if _any_visible(scene, created):
         settings.depth_show = False  # the bumpy mesh is only the source of the flat walls
     else:
-        message += " (ukryte: włącz kolekcję „Sciany” w Outlinerze)"
+        message += tr(" (hidden: enable the \"Walls\" collection in the Outliner)")
     return created, message

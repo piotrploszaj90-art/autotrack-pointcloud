@@ -305,7 +305,7 @@ def scenario():
             scroll(bpy.ops.view2d.scroll_up)
         ui._draw_advanced = original_advanced
         yield 0.3
-    yield from everything_open("Zaawansowane", "05_zaawansowane_")
+    yield from everything_open("Advanced", "05_zaawansowane_")
 
     def start(label):
         r = region(area, 'UI')

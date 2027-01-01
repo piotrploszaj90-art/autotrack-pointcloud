@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 import bpy
+from .i18n import tr
 import numpy as np
 
 # Frames of track path drawn in the Movie Clip Editor while tracking.
@@ -102,9 +103,9 @@ def footage_problem(clip):
     if readable:
         return None
     if on_device(path):
-        return ("Film jest na telefonie lub kamerze, której nie można teraz odczytać (odłączony kabel albo zablokowany telefon?). "
-                "Podłącz i odblokuj urządzenie albo skopiuj film na dysk i otwórz go stamtąd")
-    return "Brak pliku filmu: %s" % path
+        return (tr("The video is on a phone or camera that cannot be read now (disconnected cable or locked "
+                   "phone?). Connect and unlock the device or copy the video to disk and open it from there"))
+    return tr("Missing video file: %s") % path
 
 
 def get_settings(context):
@@ -234,7 +235,7 @@ class ClipContext:
     def override(self):
         area = self.area()
         if area is None or area.type != 'CLIP_EDITOR':
-            raise RuntimeError("Zamknięto edytor klipów używany do śledzenia")
+            raise RuntimeError(tr("The Movie Clip Editor used for tracking was closed"))
         region = None
         for r in area.regions:
             if r.type == 'WINDOW':

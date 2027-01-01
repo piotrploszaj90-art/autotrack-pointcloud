@@ -27,12 +27,12 @@ class TestLensMetadata(unittest.TestCase):
         self.assertEqual(lens.equivalent_from_px(1000, 0, 0), 0.0)
 
     def test_describe_unknown(self):
-        self.assertEqual(lens.describe(float('nan')), "Nieznany")
-        self.assertEqual(lens.describe(float('inf')), "Nieznany")
-        self.assertEqual(lens.describe(float('-inf')), "Nieznany")
-        self.assertEqual(lens.describe_distortion(float('nan')), "Nieznany")
-        self.assertEqual(lens.describe_distortion(float('inf')), "Nieznany")
-        self.assertEqual(lens.describe_distortion(float('-inf')), "Nieznany")
+        self.assertEqual(lens.describe(float('nan')), "Unknown")
+        self.assertEqual(lens.describe(float('inf')), "Unknown")
+        self.assertEqual(lens.describe(float('-inf')), "Unknown")
+        self.assertEqual(lens.describe_distortion(float('nan')), "Unknown")
+        self.assertEqual(lens.describe_distortion(float('inf')), "Unknown")
+        self.assertEqual(lens.describe_distortion(float('-inf')), "Unknown")
 
     def test_metadata_truncation_and_size_zero(self):
         # 3. Truncation to 256 chars

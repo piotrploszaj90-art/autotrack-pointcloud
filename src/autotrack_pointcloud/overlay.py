@@ -16,6 +16,7 @@ import numpy as np
 from bpy.app.handlers import persistent
 from gpu_extras.batch import batch_for_shader
 
+from .i18n import tr
 from . import geometry
 from . import scene_setup
 
@@ -123,7 +124,7 @@ def _draw_impl():
         return
     shader = _shader()
     if shader is None:
-        raise RuntimeError("ta karta graficzna nie obsługuje rysowania punktów")
+        raise RuntimeError(tr("this graphics card does not support point drawing"))
     batch = _batch(ob, s, shader)
     if batch is None:
         return

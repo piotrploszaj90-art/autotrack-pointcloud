@@ -110,55 +110,55 @@ class TestLensDescribe(unittest.TestCase):
     """describe: klasy kamery przy granicach i niezliczalne wartości."""
 
     def test_class_boundaries(self):
-        self.assertEqual(lens.describe(9.9), "Skrajnie szerokokątny (kamera sportowa, fisheye)")
-        self.assertEqual(lens.describe(10.0), "Ultraszerokokątny (telefon UW, kamera sportowa)")
-        self.assertEqual(lens.describe(18.0), "Szerokokątny (telefon główny, kompakt)")
-        self.assertEqual(lens.describe(33.0), "Standardowy (pełnoekran 35-50 mm)")
-        self.assertEqual(lens.describe(60.0), "Teleobiektyw (telefon 3x, 70-100 mm)")
-        self.assertEqual(lens.describe(110.0), "Długi teleobiektyw (100 mm i więcej)")
+        self.assertEqual(lens.describe(9.9), "Extreme Wide (action camera, fisheye)")
+        self.assertEqual(lens.describe(10.0), "Ultra Wide (phone UW, action camera)")
+        self.assertEqual(lens.describe(18.0), "Wide (main phone, compact)")
+        self.assertEqual(lens.describe(33.0), "Standard (full frame 35-50 mm)")
+        self.assertEqual(lens.describe(60.0), "Telephoto (phone 3x, 70-100 mm)")
+        self.assertEqual(lens.describe(110.0), "Long Telephoto (100mm and up)")
 
     def test_non_finite(self):
-        self.assertEqual(lens.describe(float("nan")), "Nieznany")
-        self.assertEqual(lens.describe(float("inf")), "Nieznany")
-        self.assertEqual(lens.describe(float("-inf")), "Nieznany")
+        self.assertEqual(lens.describe(float("nan")), "Unknown")
+        self.assertEqual(lens.describe(float("inf")), "Unknown")
+        self.assertEqual(lens.describe(float("-inf")), "Unknown")
 
     def test_zero_and_negative_current_behaviour(self):
         # zero i liczby ujemne nie wyrzucają się; kod klasyfikuje je
         # tak samo jak wartości poniżej 10 (granica 10 jest wykluczona)
-        self.assertEqual(lens.describe(0.0), "Skrajnie szerokokątny (kamera sportowa, fisheye)")
-        self.assertEqual(lens.describe(-5.0), "Skrajnie szerokokątny (kamera sportowa, fisheye)")
+        self.assertEqual(lens.describe(0.0), "Extreme Wide (action camera, fisheye)")
+        self.assertEqual(lens.describe(-5.0), "Extreme Wide (action camera, fisheye)")
 
 
 class TestLensDescribeDistortion(unittest.TestCase):
     """describe_distortion: k1, próg, bardzo duża zniekształcenie."""
 
     def test_zero_k1(self):
-        self.assertEqual(lens.describe_distortion(0.0), "Małe zniekształcenie (obiektyw skorygowany)")
+        self.assertEqual(lens.describe_distortion(0.0), "Low Distortion (Corrected Lens)")
 
     def test_negative_k1_moderate(self):
-        self.assertEqual(lens.describe_distortion(-0.05), "Średnie zniekształcenie beczkowate")
+        self.assertEqual(lens.describe_distortion(-0.05), "Medium Barrel Distortion")
 
     def test_negative_k1_strong(self):
-        self.assertEqual(lens.describe_distortion(-0.5), "Mocne zniekształcenie beczkowate (kamera sportowa)")
+        self.assertEqual(lens.describe_distortion(-0.5), "Strong Barrel Distortion (Action Camera)")
 
     def test_positive_k1_pincushion(self):
-        self.assertEqual(lens.describe_distortion(0.5), "Zniekształcenie poduszkowate")
+        self.assertEqual(lens.describe_distortion(0.5), "Pincushion Distortion")
 
     def test_very_large_k1(self):
-        self.assertEqual(lens.describe_distortion(1e9), "Zniekształcenie poduszkowate")
-        self.assertEqual(lens.describe_distortion(-1e9), "Mocne zniekształcenie beczkowate (kamera sportowa)")
+        self.assertEqual(lens.describe_distortion(1e9), "Pincushion Distortion")
+        self.assertEqual(lens.describe_distortion(-1e9), "Strong Barrel Distortion (Action Camera)")
 
     def test_k2_is_ignored(self):
-        self.assertEqual(lens.describe_distortion(0.5, 99.0), "Zniekształcenie poduszkowate")
+        self.assertEqual(lens.describe_distortion(0.5, 99.0), "Pincushion Distortion")
 
     def test_non_finite(self):
-        self.assertEqual(lens.describe_distortion(float("nan")), "Nieznany")
-        self.assertEqual(lens.describe_distortion(float("inf")), "Nieznany")
+        self.assertEqual(lens.describe_distortion(float("nan")), "Unknown")
+        self.assertEqual(lens.describe_distortion(float("inf")), "Unknown")
 
     def test_thresholds(self):
-        self.assertEqual(lens.describe_distortion(-0.1), "Średnie zniekształcenie beczkowate")
-        self.assertEqual(lens.describe_distortion(-0.03), "Małe zniekształcenie (obiektyw skorygowany)")
-        self.assertEqual(lens.describe_distortion(0.03), "Małe zniekształcenie (obiektyw skorygowany)")
+        self.assertEqual(lens.describe_distortion(-0.1), "Medium Barrel Distortion")
+        self.assertEqual(lens.describe_distortion(-0.03), "Low Distortion (Corrected Lens)")
+        self.assertEqual(lens.describe_distortion(0.03), "Low Distortion (Corrected Lens)")
 
 
 if __name__ == "__main__":

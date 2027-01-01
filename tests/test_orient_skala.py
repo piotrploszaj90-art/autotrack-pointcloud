@@ -132,7 +132,7 @@ class OrientSkalaTest(unittest.TestCase):
         median = float(np.median(np.linalg.norm(world_points - center, axis=1)))
         self.assertAlmostEqual(median, self.ss.NO_FLOOR_DISTANCE, places=5)
         self.assertEqual(
-            text, "Nie znaleziono podłogi: zorientowano wg kamery, skala przybliżona")
+            text, "Floor not found: oriented by camera, approximate scale")
 
     def test_x1_i_x100_daja_ten_sam_wynik_w_metrach(self):
         r1, _, p1, c1, up1 = self._orient(factor=1.0)
@@ -167,20 +167,20 @@ class OrientSkalaTest(unittest.TestCase):
         root, text, _, _, _ = self._orient(settings=settings)
         matrix = _matrix(root)
         self.assertAlmostEqual(_root_scale(matrix), 1.0, places=9)
-        self.assertEqual(text, "Nie znaleziono podłogi: zorientowano wg kamery")
+        self.assertEqual(text, "Floor not found: oriented by camera")
 
     def test_statyw_nie_dostaje_skali(self):
         root, text, _, _, _ = self._orient(tripod=True)
         matrix = _matrix(root)
         self.assertAlmostEqual(_root_scale(matrix), 1.0, places=9)
-        self.assertEqual(text, "Ujęcie ze statywu: zorientowano wg kamery")
+        self.assertEqual(text, "Tripod shot: oriented by camera")
 
     def test_domyslne_wykrywanie_podlogi_bez_podlogi_też_skaluje(self):
         # Mniej niż 12 punktów: find_floor nie odpala, ale to wciąż gałąź „nie znaleziono”.
         scene = _scene(factor=10.0, count=10)
         settings = _Settings(detect_floor=True)
         root, text, points, cameras, _ = self._orient(settings=settings, scene=scene)
-        self.assertIn("skala przybliżona", text)
+        self.assertIn("approximate scale", text)
         matrix = _matrix(root)
         world_points = _apply(matrix, points)
         world_cams = _apply(matrix, cameras)
@@ -199,7 +199,7 @@ class OrientSkalaTest(unittest.TestCase):
             root, _Settings(), cameras, up, forward, points, False)
         matrix = _matrix(root)
         self.assertTrue(np.all(np.isfinite(matrix)))
-        self.assertIn("skala przybliżona", text)
+        self.assertIn("approximate scale", text)
         # Dobre punkty nadal dają medianę 3 m.
         good = points[np.all(np.isfinite(points), axis=1)]
         world_good = _apply(matrix, good)
@@ -249,7 +249,7 @@ class OrientSkalaTest(unittest.TestCase):
         root = _Root()
         text = self.ss.orient_root(
             root, _Settings(detect_floor=True), cameras, up, forward, points, False)
-        self.assertTrue(text.startswith("Znaleziono podłogę"), text)
+        self.assertTrue(text.startswith("Floor found"), text)
         matrix = _matrix(root)
         world_cams = _apply(matrix, cameras)
         world_points = _apply(matrix, points)

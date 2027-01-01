@@ -9,6 +9,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix
 
+from .i18n import tr
 from . import geometry
 from .utils import log, camera_tracking_object, scene_has_object, marker_arrays
 
@@ -53,9 +54,9 @@ def store_frame_quality(cam_ob, frames, errors, counts):
     cam_ob[FRAME_ERROR_PROP] = 0.0
     cam_ob[FRAME_POINTS_PROP] = 0
     ui = cam_ob.id_properties_ui(FRAME_ERROR_PROP)
-    ui.update(description="AutoTrack: średni błąd dopasowania tej klatki w pikselach")
+    ui.update(description=tr("AutoTrack: average solve error for this frame in pixels"))
     ui = cam_ob.id_properties_ui(FRAME_POINTS_PROP)
-    ui.update(description="AutoTrack: liczba dopasowanych punktów widocznych w tej klatce")
+    ui.update(description=tr("AutoTrack: number of solved points visible in this frame"))
     for frame, err, count in zip(frames, errors, counts):
         cam_ob[FRAME_ERROR_PROP] = float(err)
         cam_ob[FRAME_POINTS_PROP] = int(count)
@@ -1007,7 +1008,7 @@ def auto_orient(scene, clip, s):
     root, _ = ensure_rig(scene, clip, s)
     _, cam_pos, cam_up, cam_fwd = camera_arrays(clip)
     if len(cam_pos) == 0:
-        return "Brak dopasowanej kamery do ustawienia"
+        return tr("No solved camera to orient")
     pos, _ = track_points(point_tracks(clip, s.cloud_max_error))
     return orient_root(root, s, cam_pos, cam_up, cam_fwd, pos, clip.tracking.settings.use_tripod_solver)
 
@@ -1043,7 +1044,7 @@ def orient_stored(scene, clip, s):
     """Orient a scene from its own camera path and point cloud (a COLMAP solve)."""
     stored = _stored_camera(s)
     if stored is None or s.cloud_object is None:
-        return "Brak dopasowanej kamery do ustawienia"
+        return tr("No solved camera to orient")
     cam_pos, cam_up, cam_fwd = stored
     root, cam_ob = ensure_rig(scene, clip, s, solver=False)
     pos = read_cloud(s.cloud_object.data)[0].astype(np.float64)
@@ -1106,13 +1107,13 @@ def orient_root(root, s, cam_pos, cam_up, cam_fwd, pos, tripod):
         if s.use_camera_height and floor["height"] > 1e-9:
             scale = s.camera_height / floor["height"]
         matrix = geometry.orientation_matrix(normal, forward, origin, scale)
-        text = "Znaleziono podłogę (%d%% punktów)" % round(100.0 * floor["fraction"])
+        text = tr("Floor found (%d%% points)") % round(100.0 * floor["fraction"])
     else:
         first = cam_pos[0]
         scale = 1.0
         if tripod or len(pos) < 8:
             origin = first - up * (s.camera_height if s.use_camera_height else 0.0)
-            text = "Ujęcie ze statywu: zorientowano wg kamery"
+            text = tr("Tripod shot: oriented by camera")
         else:
             # The low percentile of point heights stands in for the floor. Drop
             # non-finite points so NaN/Inf cannot poison the percentile.
@@ -1125,9 +1126,9 @@ def orient_root(root, s, cam_pos, cam_up, cam_fwd, pos, tripod):
             if s.use_camera_height:
                 # No floor: approximate metric scale from typical camera distance.
                 scale = no_floor_scale(pos, cam_pos)
-                text = "Nie znaleziono podłogi: zorientowano wg kamery, skala przybliżona"
+                text = tr("Floor not found: oriented by camera, approximate scale")
             else:
-                text = "Nie znaleziono podłogi: zorientowano wg kamery"
+                text = tr("Floor not found: oriented by camera")
         matrix = geometry.orientation_matrix(up, forward, origin, scale)
 
     root.matrix_world = Matrix(matrix.tolist())

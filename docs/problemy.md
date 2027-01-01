@@ -1,5 +1,7 @@
 # Coś nie działa, co zrobić
 
+> Dodatek jest po angielsku. Po polsku zobaczysz go wtedy, gdy ustawisz polski w samym Blenderze: **Edit > Preferences > Interface > Language**, z włączonymi opcjami tłumaczenia.
+
 1. **Najpierw otwórz film**  
    Znaczy to, że w edytorze klipów wideo w Blenderze nie wybrano żadnego filmu. Załaduj materiał filmowy przed uruchomieniem dodatku.
 

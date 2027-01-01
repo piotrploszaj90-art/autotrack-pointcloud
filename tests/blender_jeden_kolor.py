@@ -93,7 +93,7 @@ def run():
     created, message = wall_objects.detect_in_scene(scene)
     if len(created) != 5:
         raise AssertionError(f"expected 5 objects, got {len(created)}")
-    mat_name = "AutoTrack Sciany"
+    mat_name = "AutoTrack Walls"
     for ob in created:
         if len(ob.data.materials) != 1:
             raise AssertionError(f"{ob.name}: expected one material, got {len(ob.data.materials)}")
@@ -101,7 +101,7 @@ def run():
             raise AssertionError(f"{ob.name}: material is {ob.data.materials[0].name}")
     mat = bpy.data.materials.get(mat_name)
     if mat is None:
-        raise AssertionError("material AutoTrack Sciany missing")
+        raise AssertionError("material AutoTrack Walls missing")
     bsdf = next((n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if mat.use_nodes else None
     if bsdf is not None:
         rough = bsdf.inputs.get("Roughness")
@@ -116,7 +116,7 @@ def run():
         raise AssertionError(f"second call created {len(created2)} objects")
     mats = [m for m in bpy.data.materials if m.name == mat_name]
     if len(mats) != 1:
-        raise AssertionError(f"expected one material AutoTrack Sciany, got {len(mats)}")
+        raise AssertionError(f"expected one material AutoTrack Walls, got {len(mats)}")
     for ob in created2:
         if ob.data.materials[0] is not mat:
             raise AssertionError(f"{ob.name}: not the same shared material")

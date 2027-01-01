@@ -170,10 +170,10 @@ def test_linked_collection():
     wall_objects.create_objects(scene, [FLOOR, WEST])
     with tempfile.TemporaryDirectory() as folder:
         path = str(Path(folder) / "inny.blend")
-        bpy.data.libraries.write(path, {bpy.data.collections["Sciany"]})
+        bpy.data.libraries.write(path, {bpy.data.collections["Walls"]})
         scene, _root = fresh()
         with bpy.data.libraries.load(path, link=True) as (_source, target):
-            target.collections = ["Sciany"]
+            target.collections = ["Walls"]
         linked = target.collections[0]
         scene.collection.children.link(linked)
         update()
@@ -191,13 +191,13 @@ def test_hidden_walls_leave_depth_mesh():
     settings.depth_object = _make_room(scene)
     created, _ = wall_objects.detect_in_scene(scene)
     assert created and not settings.depth_show
-    layer = bpy.context.view_layer.layer_collection.children["Sciany"]
+    layer = bpy.context.view_layer.layer_collection.children["Walls"]
     for owner, name in ((layer, "exclude"), (layer, "hide_viewport"), (layer.collection, "hide_viewport")):
         settings.depth_show = True
         setattr(owner, name, True)
         created, message = wall_objects.detect_in_scene(scene)
         assert created and settings.depth_show, f"{name}: nothing left on the screen"
-        assert "ukryte" in message
+        assert "hidden" in message
         setattr(owner, name, False)
     created, message = wall_objects.detect_in_scene(scene)
     assert not settings.depth_show and "ukryte" not in message
@@ -210,7 +210,7 @@ def test_edit_mode():
     bpy.context.view_layer.objects.active = created[1]
     bpy.ops.object.mode_set(mode='EDIT')
     result, message = wall_objects.detect_in_scene(scene)
-    assert result == [] and "trybie edycji" in message
+    assert result == [] and "Edit Mode" in message
     bpy.ops.object.mode_set(mode='OBJECT')
     assert wall_objects.detect_in_scene(scene)[0] == created
 

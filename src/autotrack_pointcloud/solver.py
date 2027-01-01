@@ -21,6 +21,7 @@ import os
 import bpy
 import numpy as np
 
+from .i18n import tr
 from . import geometry
 from . import lens
 from . import metadata
@@ -63,7 +64,7 @@ class SolveMixin:
         ok = self._call(bpy.ops.clip.solve_camera)
         rec = self.tobj.reconstruction
         if ok and not rec.is_valid and not self.last_error:
-            self.last_error = "nie udało się odtworzyć sceny"
+            self.last_error = tr("could not reconstruct the scene")
         return ok and rec.is_valid
 
     def _solve_quality(self):
@@ -112,7 +113,7 @@ class SolveMixin:
         ok = self._solve_once()
         ts.use_keyframe_selection = False
         if not ok:
-            raise PipelineError("Błąd dopasowania kamery: %s" % (self.last_error or "nieznany powód"))
+            raise PipelineError(tr("Camera solve failed: %s") % (self.last_error or tr("unknown reason")))
 
     # -- first solve -------------------------------------------------------
 
@@ -138,7 +139,7 @@ class SolveMixin:
             # The same tracks, lens and keyframes were solved before (the lens grid
             # and the second pair search repeat the start lens): same result.
             return cache[key]
-        self._status(progress, "Dopasowywanie ruchu kamery, %s" % label)
+        self._status(progress, tr("Solving camera motion, %s") % label)
         yield True
         result = None
         if not self._solve_once():
@@ -384,7 +385,7 @@ class SolveMixin:
             self.passes_left -= 1
             self.pass_index += 1
             self._status(min(0.94, 0.78 + 0.015 * self.pass_index),
-                         "Ulepszanie dopasowania, przejście %d (błąd %.2f px)" % (self.pass_index, error))
+                         tr("Refining solve, pass %d  (error %.2f px)") % (self.pass_index, error))
             yield True
             cam = self.tracking.camera
             lens_before = (cam.focal_length, cam.k1, cam.k2, cam.k3, tuple(cam.principal_point))
@@ -432,7 +433,7 @@ class SolveMixin:
         if s.refine_distortion:
             saved = (cam.focal_length, cam.k1, cam.k2, cam.k3)
             ts.refine_intrinsics_radial_distortion = True
-            self._status(0.86, "Szacowanie dystorsji obiektywu")
+            self._status(0.86, tr("Estimating lens distortion"))
             yield True
             if self._solve_once() and rec.average_error <= error * 0.97 and _lens_sane(cam):
                 self._log("lens distortion: k1 %.4f, k2 %.4f, error %.3f -> %.3f px" % (
@@ -450,7 +451,7 @@ class SolveMixin:
             saved = (cam.focal_length, cam.k1, cam.k2, cam.k3, tuple(cam.principal_point))
             ts.refine_intrinsics_focal_length = True
             ts.refine_intrinsics_principal_point = s.refine_principal
-            self._status(0.88, "Udoskonalanie ogniskowej")
+            self._status(0.88, tr("Refining the focal length"))
             yield True
             ok = self._solve_once()
             ratio = cam.focal_length / max(saved[0], 1e-9)
@@ -488,7 +489,7 @@ class SolveMixin:
             min(s.max_refine_iterations, max(2, s.max_refine_iterations // 2))
 
         if len(self.tobj.tracks) < MIN_SOLVE_TRACKS:
-            raise PipelineError("Pozostało tylko %d użytecznych ścieżek, potrzeba co najmniej %d" % (
+            raise PipelineError(tr("Only %d usable tracks are left, at least %d are needed") % (
                 len(self.tobj.tracks), MIN_SOLVE_TRACKS))
 
         self._configure_solver(tripod)
@@ -509,7 +510,7 @@ class SolveMixin:
             cam.k1 = cam.k2 = cam.k3 = 0.0
         self._save_intrinsics()
 
-        self._status(0.70, "Dopasowywanie ruchu kamery (%d ścieżek)" % len(self.tobj.tracks))
+        self._status(0.70, tr("Solving camera motion (%d tracks)") % len(self.tobj.tracks))
         yield True
         ok = yield from self._initial_solve(tripod)
         if not tripod and s.auto_tripod:
@@ -537,7 +538,7 @@ class SolveMixin:
                     self._restore_intrinsics()
                     ok = self._solve_once()
         if not ok:
-            raise PipelineError("Błąd dopasowania kamery: %s" % (self.last_error or "brak wystarczającej paralaksy lub ścieżek"))
+            raise PipelineError(tr("Camera solve failed: %s") % (self.last_error or tr("not enough parallax or tracks")))
         self.tripod_used = tripod
         if tripod:
             self.known_kept = False  # the tripod solver refines the focal length

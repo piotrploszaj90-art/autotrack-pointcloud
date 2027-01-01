@@ -202,7 +202,7 @@ class ParallelExportTests(unittest.TestCase):
             with self.assertRaises(colmap_engine.PipelineError) as caught:
                 next(gen)
             self.assertEqual(str(caught.exception),
-                             "Nie udało się zapisać klatek dla COLMAP: nie mozna odczytac klatki")
+                             "Failed to save frames for COLMAP: nie mozna odczytac klatki")
             self.assertFalse(procs[1].killed)
             self.assertTrue(all(p.killed for p in procs if p is not procs[1]))
             self.assertTrue(all(p.returncode is not None for p in procs))

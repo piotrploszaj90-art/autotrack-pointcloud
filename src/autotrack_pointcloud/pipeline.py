@@ -13,6 +13,7 @@ import time
 import bpy
 import numpy as np
 
+from .i18n import tr
 from . import geometry
 from . import lens
 from . import metadata
@@ -161,7 +162,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         clip = self.clip
         tracking = self.tracking
         if self.width <= 0 or self.height <= 0:
-            raise PipelineError("Klip nie ma czytelnych klatek")
+            raise PipelineError(tr("The clip has no readable frames"))
 
         index, self.tobj = camera_tracking_object(clip)
         tracking.active_object_index = index
@@ -173,7 +174,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         else:
             self.sfra, self.efra = 1, duration
         if self.efra - self.sfra + 1 < 5:
-            raise PipelineError("Potrzeba co najmniej 5 klatek (znaleziono %d)" % max(0, self.efra - self.sfra + 1))
+            raise PipelineError(tr("At least 5 frames are needed (found %d)") % max(0, self.efra - self.sfra + 1))
 
         # Tracking time grows with the fourth power of this factor, so it is
         # capped: 4K footage is tracked with the sizes of 2.7K footage.
@@ -217,7 +218,7 @@ class Pipeline(SolveMixin, DensifyMixin):
 
         self._log("clip '%s' %dx%d, frames %d-%d, pattern %d, search %d" % (
             clip.name, self.width, self.height, self.sfra, self.efra, self.pattern, self.search))
-        self._status(0.0, "Wykrywanie cech")
+        self._status(0.0, tr("Detecting features"))
         yield True
 
     # -- detection -----------------------------------------------------
@@ -302,7 +303,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         self._set_frame(sfra)
         alive = self._detect(sfra, None, target)
         if len(alive) < MIN_SOLVE_TRACKS:
-            raise PipelineError("Nie znaleziono wystarczającej liczby punktów do śledzenia w materiale")
+            raise PipelineError(tr("Could not find enough trackable features in the footage"))
         self._select_only(alive)
         last_detect = sfra
         total = len(alive)
@@ -373,7 +374,7 @@ class Pipeline(SolveMixin, DensifyMixin):
     def _prefilter(self):
         s = self.s
         n_frames = self.efra - self.sfra + 1
-        self._status(0.66, "Czyszczenie ścieżek")
+        self._status(0.66, tr("Cleaning tracks"))
         yield True
         before = len(self.tobj.tracks)
         min_len = max(3, min(s.min_track_length, n_frames // 2))
@@ -408,7 +409,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         budget = solve_track_budget(self.efra - self.sfra + 1)
         if len(tracks) <= budget:
             return
-        self._status(0.67, "Zachowywanie najdłuższych ścieżek do obliczeń")
+        self._status(0.67, tr("Keeping the longest tracks for the solve"))
         yield True
         lengths = np.zeros(len(tracks), dtype=np.int32)
         centres = np.zeros((len(tracks), 2), dtype=np.float32)
@@ -444,7 +445,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         yield False
 
     def _finish(self):
-        self._status(0.96, "Budowanie sceny i chmury punktów")
+        self._status(0.96, tr("Building the scene and the point cloud"))
         yield True
         info = scene_setup.finish(self.scene, self.clip, self.s)
         s = self.s
@@ -472,22 +473,22 @@ class Pipeline(SolveMixin, DensifyMixin):
             weak = scene_setup.weak_frames(q_frames, q_err, q_count)
             if weak:
                 self._log("weaker frames (few tracks or higher error): %s" % weak)
-                s.result_message = "Słabsze klatki: %s. %s" % (weak, s.result_message)
+                s.result_message = tr("Weaker frames: %s. %s") % (weak, s.result_message)
         tcam = self.tracking.camera
         equivalent = lens.equivalent_from_px(tcam.focal_length_pixels, self.width, self.height)
         s.result_focal_eq = equivalent
         s.result_lens = lens.describe(equivalent)
         if getattr(self, "known_kept", False):
-            s.result_lens = "Znany obiektyw tego telefonu (zachowany)"
+            s.result_lens = tr("Known phone lens (preserved)")
         s.result_distortion = lens.describe_distortion(tcam.k1, tcam.k2)
         s.result_device = ""
         if self.clip.source == 'MOVIE':
             s.result_device = metadata.read_device(bpy.path.abspath(self.clip.filepath, library=self.clip.library))
         self._set_frame(self.sfra)
-        self.summary = "Błąd dopasowania %.2f px, ścieżek: %d, punktów: %d, obiektyw ekwiwalent %.1f mm" % (
+        self.summary = tr("Solve error %.2f px, tracks: %d, points: %d, equivalent lens %.1f mm") % (
             self.final_error, s.result_tracks, s.result_points, equivalent)
         if self.tripod_used and not s.tripod:
             self.summary += " (tripod shot detected)"
         self._log("done: %s (%s)" % (self.summary, info["orientation"]))
-        self._status(1.0, "Gotowe")
+        self._status(1.0, tr("Done"))
         yield False

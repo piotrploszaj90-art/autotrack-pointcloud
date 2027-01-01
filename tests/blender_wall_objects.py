@@ -132,14 +132,14 @@ def run():
         if mesh.users == 0:
             bpy.data.meshes.remove(mesh)
 
-    # Existing collection "Sciany" with a user object named "Sciana_1".
+    # Existing collection "Walls" with a user object named "Wall_1".
     user_mesh = bpy.data.meshes.new("MeshUzytkownika")
     user_verts = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0)]
     user_mesh.from_pydata(user_verts, [], [(0, 1, 2, 3)])
     user_mesh.update()
-    user_coll = bpy.data.collections.new("Sciany")
+    user_coll = bpy.data.collections.new("Walls")
     scene.collection.children.link(user_coll)
-    user_ob = bpy.data.objects.new("Sciana_1", user_mesh)
+    user_ob = bpy.data.objects.new("Wall_1", user_mesh)
     user_ob.location = (7.0, 8.0, 9.0)
     user_coll.objects.link(user_ob)
     bpy.context.view_layer.update()
@@ -189,16 +189,16 @@ def run():
     bpy.context.view_layer.update()
     if len(created) != 5:
         raise AssertionError(f"expected 5 created objects, got {len(created)}")
-    coll = bpy.data.collections.get("Sciany")
+    coll = bpy.data.collections.get("Walls")
     if coll is None or coll.get("autotrack_surface") is not True:
-        raise AssertionError("collection Sciany missing or not tagged")
-    if created[0].name != "Podloga":
-        raise AssertionError(f"first object should be Podloga, got {created[0].name}")
+        raise AssertionError("collection Walls missing or not tagged")
+    if created[0].name != "Floor":
+        raise AssertionError(f"first object should be Floor, got {created[0].name}")
     for ob, surf in zip(created, found):
         if ob.get("autotrack_surface") != ob.name:
             raise AssertionError(f"object {ob.name} tag is not its name")
         if ob.name not in coll.objects:
-            raise AssertionError(f"object {ob.name} not in Sciany collection")
+            raise AssertionError(f"object {ob.name} not in Walls collection")
         me = ob.data
         if len(me.vertices) != 4 or len(me.polygons) != 1:
             raise AssertionError(f"{ob.name}: mesh should have 4 verts and 1 face")
@@ -220,12 +220,12 @@ def run():
     def check_user_intact():
         if user_ob.name not in scene.objects:
             raise AssertionError("user object removed")
-        if bpy.data.objects.get("Sciana_1") is not user_ob:
-            raise AssertionError("user object Sciana_1 renamed or replaced")
+        if bpy.data.objects.get("Wall_1") is not user_ob:
+            raise AssertionError("user object Wall_1 renamed or replaced")
         if user_ob.data is not user_mesh:
             raise AssertionError("user mesh changed")
-        if "Sciany" not in [c.name for c in user_ob.users_collection]:
-            raise AssertionError("user object removed from Sciany collection")
+        if "Walls" not in [c.name for c in user_ob.users_collection]:
+            raise AssertionError("user object removed from Walls collection")
         if abs(user_ob.location.x - 7.0) > 1e-6 or abs(user_ob.location.z - 9.0) > 1e-6:
             raise AssertionError("user object moved")
         co = np.empty(len(user_mesh.vertices) * 3, dtype=np.float32)

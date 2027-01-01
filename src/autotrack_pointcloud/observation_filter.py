@@ -20,7 +20,7 @@ _SUPPORTED = {"SIMPLE_PINHOLE", "PINHOLE", "SIMPLE_RADIAL", "RADIAL"}
 
 def _check_cancelled(cancelled):
     if cancelled is not None and cancelled():
-        raise RuntimeError("przerwano filtr obserwacji")
+        raise RuntimeError("observation filter aborted")
 
 
 def _qvec_to_matrix(qw, qx, qy, qz):
@@ -46,7 +46,7 @@ def _parse_cameras(path, cancelled=None):
         cameras = model_binary.read_cameras_bin(binary)
         for model, _w, _h, _params in cameras.values():
             if model not in _SUPPORTED:
-                raise ValueError("nieobsługiwany model kamery: %s" % model)
+                raise ValueError("unsupported camera model: %s" % model)
         return cameras
     cameras = {}
     with open(path, "r", encoding="utf-8") as fh:
@@ -57,7 +57,7 @@ def _parse_cameras(path, cancelled=None):
             p = line.split()
             model = p[1]
             if model not in _SUPPORTED:
-                raise ValueError("nieobsługiwany model kamery: %s" % model)
+                raise ValueError("unsupported camera model: %s" % model)
             cameras[int(p[0])] = (model, int(p[2]), int(p[3]), [float(x) for x in p[4:]])
     return cameras
 
@@ -180,7 +180,7 @@ def _project(model, params, R, t, xyz):
         u = f * d * xn + cx
         v = f * d * yn + cy
     else:
-        raise ValueError("nieobsługiwany model kamery: %s" % model)
+        raise ValueError("unsupported camera model: %s" % model)
     return u, v, valid
 
 
@@ -259,10 +259,10 @@ def filter_text_model(src, dst, max_error, min_points=100, min_track=3, cancelle
             if len(valid_idx):
                 cam = cameras.get(img["camera_id"])
                 if cam is None:
-                    raise ValueError("brak kamery dla obrazu: %s" % img["image_id"])
+                    raise ValueError("missing camera for image: %s" % img["image_id"])
                 model, _w, _h, params = cam
                 if model not in _SUPPORTED:
-                    raise ValueError("nieobsługiwany model kamery: %s" % model)
+                    raise ValueError("unsupported camera model: %s" % model)
                 R = _qvec_to_matrix(img["q"][0], img["q"][1], img["q"][2], img["q"][3])
                 t = np.array(img["t"], dtype=np.float64)
                 pts = xyz_all[valid_pindex]

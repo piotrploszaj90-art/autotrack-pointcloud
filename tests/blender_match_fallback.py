@@ -140,7 +140,7 @@ def run():
             raise AssertionError(f"expected GPU then CPU call, got {calls}")
         if pipeline.match_gpu is not None:
             raise AssertionError("match_gpu should be None after GPU failure")
-        note = "Karta graficzna zawiodła (czy pamięć jest pełna?): użyto procesora"
+        note = "Graphics card failed (is memory full?): used CPU"
         if pipeline.notes != [note]:
             raise AssertionError(f"expected one fallback note, got {pipeline.notes}")
         if not pipeline.last_error or "processor" not in pipeline.last_error.lower():

@@ -12,8 +12,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src"
 PKG = "_at_blad_dysku_test_pkg"
 
-BRAK_MIEJSCA = ("Zabrakło miejsca na dysku. Zwolnij miejsce albo wybierz inny folder roboczy "
-                "i spróbuj ponownie")
+BRAK_MIEJSCA = ("Out of disk space. Free up space or select a different working folder and try again")
 
 
 def _load_operators():
@@ -117,13 +116,13 @@ class BladDyskuTest(unittest.TestCase):
 
     def test_tekst_innego_bledu_pliku(self):
         msg = operators._blad_dysku(OSError(errno.EACCES, "Permission denied"))
-        self.assertEqual(msg, "Nie udało się zapisać lub odczytać pliku (Permission denied)")
+        self.assertEqual(msg, "Failed to write or read file (Permission denied)")
 
     def test_modal_sledzenia_sprzata_i_raportuje(self):
         for err, expected in [
             (OSError(errno.ENOSPC, "No space left on device"), BRAK_MIEJSCA),
             (OSError(errno.EACCES, "Permission denied"),
-             "Nie udało się zapisać lub odczytać pliku (Permission denied)"),
+             "Failed to write or read file (Permission denied)"),
         ]:
             with self.subTest(errno=err.errno):
                 op, cleaned, reports = self._op(
@@ -137,7 +136,7 @@ class BladDyskuTest(unittest.TestCase):
         for err, expected in [
             (OSError(errno.ENOSPC, "No space left on device"), BRAK_MIEJSCA),
             (OSError(errno.EACCES, "Permission denied"),
-             "Nie udało się zapisać lub odczytać pliku (Permission denied)"),
+             "Failed to write or read file (Permission denied)"),
         ]:
             with self.subTest(errno=err.errno):
                 op, cleaned, reports = self._op(
@@ -161,7 +160,7 @@ class BladDyskuTest(unittest.TestCase):
         result = op.execute(None)
         self.assertEqual(result, {'CANCELLED'})
         self.assertEqual(cleaned, ["_finish"])
-        self.assertEqual(reports, [({'ERROR'}, "Nie udało się zapisać lub odczytać pliku (Permission denied)")])
+        self.assertEqual(reports, [({'ERROR'}, "Failed to write or read file (Permission denied)")])
 
     def test_blad_siatki_glebii_nie_niszczy_dopasowania(self):
         class Fake:
@@ -194,7 +193,7 @@ class BladDyskuTest(unittest.TestCase):
                     next(gen)
         finally:
             operators.depth.DepthPipeline = orig
-        self.assertIn("Nie zbudowano siatki głębi: " + BRAK_MIEJSCA, op._summary)
+        self.assertIn("Depth mesh not built: " + BRAK_MIEJSCA, op._summary)
         self.assertFalse(op._depth_built)
 
     def test_inne_wyjatki_nadal_przechodza_po_sprzataniu(self):

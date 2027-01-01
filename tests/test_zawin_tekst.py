@@ -13,7 +13,7 @@ def _zaladuj_funkcje():
     for wezel in drzewo.body:
         if isinstance(wezel, ast.FunctionDef) and wezel.name in ("_zawin_tekst", "_dlugi_napis"):
             kawalki.append(ast.get_source_segment(zrodlo, wezel))
-    ns = {}
+    ns = {"tr": lambda text: text}
     exec("\n\n".join(kawalki), ns)
     return ns["_zawin_tekst"], ns["_dlugi_napis"]
 
@@ -33,8 +33,8 @@ class TestZawinTekst(unittest.TestCase):
         self.assertEqual(_ZAWIN_TEKST("jakiś długi napis", 0), ["jakiś długi napis"])
 
     def test_dzielenie_po_slowach(self):
-        linie = _ZAWIN_TEKST("Wykrywa podłogę, sufit i ściany z siatki głębi", 24)
-        self.assertEqual(linie, ["Wykrywa podłogę, sufit i", "ściany z siatki głębi"])
+        linie = _ZAWIN_TEKST("Finds floor, ceiling and walls in the depth mesh", 24)
+        self.assertEqual(linie, ["Finds floor, ceiling and", "walls in the depth mesh"])
         self.assertTrue(all(len(l) <= 24 for l in linie))
 
     def test_krotki_napis_jedna_linia(self):

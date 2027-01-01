@@ -3,6 +3,7 @@
 
 import bpy
 
+from .i18n import tr
 from . import colmap_engine
 from . import depth
 from . import utils
@@ -34,7 +35,7 @@ def _zawin_tekst(tekst, szerokosc_znakow):
 
 def _dlugi_napis(layout, text, icon, context):
     """Pokazuje długi napis w liniach, żeby nie ucinał się w wąskim panelu."""
-    tekst = str(text)
+    tekst = tr(str(text))
     szerokosc = 0
     region = getattr(context, "region", None)
     if region is not None:
@@ -60,45 +61,45 @@ def _draw_run(layout, context, clip):
         col = layout.column(align=True)
         col.progress(factor=max(0.0, min(1.0, RunState.progress)), text="%d%%" % round(100 * RunState.progress))
         _dlugi_napis(col, RunState.message, 'NONE', context)
-        _dlugi_napis(col, "Naciśnij Esc, aby anulować", 'CANCEL', context)
+        _dlugi_napis(col, tr("Press Esc to cancel"), 'CANCEL', context)
         return
     col = layout.column(align=True)
     if clip is None:
-        _dlugi_napis(col, "Najpierw otwórz film", 'INFO', context)
+        _dlugi_napis(col, tr("Open a clip first"), 'INFO', context)
     col = layout.column(align=True)
     col.scale_y = 1.8
     col.enabled = clip is not None
-    op = col.operator("autotrack.track_solve", text="Zrób wszystko: kamera i ściany", icon='TRACKER')
+    op = col.operator("autotrack.track_solve", text=tr("Do Everything: Camera and Walls"), icon='TRACKER')
     op.mode = 'ALL'
     if s.result_valid:
         box = layout.box()
         col = box.column(align=True)
         icon = 'CHECKMARK' if s.result_error <= max(s.target_error, 0.5) else 'ERROR'
-        _dlugi_napis(col, "Błąd dopasowania: %.2f px" % s.result_error, icon, context)
+        _dlugi_napis(col, tr("Solve error: %.2f px") % s.result_error, icon, context)
         if s.result_engine == 'COLMAP':
-            _dlugi_napis(col, "Klatki uzupełnione, poza błędem: %d" % s.result_filled, 'NONE', context)
-            _dlugi_napis(col, "%d punktów (COLMAP)" % s.result_points, 'NONE', context)
+            _dlugi_napis(col, tr("Filled-in frames, not in the error: %d") % s.result_filled, 'NONE', context)
+            _dlugi_napis(col, tr("%d points (COLMAP)") % s.result_points, 'NONE', context)
         else:
-            _dlugi_napis(col, "%d ścieżek, %d punktów" % (s.result_tracks, s.result_points), 'NONE', context)
+            _dlugi_napis(col, tr("%d tracks, %d points") % (s.result_tracks, s.result_points), 'NONE', context)
         if s.result_message:
             _dlugi_napis(col, s.result_message, 'NONE', context)
         if s.result_focal_eq > 0.0:
             col.separator()
-            _dlugi_napis(col, "Obiektyw: %.1f mm, odpowiednik 35 mm" % s.result_focal_eq, 'CAMERA_DATA', context)
-            _dlugi_napis(col, "Prawdopodobnie: " + s.result_lens, 'NONE', context)
+            _dlugi_napis(col, tr("Lens: %.1f mm, 35 mm equivalent") % s.result_focal_eq, 'CAMERA_DATA', context)
+            _dlugi_napis(col, tr("Probably: ") + tr(s.result_lens), 'NONE', context)
             _dlugi_napis(col, s.result_distortion, 'NONE', context)
             if s.result_device:
-                _dlugi_napis(col, "Urządzenie z pliku: " + s.result_device, 'NONE', context)
+                _dlugi_napis(col, tr("Device from file: ") + s.result_device, 'NONE', context)
         if s.result_error > 1.0:
-            _dlugi_napis(col, "Duży błąd: spróbuj Przybliżona albo sprawdź stabilizację", 'INFO', context)
+            _dlugi_napis(col, tr("Large error: try Approximate or check for stabilization"), 'INFO', context)
 
 
 def _draw_track_solve_modes(layout):
     # Osobne tryby; panel „Zrób wszystko” jest na górze, te są w „Zaawansowane”.
     row = layout.row(align=True)
-    op = row.operator("autotrack.track_solve", text="Śledź i dopasuj", icon='TRACKER')
+    op = row.operator("autotrack.track_solve", text=tr("Track & Solve"), icon='TRACKER')
     op.mode = 'FULL'
-    op = row.operator("autotrack.track_solve", text="Tylko dopasuj", icon='CON_CAMERASOLVER')
+    op = row.operator("autotrack.track_solve", text=tr("Solve Only"), icon='CON_CAMERASOLVER')
     op.mode = 'SOLVE'
 
 
@@ -110,9 +111,9 @@ def _draw_tracking(layout, context, clip):
     col.prop(s, "engine", expand=True)
     colmap = colmap_engine.find_colmap() if s.engine != 'BLENDER' else None
     if s.engine == 'COLMAP' and colmap is None:
-        _dlugi_napis(col, "Brak COLMAP-a: ustaw ścieżkę w ustawieniach dodatku", 'ERROR', context)
+        _dlugi_napis(col, tr("No COLMAP: set its path in the add-on preferences"), 'ERROR', context)
     elif s.engine == 'AUTO':
-        _dlugi_napis(col, "Używany jest COLMAP" if colmap else "Używane jest wbudowane śledzenie (brak COLMAP-a)", 'INFO', context)
+        _dlugi_napis(col, tr("COLMAP is used") if colmap else tr("Built-in tracking is used (no COLMAP)"), 'INFO', context)
     if s.engine != 'BLENDER':
         header, body = layout.panel("autotrack_colmap", default_closed=True)
         header.label(text="COLMAP")
@@ -125,14 +126,14 @@ def _draw_tracking(layout, context, clip):
                 sub.prop(s, "colmap_lightglue")
                 lightglue = s.colmap_lightglue and colmap is not None and colmap_engine.colmap_has_cuda(colmap)
                 if s.colmap_lightglue and colmap is not None and not lightglue:
-                    _dlugi_napis(sub, "LightGlue wymaga COLMAP-a z CUDA (NVIDIA): zwykłe dopasowanie", 'INFO', context)
+                    _dlugi_napis(sub, tr("LightGlue requires COLMAP with CUDA (NVIDIA): standard solve"), 'INFO', context)
                 missing = colmap_engine.aliked_missing(lightglue)
                 if missing:
                     mb = max(1, round(sum(m[2] for m in missing) / 1048576))
                     if bpy.app.online_access:
-                        _dlugi_napis(sub, "Modele (%d MB) pobiorą się przy pierwszym dopasowaniu" % mb, 'INFO', context)
+                        _dlugi_napis(sub, tr("Models (%d MB) will be downloaded on the first solve") % mb, 'INFO', context)
                     else:
-                        _dlugi_napis(sub, "Zezwól na dostęp do internetu (Preferencje > System), aby pobrać modele", 'ERROR', context)
+                        _dlugi_napis(sub, tr("Allow online access (Preferences > System) to download the models"), 'ERROR', context)
             sub.prop(s, "colmap_max_error")
             sub.prop(s, "colmap_overlap")
             sub.prop(s, "colmap_keep_files")
@@ -150,7 +151,7 @@ def _draw_tracking(layout, context, clip):
     sub.prop(s, "auto_tripod")
 
     header, body = layout.panel("autotrack_camera", default_closed=False)
-    header.label(text="Kamera i obiektyw")
+    header.label(text=tr("Camera and Lens"))
     if body:
         col = body.column()
         if clip is not None:
@@ -159,14 +160,14 @@ def _draw_tracking(layout, context, clip):
             col.prop(tcam, "focal_length")
         col.prop(s, "focal_mode")
         if s.focal_mode == 'SEARCH':
-            _dlugi_napis(col, "Obiektyw i matryca są wykrywane z filmu", 'INFO', context)
+            _dlugi_napis(col, tr("Lens and sensor are detected from the clip"), 'INFO', context)
         sub = col.column()
         sub.active = not s.tripod
         sub.prop(s, "refine_distortion")
         sub.prop(s, "refine_principal")
 
     header, body = layout.panel("autotrack_solve", default_closed=True)
-    header.label(text="Dopracowanie dopasowania")
+    header.label(text=tr("Solve Refinement"))
     if body:
         col = body.column()
         col.active = builtin
@@ -179,7 +180,7 @@ def _draw_tracking(layout, context, clip):
         sub.prop(s, "epipolar_threshold")
 
     header, body = layout.panel("autotrack_advanced", default_closed=True)
-    header.label(text="Szczegóły śledzenia")
+    header.label(text=tr("Tracking Details"))
     if body:
         col = body.column()
         col.active = builtin
@@ -208,18 +209,18 @@ def _draw_depth_install(layout, context):
     if depth.ready(s):
         return
     box = layout.box()
-    _dlugi_napis(box, "Model głębi nie jest zainstalowany", 'INFO', context)
-    _dlugi_napis(box, "Bez niego nie powstaną ściany.", 'INFO', context)
+    _dlugi_napis(box, tr("Depth model is not installed"), 'INFO', context)
+    _dlugi_napis(box, tr("Without it no walls are made."), 'INFO', context)
     info = depth.MODELS[s.depth_model]
     size = info["size_mb"] + (0 if depth.runtime_ready() else depth.runtime_size_mb())
-    op = box.operator("autotrack.depth_setup", text="Zainstaluj model głębi (%d MB)" % size, icon='IMPORT')
+    op = box.operator("autotrack.depth_setup", text=tr("Install Depth Model (%d MB)") % size, icon='IMPORT')
     op.model = 'SCENE'
 
 
 def _draw_depth(layout, context):
     s = context.scene.autotrack_pc
     header, body = layout.panel("autotrack_depth", default_closed=False)
-    header.label(text="Siatka głębi")
+    header.label(text=tr("Depth Mesh"))
     if not body:
         return
     installed = depth.ready(s)
@@ -229,7 +230,7 @@ def _draw_depth(layout, context):
     sub = body.column()
     sub.scale_y = 1.3
     sub.enabled = installed
-    op = sub.operator("autotrack.track_solve", text="Zbuduj siatkę głębi", icon='MESH_GRID')
+    op = sub.operator("autotrack.track_solve", text=tr("Build Depth Mesh"), icon='MESH_GRID')
     op.mode = 'DEPTH'
     if s.depth_object is not None and s.depth_message:
         col = body.column()
@@ -238,7 +239,7 @@ def _draw_depth(layout, context):
         row.prop(s, "depth_shadow_catcher")
         _dlugi_napis(col, s.depth_message, 'CHECKMARK', context)
     header2, body2 = body.panel("autotrack_depth_more", default_closed=True)
-    header2.label(text="Szczegóły głębi")
+    header2.label(text=tr("Depth Details"))
     if body2:
         col = body2.column()
         col.prop(s, "depth_frames")
@@ -247,8 +248,8 @@ def _draw_depth(layout, context):
         col.prop(s, "depth_use_gpu")
         if s.depth_use_gpu and depth.nvidia_linux() and depth.runtime_ready() and not depth.gpu_runtime_ready():
             box = col.box()
-            _dlugi_napis(box, "Wersja tylko na procesor: karta NVIDIA nie jest używana", 'INFO', context)
-            op = box.operator("autotrack.depth_setup", text="Zainstaluj GPU (ok. %d MB)" % depth.GPU_RUNTIME_MB,
+            _dlugi_napis(box, tr("CPU-only version: the NVIDIA card is not used"), 'INFO', context)
+            op = box.operator("autotrack.depth_setup", text=tr("Install GPU Runtime (about %d MB)") % depth.GPU_RUNTIME_MB,
                               icon='IMPORT')
             op.model = 'GPU'
         col.prop(s, "depth_keep_files")
@@ -257,7 +258,7 @@ def _draw_depth(layout, context):
 def _draw_walls(layout, context):
     s = context.scene.autotrack_pc
     header, body = layout.panel("autotrack_walls", default_closed=False)
-    header.label(text="Ściany")
+    header.label(text=tr("Walls"))
     if not body:
         return
     has_depth = utils.scene_has_object(context.scene, s.depth_object) and \
@@ -265,19 +266,19 @@ def _draw_walls(layout, context):
     col = body.column()
     col.scale_y = 1.5
     col.enabled = has_depth
-    col.operator("autotrack.detect_walls", text="Wykryj ściany", icon='MESH_GRID')
+    col.operator("autotrack.detect_walls", text=tr("Detect Walls"), icon='MESH_GRID')
     body.prop(s, "walls_sensitivity")
     body.prop(s, "walls_tidy")
     if has_depth:
         body.prop(s, "depth_show")
     if has_depth:
-        _dlugi_napis(body, "Wykrywa podłogę, sufit i ściany z siatki głębi", 'INFO', context)
+        _dlugi_napis(body, tr("Finds floor, ceiling and walls in the depth mesh"), 'INFO', context)
     else:
-        _dlugi_napis(body, "Najpierw zbuduj siatkę głębi", 'INFO', context)
+        _dlugi_napis(body, tr("Build the depth mesh first"), 'INFO', context)
         sub = body.column()
         sub.scale_y = 1.3
         sub.enabled = depth.ready(s)
-        op = sub.operator("autotrack.track_solve", text="Zbuduj siatkę głębi", icon='MESH_GRID')
+        op = sub.operator("autotrack.track_solve", text=tr("Build Depth Mesh"), icon='MESH_GRID')
         op.mode = 'DEPTH'
 
 
@@ -288,7 +289,7 @@ def _draw_scene(layout, context):
     layout.use_property_decorate = False
 
     header, body = layout.panel("autotrack_cloud", default_closed=False)
-    header.label(text="Chmura punktów")
+    header.label(text=tr("Point Cloud"))
     if body:
         col = body.column()
         col.prop(s, "show_overlay")
@@ -299,7 +300,7 @@ def _draw_scene(layout, context):
         if s.color_mode == 'UNIFORM':
             sub.prop(s, "uniform_color")
         if s.color_mode == 'FOOTAGE' and s.cloud_object is not None and not s.cloud_has_color:
-            _dlugi_napis(sub, "Brak kolorów z filmu: pokazywany błąd", 'INFO', context)
+            _dlugi_napis(sub, tr("No footage colors: showing the error"), 'INFO', context)
         sub.prop(s, "in_front")
         col.separator()
         col.prop(s, "cloud_max_error")
@@ -307,21 +308,21 @@ def _draw_scene(layout, context):
         row = body.row(align=True)
         row.operator("autotrack.build_cloud", icon='FILE_REFRESH')
         row = body.row(align=True)
-        row.operator("autotrack.frame_cloud", text="Dopasuj widok", icon='VIEWZOOM')
-        row.operator("autotrack.camera_view", text="Widok kamery", icon='VIEW_CAMERA')
+        row.operator("autotrack.frame_cloud", text=tr("Frame"), icon='VIEWZOOM')
+        row.operator("autotrack.camera_view", text=tr("Camera View"), icon='VIEW_CAMERA')
 
     header, body = layout.panel("autotrack_densify", default_closed=False)
-    header.label(text="Zagęszczanie")
+    header.label(text=tr("Densify"))
     if body:
         col = body.column()
         col.prop(s, "densify_keyframes")
         col.prop(s, "densify_features")
         sub = body.column()
         sub.scale_y = 1.3
-        op = sub.operator("autotrack.track_solve", text="Zagęść chmurę punktów", icon='OUTLINER_OB_POINTCLOUD')
+        op = sub.operator("autotrack.track_solve", text=tr("Densify Point Cloud"), icon='OUTLINER_OB_POINTCLOUD')
         op.mode = 'DENSIFY'
         header2, body2 = body.panel("autotrack_densify_more", default_closed=True)
-        header2.label(text="Szczegóły zagęszczania")
+        header2.label(text=tr("Densify Details"))
         if body2:
             col = body2.column()
             col.prop(s, "densify_range")
@@ -332,7 +333,7 @@ def _draw_scene(layout, context):
             col.prop(s, "densify_max_error")
 
     header, body = layout.panel("autotrack_orient", default_closed=False)
-    header.label(text="Orientacja sceny")
+    header.label(text=tr("Scene Orientation"))
     if body:
         col = body.column()
         col.prop(s, "auto_orient")
@@ -344,26 +345,26 @@ def _draw_scene(layout, context):
         body.operator("autotrack.orient", icon='ORIENTATION_GLOBAL')
 
     header, body = layout.panel("autotrack_export", default_closed=True)
-    header.label(text="Wstawianie, render i eksport")
+    header.label(text=tr("Insert, Render and Export"))
     if body:
         col = body.column()
-        _dlugi_napis(col, "Kamera (FBX, Alembic, USD), chmura i siatka głębi (PLY, OBJ)", 'INFO', context)
+        _dlugi_napis(col, tr("Camera (FBX, Alembic, USD), point cloud and depth mesh (PLY, OBJ)"), 'INFO', context)
         col.operator("autotrack.export", icon='EXPORT')
         col.separator()
-        _dlugi_napis(col, "Render z Blendera na filmie, z przywróconą dystorsją obiektywu", 'INFO', context)
+        _dlugi_napis(col, tr("Blender render over the footage, lens distortion put back"), 'INFO', context)
         col.operator("autotrack.render_over_footage", icon='NODE_COMPOSITING')
         col.separator()
-        _dlugi_napis(col, "Sprawdź dopasowanie i ustawiaj na nim obiekty", 'INFO', context)
+        _dlugi_napis(col, tr("Check the solve and place objects on it"), 'INFO', context)
         col.operator("autotrack.add_test_cones", icon='CONE')
         col.operator("autotrack.place_on_points", icon='SNAP_FACE')
         col.separator()
-        _dlugi_napis(col, "Ekran lub znak bez punktów: śledź jego rogi i zaznacz je", 'INFO', context)
+        _dlugi_napis(col, tr("Screen or sign without points: track its corners and select them"), 'INFO', context)
         col.operator("autotrack.plane_from_tracks", icon='MESH_PLANE')
 
 
 def _draw_advanced(layout, context, clip):
     header, body = layout.panel("autotrack_main_advanced", default_closed=True)
-    header.label(text="Zaawansowane")
+    header.label(text=tr("Advanced"))
     if not body:
         return
     _draw_track_solve_modes(body)

@@ -33,12 +33,12 @@ KNOWN_VIDEO_FOCALS = {
 
 # (upper limit of the 35 mm equivalent, description), checked in this order.
 CLASSES = (
-    (10.0, "Skrajnie szerokokątny (kamera sportowa, fisheye)"),
-    (18.0, "Ultraszerokokątny (telefon UW, kamera sportowa)"),
-    (33.0, "Szerokokątny (telefon główny, kompakt)"),
-    (60.0, "Standardowy (pełnoekran 35-50 mm)"),
-    (110.0, "Teleobiektyw (telefon 3x, 70-100 mm)"),
-    (math.inf, "Długi teleobiektyw (100 mm i więcej)"),
+    (10.0, "Extreme Wide (action camera, fisheye)"),
+    (18.0, "Ultra Wide (phone UW, action camera)"),
+    (33.0, "Wide (main phone, compact)"),
+    (60.0, "Standard (full frame 35-50 mm)"),
+    (110.0, "Telephoto (phone 3x, 70-100 mm)"),
+    (math.inf, "Long Telephoto (100mm and up)"),
 )
 
 
@@ -73,7 +73,7 @@ def search_equivalents():
 def describe(equivalent):
     """Typical camera for a 35 mm equivalent focal length."""
     if not math.isfinite(equivalent):
-        return "Nieznany"
+        return "Unknown"
     for limit, text in CLASSES:
         if equivalent < limit:
             return text
@@ -87,11 +87,11 @@ def describe_distortion(k1, k2=0.0):
     case for wide lenses and action cameras.
     """
     if not math.isfinite(k1):
-        return "Nieznany"
+        return "Unknown"
     if k1 < -0.1:
-        return "Mocne zniekształcenie beczkowate (kamera sportowa)"
+        return "Strong Barrel Distortion (Action Camera)"
     if k1 < -0.03:
-        return "Średnie zniekształcenie beczkowate"
+        return "Medium Barrel Distortion"
     if k1 > 0.03:
-        return "Zniekształcenie poduszkowate"
-    return "Małe zniekształcenie (obiektyw skorygowany)"
+        return "Pincushion Distortion"
+    return "Low Distortion (Corrected Lens)"

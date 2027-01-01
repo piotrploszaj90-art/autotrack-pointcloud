@@ -1,5 +1,7 @@
 # Pełny poradnik dodatku AutoTrack Point Cloud
 
+> Dodatek jest po angielsku. Po polsku zobaczysz go wtedy, gdy ustawisz polski w samym Blenderze: **Edit > Preferences > Interface > Language**, z włączonymi opcjami tłumaczenia.
+
 Ten poradnik wyjaśnia krok po kroku, jak korzystać z dodatku do śledzenia kamery i wykrywania ścian w Blenderze. Został przygotowany z myślą o osobach, które widzą go po raz pierwszy.
 
 ---
@@ -20,7 +22,7 @@ AutoTrack Point Cloud to darmowy dodatek do Blendera, który pozwala jednym przy
 ## 2. Jak pobrać dodatek
 
 1. Wejdź na oficjalną stronę wydania dodatku na GitHubie: [https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest).
-2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.6.0.zip`, numer może być nowszy).
+2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.7.0.zip`, numer może być nowszy).
 3. **Ważne:** Nie rozpakowuj pobranego pliku ZIP. Blender musi zainstalować go w nienaruszonym formacie.
 4. *Uwaga:* Nie pobieraj linku „Source code (zip)”, ponieważ zawiera on surowy kod źródłowy przeznaczony dla programistów, a nie gotowy instalator dodatku.
 
@@ -94,8 +96,8 @@ Od jakości nagrania zależy precyzja śledzenia kamery i wykrywania ścian. Oto
 ## 8. Co powstało w scenie i co dalej
 
 W scenie znajdziesz kamerę, która porusza się tak jak Twój telefon, oraz:
-* **Podloga**, **Sufit**, **Sciana_1**, **Sciana_2** itd. w kolekcji **Sciany**. Powstaje tylko to, co dodatek rozpoznał na filmie.
-* **Szafa_lub_drzwi**: wąska płaszczyzna stojąca przed ścianą.
+* **Floor**, **Ceiling**, **Wall_1**, **Wall_2** itd. w kolekcji **Walls**. Powstaje tylko to, co dodatek rozpoznał na filmie.
+* **Wardrobe_or_Door**: wąska płaszczyzna stojąca przed ścianą.
 * **AutoTrack Points**: chmura punktów, pomocna przy ustawianiu obiektów.
 * **AutoTrack Depth Mesh**: siatka głębi, z której dodatek odczytuje ściany. Jest nierówna i to normalne, dlatego po wykryciu ścian jest ukrywana. Pokażesz ją opcją **Pokaż siatkę** w sekcji **Ściany**.
 * **AutoTrack Root**: pusty obiekt nadrzędny, którym można powiększyć lub pomniejszyć całą scenę.
@@ -106,7 +108,7 @@ W scenie znajdziesz kamerę, która porusza się tak jak Twój telefon, oraz:
 3. Włącz widok z kamery (klawisz **0** na klawiaturze numerycznej) i odtwórz film (**spacja**). Stożki powinny stać w miejscu, a nie pływać po obrazie.
 
 ### Jak dodać własny przedmiot, żeby stał na podłodze:
-1. W oknie 3D zaznacz obiekt **Podloga**, wybierz **Shift+S > Cursor to Selected**. Kursor przeskoczy na podłogę.
+1. W oknie 3D zaznacz obiekt **Floor**, wybierz **Shift+S > Cursor to Selected**. Kursor przeskoczy na podłogę.
 2. Dodaj obiekt (**Shift+A**). Pojawi się w tym miejscu.
 3. Przesuń go klawiszem **G**, a potem **Shift+Z**, żeby ruszał się tylko po podłodze i nie zmieniał wysokości. Jeśli środek obiektu nie jest na jego spodzie, podnieś go (**G**, potem **Z**).
 

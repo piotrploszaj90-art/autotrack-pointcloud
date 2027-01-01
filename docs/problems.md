@@ -1,56 +1,56 @@
 # Troubleshooting Guide
 
-The add-on shows its messages in Polish. Find yours below; the English meaning is next to it.
+Find the message you see in the add-on below.
 
-1. **Najpierw otwórz film** ("Open video first")  
+1. **Open a clip first**  
    This means no video clip is selected in Blender's movie clip editor. Load your video footage before running the add-on.
 
-2. **Model głębi nie jest zainstalowany** ("Depth model is not installed")  
-   This means the system is missing the downloaded AI depth estimation model. Click the **Zainstaluj model głębi** (Install depth model) button in the add-on panel.
+2. **Depth model is not installed**  
+   This means the system is missing the downloaded AI depth estimation model. Click the **Install Depth Model** button in the add-on panel.
 
-3. **Najpierw zbuduj siatkę głębi** ("Build depth mesh first")  
-   This means you are trying to detect walls before a depth mesh has been created. Use the **Zrób wszystko** (Do everything) button or go to the **Zaawansowane > Siatka głębi** (Advanced > Depth mesh) section and click **Zbuduj siatkę głębi** (Build depth mesh).
+3. **Build the depth mesh first**  
+   This means you are trying to detect walls before a depth mesh has been created. Use the **Do Everything** button or go to the **Advanced > Depth Mesh** section and click **Build Depth Mesh**.
 
-4. **Najpierw dopasuj kamerę (Śledź i dopasuj)** ("Track camera first (Track & Match)")  
+4. **Solve the camera first (Track & Solve)**  
    This means the camera path has not been calculated yet. Run the tracking and camera matching process before building depth.
 
-5. **Klip nie ma czytelnych klatek** ("Clip has no readable frames")  
+5. **The clip has no readable frames**  
    This means the selected video file does not allow the processing engine to read frames. Check if the video file path is correct and the file is not corrupted.
 
-6. **Nie znaleziono wystarczającej liczby punktów do śledzenia w materiale** ("Not enough tracking points found in the footage")  
+6. **Could not find enough trackable features in the footage**  
    This means there are too few clear details or lighting is too weak in the video. Record a video in a brighter environment with more visible textures and reference points.
 
-7. **Błąd dopasowania kamery** ("Camera matching error")  
+7. **Camera solve failed**  
    This means the algorithm could not correctly determine camera motion from the points. Try recording a video by walking smoothly sideways (not just rotating your phone in place) to get proper parallax.
 
-8. **Pozostało tylko X użytecznych ścieżek, potrzeba co najmniej Y** ("Only X useful tracks left, at least Y needed")  
+8. **Only X usable tracks are left, at least Y are needed**  
    This means too many points with large errors were discarded during data cleanup. Record a more stable video in better lighting.
 
-9. **Dostęp online jest wyłączony: włącz go w Preferencje > System > Sieć** ("Online access is disabled: enable it in Preferences > System > Network")  
+9. **Online access is off: allow it in Preferences > System > Network**  
    This means Blender is blocking downloading the depth model from the internet. Go to **Edit > Preferences > System** and check the **Allow Online Access** option.
 
-10. **Siatka głębi wyszła pusta** ("Depth mesh came out empty")  
+10. **Depth mesh came out empty**  
     This means the depth estimation process did not return any geometric data. Try building the depth mesh again, and if that doesn't help, use a brighter and longer video.
 
-11. **Siatka głębi jest w trybie edycji: najpierw przełącz ją w tryb obiektu** ("Depth mesh is in edit mode: switch to object mode first")  
+11. **Depth mesh is in Edit Mode: switch to Object Mode first**  
     This means the depth mesh object is currently being edited at the mesh level. Return to object mode in Blender (using the `Tab` key), then repeat the operation.
 
-12. **Nie znaleziono podłogi, sufitu ani ścian w siatce głębi** ("No floor, ceiling or walls found in depth mesh")  
-    This means the algorithm failed to extract room planes from the finished depth mesh. Increase the sensitivity (the **Czułość** (Sensitivity) slider in the **Ściany** (Walls) section) to find more walls.
+12. **No floor, ceiling or walls found in depth mesh**  
+    This means the algorithm failed to extract room planes from the finished depth mesh. Increase the sensitivity (the **Sensitivity** slider in the **Walls** section) to find more walls.
 
 ## Not an error, just information
 
-1. **Błąd ... px: dalsze odrzucanie punktów osłabiłoby wynik** ("Error ... px: further dropping points would weaken the result")  
+1. **Error ... px: further point removal would weaken the result**  
    This means the algorithm stopped dropping inaccurate points because removing them further would worsen camera matching quality. It is worth checking these spots in the video, as they may contain fast movements or motion blur.
 
-2. **Słabsze klatki: ...** ("Weaker frames: ...")  
+2. **Weaker frames: ...**  
    This means some frames had less stable points or poorer matching during the tracking process. It is worth checking these spots in the video to see if there was a camera jolt or light reflection.
 
-3. **uzupełniono rozmyte klatki: ...** ("filled in blurred frames: ...")  
+3. **blurred frames filled in: ...**  
    This means fast camera movement blurred some frames, but the system filled them in from the neighboring ones. It is worth checking these spots in the video to make sure the transition looks natural.
 
-4. **uzupełniono niepewne klatki: ...** ("filled in uncertain frames: ...")  
+4. **uncertain frames filled in: ...**  
    This means a few frames had few points, the calculated camera jumped away from the path of the neighboring frames, and the image did not confirm that position. The program ignored it and moved the camera smoothly between the neighbors instead. It is worth checking these spots in the video, as the image and points may drift slightly there. The matching error does not include the filled-in frames; the error with them is in the log.
 
-5. **Nie znaleziono podłogi: zorientowano wg kamery, skala przybliżona** ("No floor found: oriented by camera, approximate scale")  
+5. **Floor not found: oriented by camera, approximate scale**  
    The program set the scene upright using the camera, but did not find the floor, so it cannot know the true scale. It assumed a distance of 3 meters from the camera to the points, so walls and objects may have incorrect sizes. You can fix this in one of two ways: record a video showing the floor—then the scale will set automatically from typical camera height—or change the scale manually. Select the **AutoTrack Root** empty object in the Outliner or 3D view (this is the parent object of the entire tracked scene) and press `S` to change its scale, fitting the size to a known object. The scale of this object enlarges or shrinks the camera, point cloud, depth mesh and detected walls together.

@@ -54,12 +54,12 @@ def _check_cancelled(cancelled):
     if cancelled is None:
         return
     if cancelled() if callable(cancelled) else cancelled:
-        raise RuntimeError("przerwano odczyt modelu COLMAP")
+        raise RuntimeError("COLMAP model read aborted")
 
 
 def _truncated(path, where=""):
     suffix = " (%s)" % where if where else ""
-    return ValueError("ucięty plik modelu COLMAP: %s%s" % (path, suffix))
+    return ValueError("truncated COLMAP model file: %s%s" % (path, suffix))
 
 
 def _count(data, path, min_record, where):
@@ -85,7 +85,7 @@ def read_cameras_bin(path):
         pos += 24
         info = CAMERA_MODELS.get(int(model_id))
         if info is None:
-            raise ValueError("nieznany model kamery w pliku %s: %d" % (path, model_id))
+            raise ValueError("unknown camera model in file %s: %d" % (path, model_id))
         name, num_params = info
         if pos + 8 * num_params > end:
             raise _truncated(path, "cameras.bin")
@@ -113,7 +113,7 @@ def read_images_bin(path):
         try:
             name = data[pos:name_end].decode("utf-8")
         except UnicodeDecodeError as ex:
-            raise ValueError("nieprawidłowa nazwa obrazu w pliku %s" % path) from ex
+            raise ValueError("invalid image name in file %s" % path) from ex
         pos = name_end + 1
         if pos + 8 > end:
             raise _truncated(path, "images.bin")
@@ -190,7 +190,7 @@ def read_model_bin(folder, cancelled=None):
     cameras = read_cameras_bin(os.path.join(folder, "cameras.bin"))
     _check_cancelled(cancelled)
     if not cameras:
-        raise ValueError("model COLMAP nie ma kamery: %s" % folder)
+        raise ValueError("COLMAP model has no camera: %s" % folder)
     camera = next(iter(cameras.values()))
     images = read_images_bin(os.path.join(folder, "images.bin"))
     _check_cancelled(cancelled)

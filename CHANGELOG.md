@@ -1,0 +1,53 @@
+# Changelog
+
+## 1.7.0
+
+1. **English interface** — the add-on is now in English. When Blender itself is set to Polish, the add-on is in Polish.
+2. **English object names** — new walls are called **Floor**, **Ceiling**, **Wall_1** and **Wardrobe_or_Door**, in the **Walls** collection. Scenes made earlier keep their names and still work.
+3. Everything listed under 1.6.1, which was not released as a separate package.
+
+## 1.6.1
+
+1. **Walls move with the scene** — e.g. after clicking **Orient Scene**.
+2. **Material and settings protection** — re-detection preserves your material and wall settings as long as the wall is in a similar position.
+3. **Automatic Cycles** — the **Render Over Footage** button automatically enables Cycles, so walls don't obscure the video.
+4. **Fitted floor** — the floor no longer extends far outside the room.
+5. **Switch in the Walls section** — the **Show Depth Mesh** switch is now also available in the **Walls** section.
+
+## 1.6.0
+
+1. **Straight room** — walls are set precisely straight, pieces of the same wall are joined, adjacent walls meet at the corners, and they stand on the floor. The **Straighten Room** switch in the **Walls** section allows you to turn this off.
+2. **Single color** — walls, floor, and ceiling share a common light material **AutoTrack Walls**. Change it once, and it updates everywhere.
+3. **No wavy mesh** — after wall detection, the colored depth mesh disappears from view. It returns when you enable the **Show Depth Mesh** option (Advanced > Depth Mesh).
+4. **Walls do not obscure the video** — in Cycles render over footage, they only catch shadows from added objects.
+
+Note: the height of walls without a visible ceiling is approximate, and the wall extends from the floor upwards even where the video showed only part of it.
+
+## 1.5.0
+
+1. **Do Everything: Camera and Walls button** — one click starts camera tracking, depth mesh building, and wall detection.
+2. **Automatic wall detection** — the add-on can recognize the floor, ceiling, and room walls in the depth mesh, as well as straighten the scene to the floor, search for the floor, and tilted walls.
+3. **Wall objects in Blender** — detected surfaces go to the dedicated `Walls` collection as ready mesh objects (`Floor`, `Ceiling`, `Wall_1`, etc.).
+4. **Protection against overwriting** — re-detecting walls replaces old objects unless you rename them.
+5. **Polish interface** — buttons, setting descriptions, messages and the export window were in Polish (English returned in 1.7.0).
+6. **Wall sensitivity slider** — lets you easily control how precisely and how many walls should be detected.
+7. **Small camera movement warning** — the add-on warns when the camera has moved too little to correctly determine point positions.
+8. **Graphics card safety and CPU depth** — the add-on automatically detects situations when the graphics card fails silently or returns too few points, as well as when it is busy, and safely switches calculations to the CPU if needed.
+9. **Camera path smoothing and frame skipping** — the add-on offers a **Smooth Motion** switch, skipping duplicate frames, and discarding weak points to reduce error (target below 0.35 pixels; when the target is unreachable, the add-on notes that further discarding would weaken the result). Discarding the weakest points runs in the background and can take up to a few minutes, while the panel constantly shows progress. Frames with few points are spared: the add-on does not strip all points from them.
+10. **Lens correction** — short videos from known phones produce a less flattened scene.
+11. **Ceiling even without visible floor** — the ceiling is also found when the floor is not visible in the video; its height is then calculated from the bottom edge of the point cloud.
+12. **Wardrobe or door with a separate name** — a narrow vertical plane standing in front of a larger wall and parallel to it gets the name **Wardrobe_or_Door** so it is not mistaken for a wall.
+13. **Automatic camera solving method change** — when solving the camera with the first method takes too long, the add-on interrupts it after a set time limit and automatically switches to the second method; nothing needs to be clicked.
+14. **Troubleshooting guide** — a separate `docs/problems.md` file explains the messages and suggests what to do.
+15. **Faster calculation** — video frames are saved by multiple processes at once, and results between steps are read directly without text conversion.
+16. **Smoother camera on dark videos** — a few frames without points no longer block error reduction or smoothing of the entire camera.
+17. **Approximate scale without floor** — when the floor is not visible in the video, the scene gets a reasonable size instead of a random one.
+18. **Fast cancellation** — the Esc key interrupts calculation immediately, and you can start again afterwards.
+19. **Disk cleanup** — the add-on automatically deletes its abandoned temporary files older than 2 days; files you asked to keep are left untouched.
+
+### Known limits
+- On difficult videos, the error may remain above 0.35 pixels.
+- In the darkest parts of the video, some frames may be left without a camera or the camera may jitter slightly there.
+- Very short or dark videos where the camera barely moves do not produce a good scene.
+- In frames where the image itself jerked (e.g. due to phone stabilization), the camera will also jerk because it has to match the video.
+- Some vertical planes might be a wardrobe or a door rather than a wall.

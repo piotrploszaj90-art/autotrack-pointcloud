@@ -17,6 +17,7 @@ import bpy
 import numpy as np
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 
+from .i18n import tr
 from . import scene_setup
 from .utils import RunState, log, scene_has_object, work_base
 
@@ -169,28 +170,27 @@ def _select_only(context, objects):
 
 class AUTOTRACK_OT_export(bpy.types.Operator):
     bl_idname = "autotrack.export"
-    bl_label = "Eksport do innych programów"
-    bl_description = ("Zapisz dopasowaną kamerę (FBX, Alembic, USD), chmurę punktów (PLY) i siatkę głębi "
-                      "(PLY, OBJ) do jednego folderu, dla After Effects, Nuke, Unreal, Maya, Houdini, MeshLab...")
+    bl_label = "Export for Other Programs"
+    bl_description = ("Write the solved camera (FBX, Alembic, USD), the point cloud (PLY) and the depth mesh "
+                      "(PLY, OBJ) into one folder, for After Effects, Nuke, Unreal, Maya, Houdini, MeshLab...")
     bl_options = {'REGISTER'}
 
     # Not remembered: every export starts next to the current file (or the footage).
     directory: StringProperty(name="Folder", subtype='DIR_PATH', options={'SKIP_SAVE'})
     filter_folder: BoolProperty(default=True, options={'HIDDEN', 'SKIP_SAVE'})
-    camera_fbx: BoolProperty(name="Kamera FBX", description="Unreal, Unity, Maya, Cinema 4D, After Effects "
-                             "(z wtyczką importu FBX)", default=True)
-    camera_abc: BoolProperty(name="Kamera Alembic", description="Nuke, Houdini, Maya, Cinema 4D", default=True)
-    camera_usd: BoolProperty(name="Kamera USD", description="Potoki USD (Houdini Solaris, Omniverse, Unreal)",
+    camera_fbx: BoolProperty(name="Camera FBX", description="Unreal, Unity, Maya, Cinema 4D, After Effects (with an FBX import plug-in)", default=True)
+    camera_abc: BoolProperty(name="Camera Alembic", description="Nuke, Houdini, Maya, Cinema 4D", default=True)
+    camera_usd: BoolProperty(name="Camera USD", description="USD pipelines (Houdini Solaris, Omniverse, Unreal)",
                              default=False)
-    cloud_ply: BoolProperty(name="Chmura punktów PLY", description="Punkty z kolorami nagrania i ich błędem",
+    cloud_ply: BoolProperty(name="Point Cloud PLY", description="Points with footage colours and their error",
                             default=True)
-    mesh_ply: BoolProperty(name="Siatka głębi PLY", description="Siatka głębi z jej kolorami", default=True)
-    mesh_obj: BoolProperty(name="Siatka głębi OBJ", description="Siatka głębi z kolorami wierzchołków "
-                           "(czyta Blender, MeshLab, CloudCompare; wiele programów ignoruje kolory OBJ)",
+    mesh_ply: BoolProperty(name="Depth Mesh PLY", description="The depth mesh with its colours", default=True)
+    mesh_obj: BoolProperty(name="Depth Mesh OBJ", description="The depth mesh with vertex colours (read by Blender, MeshLab, CloudCompare; many "
+                                                                  "programs ignore OBJ colours)",
                            default=False)
     up_axis: EnumProperty(
-        name="Oś w górę", description="Oś pionowa plików FBX, USD, PLY i OBJ (Alembic zawsze ma Y w górę)",
-        items=[('Y', "Y w górę", "Konwencja większości programów"), ('Z', "Z w górę", "Własna konwencja Blendera")],
+        name="Up Axis", description="Up axis of the FBX, USD, PLY and OBJ files (Alembic is always Y up)",
+        items=[('Y', "Y Up", "The convention of most programs"), ('Z', "Z Up", "Blender's own convention")],
         default='Y')
 
     @classmethod
@@ -227,7 +227,7 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
         try:
             os.makedirs(folder, exist_ok=True)
         except OSError as ex:
-            self.report({'ERROR'}, "Nie można utworzyć folderu eksportu: %s" % ex)
+            self.report({'ERROR'}, tr("Cannot create the export folder: %s") % ex)
             return {'CANCELLED'}
         clip = s.solved_clip or s.clip or scene.active_clip
         base = _safe(clip.name if clip is not None else scene.name)
@@ -242,7 +242,7 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
         active = view_layer.objects.active
         mode_ok = context.mode == 'OBJECT'
         if not mode_ok:
-            self.report({'ERROR'}, "Przełącz na tryb obiektu, aby wyeksportować")
+            self.report({'ERROR'}, tr("Switch to Object Mode to export"))
             return {'CANCELLED'}
         baked = None
         mesh, hidden, holder = None, None, None
@@ -358,13 +358,13 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
         for path in written:
             log("export: wrote %s" % path)
         if failed:
-            self.report({'WARNING'}, "Eksport AutoTrack: zapisano %d plików do %s; nieudane: %s"
+            self.report({'WARNING'}, tr("AutoTrack export: %d files written to %s; failed: %s")
                         % (len(written), folder, "; ".join(failed)))
         elif not written:
-            self.report({'WARNING'}, "Eksport AutoTrack: nie ma nic do wyeksportowania")
+            self.report({'WARNING'}, tr("AutoTrack export: nothing to export"))
             return {'CANCELLED'}
         else:
-            self.report({'INFO'}, "Eksport AutoTrack: zapisano %d plików do %s" % (len(written), folder))
+            self.report({'INFO'}, tr("AutoTrack export: %d files written to %s") % (len(written), folder))
         return {'FINISHED'}
 
 

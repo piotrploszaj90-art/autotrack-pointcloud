@@ -14,6 +14,7 @@ import time
 import bpy
 import numpy as np
 
+from .i18n import tr
 from . import geometry
 from . import scene_setup
 from .utils import PipelineError, gather_positions
@@ -130,12 +131,12 @@ class DensifyMixin:
         ts = self.tracking.settings
         rec = tobj.reconstruction
         if not rec.is_valid or len(rec.cameras) < 3:
-            raise PipelineError("Brak jeszcze dopasowania kamery: najpierw uruchom Śledź i dopasuj")
+            raise PipelineError(tr("There is no camera solve yet: run Track & Solve first"))
         if ts.use_tripod_solver:
-            raise PipelineError("Ujęcie ze statywu nie ma głębi, nie ma czego zagęszczać")
+            raise PipelineError(tr("A tripod shot has no depth, there is nothing to densify"))
         model = scene_setup.camera_model(clip)
         if model is None:
-            raise PipelineError("Zagęszczanie obsługuje tylko wielomianowy model dystorsji obiektywu")
+            raise PipelineError(tr("Densify supports the Polynomial lens distortion model only"))
 
         width, height = self.width, self.height
         frames, cam_rot, cam_pos = scene_setup.camera_matrices(clip)
@@ -187,7 +188,7 @@ class DensifyMixin:
                 hi = min(hi_frame, key + radius)
                 base_progress = ki / len(keys)
                 self._set_frame(key)
-                self._status(base_progress, "Zagęszczanie %d / %d: wykrywanie cech" % (ki + 1, len(keys)))
+                self._status(base_progress, tr("Densify %d / %d: detecting features") % (ki + 1, len(keys)))
                 yield True
 
                 # Image positions that already have a point.
@@ -297,5 +298,5 @@ class DensifyMixin:
         self._set_frame(self.sfra)
         self.summary = "Densify added %d points (%d in total)" % (added, total)
         self._log(self.summary)
-        self._status(1.0, "Gotowe")
+        self._status(1.0, tr("Done"))
         yield False

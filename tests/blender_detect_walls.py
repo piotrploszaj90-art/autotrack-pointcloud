@@ -146,19 +146,19 @@ def run():
     result = bpy.ops.autotrack.detect_walls()
     if result != {'FINISHED'}:
         raise AssertionError(f"operator should finish, got {result}")
-    coll = bpy.data.collections.get("Sciany")
+    coll = bpy.data.collections.get("Walls")
     if coll is None or coll.get("autotrack_surface") is not True:
-        raise AssertionError("collection Sciany missing or not tagged")
+        raise AssertionError("collection Walls missing or not tagged")
     found = _tracked(scene)
     if len(found) != 5:
         raise AssertionError(f"expected 5 surface objects (floor + 4 walls), got {len(found)}")
-    floors = [o for o in found if o.name == "Podloga"]
-    walls_found = [o for o in found if o.name.startswith("Sciana_")]
+    floors = [o for o in found if o.name == "Floor"]
+    walls_found = [o for o in found if o.name.startswith("Wall_")]
     if len(floors) != 1 or len(walls_found) != 4:
         raise AssertionError(f"unexpected objects: {[o.name for o in found]}")
     for ob in found:
         if ob.name not in coll.objects:
-            raise AssertionError(f"{ob.name} not in Sciany collection")
+            raise AssertionError(f"{ob.name} not in Walls collection")
         me = ob.data
         if len(me.vertices) != 4 or len(me.polygons) != 1:
             raise AssertionError(f"{ob.name}: mesh should have 4 verts and 1 face")

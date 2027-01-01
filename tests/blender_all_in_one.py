@@ -219,9 +219,9 @@ def run():
         names = sorted(o.name for o in found)
         if len(found) != 5:
             raise AssertionError(f"{label}: expected 5 surface objects, got {names}")
-        if not any(o.name == "Podloga" for o in found):
-            raise AssertionError(f"{label}: no Podloga in {names}")
-        walls = [o for o in found if o.name.startswith("Sciana_")]
+        if not any(o.name == "Floor" for o in found):
+            raise AssertionError(f"{label}: no Floor in {names}")
+        walls = [o for o in found if o.name.startswith("Wall_")]
         if len(walls) != 4:
             raise AssertionError(f"{label}: expected 4 walls, got {names}")
         if RunState.running:
@@ -241,7 +241,7 @@ def run():
     if settings.depth_object is not room_ob:
         raise AssertionError("fake depth did not set depth_object")
     check_surfaces("ALL")
-    if summaries and "Znaleziono: podłoga, 4 ściany" not in summaries[-1]:
+    if summaries and "Found: floor, walls: 4" not in summaries[-1]:
         raise AssertionError(f"ALL summary missing walls message: {summaries}")
 
     # 2. ALL with depth_auto=False still builds depth and walls.
@@ -279,7 +279,7 @@ def run():
         raise AssertionError("depth pipeline must not run without the model")
     if _tracked(scene):
         raise AssertionError("ALL without model must not create walls")
-    if summaries and "Ściany wymagają modelu głębi: kliknij Install Depth Model" not in summaries[-1]:
+    if summaries and "Walls require depth model: click Install Depth Model" not in summaries[-1]:
         raise AssertionError(f"ALL without model summary wrong: {summaries}")
 
     # 5. Exception inside find_surfaces: FINISHED, depth mesh stays, log message.
@@ -298,7 +298,7 @@ def run():
         raise AssertionError("walls created despite find_surfaces failure")
     if not any("Ściany nie powstały" in line for line in logs):
         raise AssertionError(f"failure not logged through utils.log: {logs}")
-    if summaries and "Ściany nie powstały:" not in summaries[-1]:
+    if summaries and "Walls not created:" not in summaries[-1]:
         raise AssertionError(f"summary missing wall failure: {summaries}")
     if RunState.running:
         raise AssertionError("broken walls: RunState.running left True")
@@ -335,12 +335,12 @@ def run():
     # 8. detect_in_scene messages and untouched walls when nothing found.
     reset()
     created, message = wall_objects.detect_in_scene(scene)
-    if created != [] or "Siatka głębi" not in message:
+    if created != [] or "Depth Mesh" not in message:
         raise AssertionError(f"missing depth message wrong: {created}, {message}")
     settings.depth_object = room_ob
     bpy.context.view_layer.update()
     created, message = wall_objects.detect_in_scene(scene)
-    if len(created) != 5 or message != "Znaleziono: podłoga, 4 ściany":
+    if len(created) != 5 or message != "Found: floor, walls: 4":
         raise AssertionError(f"detect_in_scene result wrong: {len(created)}, {message}")
 
     print("ALL_IN_ONE PASSED")

@@ -29,6 +29,7 @@ import bpy
 import numpy as np
 from mathutils import Matrix, Vector
 
+from .i18n import tr
 from . import geometry
 from . import gpu_memory
 from . import scene_setup
@@ -254,7 +255,7 @@ def python_program():
             for name in sorted(os.listdir(folder)):
                 if name.lower().startswith("python") and not name.endswith(".dll"):
                     return os.path.join(folder, name)
-    raise PipelineError("Nie znaleziono Pythona Blendera")
+    raise PipelineError(tr("Blender Python not found"))
 
 
 # ---------------------------------------------------------------------------
@@ -415,7 +416,7 @@ class DepthSetup:
             missing = ((self.runtime and (want_gpu or not runtime_ready()))
                        or (self.model and not model_ready(self.model)))
             if missing and not bpy.app.online_access:
-                raise PipelineError("Dostęp online jest wyłączony: włącz go w Preferencje > System > Sieć")
+                raise PipelineError(tr("Online access is off: allow it in Preferences > System > Network"))
             folder = depth_folder(create=True)
             done = []
             if want_gpu:
@@ -437,7 +438,7 @@ class DepthSetup:
             self.summary = ("Installed: " + ", ".join(done)) if done else "Already installed"
             self.succeeded = True
         except OSError as ex:
-            raise PipelineError("Nie można zapisać w folderze głębi %s: %s" % (depth_folder(), ex.strerror or ex))
+            raise PipelineError(tr("Cannot write to the depth folder %s: %s") % (depth_folder(), ex.strerror or ex))
         finally:
             if self._job is not None:
                 self._job.stop()
@@ -474,7 +475,7 @@ class DepthSetup:
                           "--report", report, GPU_RUNTIME_REQUIREMENT],
             "Resolving ONNX Runtime for NVIDIA cards", "install_resolve.log", 600.0)
         if code != 0:
-            raise PipelineError("Nie udało się przygotować obsługi karty graficznej (CUDA): %s" % _last_line(tail))
+            raise PipelineError(tr("Resolving the CUDA runtime failed: %s") % _last_line(tail))
         try:
             with open(report, encoding="utf-8") as fh:
                 items = json.load(fh).get("install", [])
@@ -485,9 +486,9 @@ class DepthSetup:
                 if name == "onnxruntime-gpu" or name.startswith("nvidia-"):
                     packages.append("%s==%s" % (name, meta["version"]))
         except (OSError, ValueError, KeyError, TypeError) as ex:
-            raise PipelineError("Nie udało się przygotować obsługi karty graficznej (CUDA): %s" % ex)
+            raise PipelineError(tr("Resolving the CUDA runtime failed: %s") % ex)
         if not any(p.startswith("onnxruntime-gpu==") for p in packages):
-            raise PipelineError("Nie udało się przygotować obsługi karty graficznej (CUDA): onnxruntime-gpu nie ma kompilacji dla tej wersji Pythona")
+            raise PipelineError(tr("Resolving the CUDA runtime failed: onnxruntime-gpu has no build for this Python"))
         return packages
 
     def _install(self, folder, gpu=False):
@@ -501,7 +502,7 @@ class DepthSetup:
             if gpu:
                 free_mb = shutil.disk_usage(folder).free // 1048576
                 if free_mb < GPU_RUNTIME_DISK_MB + 1000:
-                    raise PipelineError("Za mało miejsca na dysku dla środowiska CUDA (wolne %d MB, potrzeba około %d MB)"
+                    raise PipelineError(tr("Not enough disk space for the CUDA runtime (%d MB free, about %d MB needed)")
                                         % (free_mb, GPU_RUNTIME_DISK_MB + 1000))
                 packages = yield from self._gpu_packages(folder, env)
                 label = "Installing ONNX Runtime for NVIDIA cards, about %d MB" % GPU_RUNTIME_MB
@@ -521,7 +522,7 @@ class DepthSetup:
                 self._job = None
             shutil.rmtree(temp, ignore_errors=True)
         if code != 0 or not runtime_ready() or (gpu and not gpu_runtime_ready()):
-            raise PipelineError("Instalacja ONNX Runtime nie powiodła się: %s" % _last_line(tail))
+            raise PipelineError(tr("Installing ONNX Runtime failed: %s") % _last_line(tail))
 
     def _fetch(self, key):
         info = MODELS[key]
@@ -534,7 +535,7 @@ class DepthSetup:
             d = self._download
             total = d.total or info["size_mb"] * 1048576
             fraction = min(1.0, d.done / total)
-            self._status(0.3 + 0.7 * fraction, "Pobieranie %s: %d z %d MB" % (
+            self._status(0.3 + 0.7 * fraction, tr("Downloading %s: %d of %d MB") % (
                 info["label"], d.done // 1048576, total // 1048576))
             if bpy.app.background:
                 time.sleep(0.1)
@@ -542,7 +543,7 @@ class DepthSetup:
         error = self._download.error
         self._download = None
         if error or not model_ready(key):
-            raise PipelineError("Pobieranie %s nie powiodło się: %s" % (info["label"], error or "brak pliku"))
+            raise PipelineError(tr("Downloading %s failed: %s") % (info["label"], error or tr("file missing")))
 
 
 # ---------------------------------------------------------------------------
@@ -691,7 +692,7 @@ def set_depth_mesh(scene, clip, s, verts, quads, colors):
     coll = scene_setup.ensure_collection(scene, s)
     root = s.root_object
     if not scene_has_object(scene, root):
-        raise PipelineError("Brak głównego obiektu AutoTrack: uruchom ponownie Śledź i dopasuj")
+        raise PipelineError(tr("Missing AutoTrack main object: re-run Track & Solve"))
     mesh = make_mesh(verts, quads, colors)
     ob = s.depth_object
     if not scene_has_object(scene, ob) or ob.type != 'MESH':
@@ -711,7 +712,7 @@ def set_depth_mesh(scene, clip, s, verts, quads, colors):
         ob.data = mesh
         if ob.data != mesh:  # an object in Edit Mode keeps its mesh
             bpy.data.meshes.remove(mesh)
-            raise PipelineError("Siatka głębi jest w trybie edycji: przełącz ją w tryb obiektu i zbuduj ponownie")
+            raise PipelineError(tr("Depth mesh is in Edit Mode: switch to Object Mode and rebuild"))
         if old is not None and old.users == 0:
             bpy.data.meshes.remove(old)
     scene_setup._reset_child(ob, root)
@@ -807,18 +808,17 @@ class DepthPipeline:
     def _prepare(self):
         s = self.s
         if not runtime_ready():
-            raise PipelineError("Model głębi nie jest zainstalowany: kliknij Zainstaluj model głębi "
-                                "(albo użyj ustawień dodatku)")
+            raise PipelineError(tr("Depth model is not installed: click Install Depth Model (or use addon preferences)"))
         if not model_ready(s.depth_model):
-            raise PipelineError("%s nie jest pobrany: kliknij Zainstaluj model głębi" % MODELS[s.depth_model]["label"])
+            raise PipelineError(tr("%s is not downloaded: click Install Depth Model") % MODELS[s.depth_model]["label"])
         if not s.result_valid or not scene_has_object(self.scene, s.camera_object) or \
                 not scene_has_object(self.scene, s.cloud_object):
-            raise PipelineError("Najpierw dopasuj kamerę (Śledź i dopasuj)")
+            raise PipelineError(tr("Solve the camera first (Track & Solve)"))
         if scene_has_object(self.scene, s.depth_object) and s.depth_object.mode != 'OBJECT':
-            raise PipelineError("Siatka głębi jest w trybie edycji: najpierw przełącz ją w tryb obiektu")
+            raise PipelineError(tr("Depth mesh is in Edit Mode: switch to Object Mode first"))
         frames, pos = solved_frames(self.scene, self.clip, s)
         if len(frames) < 2:
-            raise PipelineError("Kamera jest dopasowana na mniej niż 2 klatkach")
+            raise PipelineError(tr("Camera is solved on less than 2 frames"))
         self.keys = choose_key_frames(frames, pos, s.depth_frames)
         prefs = _preferences()
         base = work_base(getattr(prefs, "workspace_dir", ""), ENV_WORKSPACE)
@@ -826,14 +826,14 @@ class DepthPipeline:
         if not s.depth_keep_files:
             removed = remove_old_job_folders(job_root)
             if removed:
-                self._log("usunięto stare foldery robocze (%d): %s" % (len(removed), ", ".join(removed)))
+                self._log("deleted old working folders (%d): %s" % (len(removed), ", ".join(removed)))
         name = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.splitext(self.clip.name)[0])[:40] or "clip"
         self.workspace = os.path.join(job_root, "%s_%s" % (name, time.strftime("%Y%m%d_%H%M%S")))
         os.makedirs(self.workspace, exist_ok=True)
         if not s.depth_keep_files:
             mark_temporary_workspace(self.workspace)
         self._log("%d key frames of %d solved, workspace %s" % (len(self.keys), len(frames), self.workspace))
-        self._status(0.01, "Przygotowywanie siatki głębi")
+        self._status(0.01, tr("Preparing the depth mesh"))
         yield True
 
     def _frames(self):
@@ -849,7 +849,7 @@ class DepthPipeline:
                 image = reader.read(frame)
                 if image is None:
                     if reader.failed:
-                        raise PipelineError("Nie udało się odczytać materiału filmowego")
+                        raise PipelineError(tr("Could not read the footage"))
                     continue
                 rgb = image[::-1, :, :3]
                 if reader.is_linear:
@@ -874,14 +874,14 @@ class DepthPipeline:
             reader.close()
             scene.frame_set(current)
         if len(self.items) < 2:
-            raise PipelineError("Z filmu udało się odczytać za mało klatek kluczowych")
+            raise PipelineError(tr("Too few keyframes could be read from video"))
         self.width, self.height = width, height
 
     def _worker(self):
         s = self.s
         pos, ranges = _cloud_ranges(s.cloud_object.data)
         if len(pos) < 20:
-            raise PipelineError("Chmura punktów ma zbyt mało punktów, aby wyskalować głębię")
+            raise PipelineError(tr("Point cloud has too few points to scale depth"))
         np.save(os.path.join(self.workspace, "points.npy"), pos.astype(np.float32))
         np.save(os.path.join(self.workspace, "ranges.npy"), ranges)
         model = MODELS[s.depth_model]
@@ -905,7 +905,7 @@ class DepthPipeline:
         try:
             self._job = _Job(args, os.path.join(self.workspace, "depth.log"), cwd=self.workspace)
         except OSError as ex:
-            raise PipelineError("Nie udało się uruchomić procesu głębi: %s" % ex)
+            raise PipelineError(tr("Failed to start depth process: %s") % ex)
         started = time.time()
         checked = 0.0
         while self._job.running():
@@ -938,17 +938,17 @@ class DepthPipeline:
                 plain = b"\n".join(ln for ln in tail.splitlines()
                                     if not ln.startswith((b"AT_PROGRESS", b"AT_INFO")))
                 reason = _last_line(plain) or "the depth process stopped (exit code %s)" % code
-            raise PipelineError("Siatka głębi nie powiodła się: %s (log: %s)" % (reason, os.path.join(self.workspace, "depth.log")))
+            raise PipelineError(tr("Depth mesh failed: %s (log: %s)") % (reason, os.path.join(self.workspace, "depth.log")))
         return json.loads(done[-1].decode("utf-8", "replace"))
 
     def _import(self, result):
         s = self.s
-        self._status(0.97, "Dodawanie siatki głębi do sceny")
+        self._status(0.97, tr("Adding the depth mesh to the scene"))
         yield True
         data = np.load(os.path.join(self.workspace, "mesh.npz"))
         verts, quads, colors = data["verts"], data["quads"], data["colors"]
         if len(quads) == 0:
-            raise PipelineError("Siatka głębi wyszła pusta")
+            raise PipelineError(tr("Depth mesh came out empty"))
         set_depth_mesh(self.scene, self.clip, s, verts, quads, colors)
         turned = 0.0
         if getattr(s, "upright_refine_depth", True):
@@ -961,14 +961,14 @@ class DepthPipeline:
         s.show_overlay = False
         faces = result["faces"]
         # How far the depths of different key frames still differ after matching them.
-        s.depth_message = "%s trójkątów, %d klatek, rozrzut %.1f%%" % (
+        s.depth_message = tr("%s triangles, %d frames, spread %.1f%%") % (
             ("%dk" % round(faces / 1000.0)) if faces >= 10000 else str(faces), result["views"],
             100.0 * result.get("agreement", result["error"]))
         if turned:
-            s.depth_message += ", pion poprawiony o %.1f°" % turned
+            s.depth_message += tr(", upright corrected by %.1f°") % turned
         if _GPU_SKIP_FREE_MB is not None:
-            s.depth_message += " Karta graficzna jest zajęta (wolne %d MB): liczył procesor. Zamknij inne programy, aby było szybciej" % round(_GPU_SKIP_FREE_MB)
-        self.summary = "Siatka głębi: %s, dopasowane punkty %.1f%% (%s, %.0f s)" % (
+            s.depth_message += tr(" GPU is busy (%d MB free): CPU was used. Close other programs to speed up") % round(_GPU_SKIP_FREE_MB)
+        self.summary = tr("Depth Mesh: %s, solved points %.1f%% (%s, %.0f s)") % (
             s.depth_message, 100.0 * result["error"], "GPU" if result.get("gpu") else "CPU", time.time() - self.t0)
         self._log(self.summary)
         self._status(1.0, "Done")

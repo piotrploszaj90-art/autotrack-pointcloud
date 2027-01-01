@@ -11,6 +11,7 @@ import numpy as np
 from bpy.props import EnumProperty
 from mathutils import Vector
 
+from .i18n import tr
 from . import colmap_engine
 from . import depth
 from . import overlay
@@ -39,24 +40,24 @@ def _solve_clip(context):
 def _blad_dysku(ex):
     """Czytelny komunikat o braku miejsca lub innym błędzie pliku."""
     if getattr(ex, "errno", None) == errno.ENOSPC:
-        return "Zabrakło miejsca na dysku. Zwolnij miejsce albo wybierz inny folder roboczy i spróbuj ponownie"
-    return "Nie udało się zapisać lub odczytać pliku (%s)" % (ex.strerror or ex)
+        return tr("Out of disk space. Free up space or select a different working folder and try again")
+    return tr("Failed to write or read file (%s)") % (ex.strerror or ex)
 
 
 class AUTOTRACK_OT_track_solve(bpy.types.Operator):
     bl_idname = "autotrack.track_solve"
-    bl_label = "Śledź i dopasuj"
-    bl_description = ("Wykryj punkty, śledź je przez cały klip, dopasuj ruch kamery "
-                      "i zbuduj kamerę oraz chmurę punktów w widoku 3D")
+    bl_label = "Track & Solve"
+    bl_description = ("Detect features, track them through the whole clip, solve the camera motion and build "
+                      "the camera and the point cloud in the 3D viewport")
     bl_options = {'UNDO'}
 
     mode: EnumProperty(
         items=[
-            ('ALL', "Zrób wszystko", "Jednym kliknięciem: ruch kamery, siatka głębi i ściany"),
-            ('FULL', "Śledź i dopasuj", "Wykryj punkty i śledź je, a następnie dopasuj kamerę"),
-            ('SOLVE', "Tylko dopasowanie", "Dopasuj kamerę ponownie ze ścieżek znajdujących się obecnie na klipie"),
-            ('DENSIFY', "Zagęść chmurę punktów", "Dodaj tysiące dodatkowych punktów do chmury punktów"),
-            ('DEPTH', "Zbuduj siatkę głębi", "Zbuduj spójną, kolorową siatkę filmowanej sceny z głębi AI"),
+            ('ALL', "Do Everything", "One Click: camera motion, depth mesh, and walls"),
+            ('FULL', "Track & Solve", "Detect Points and Track, then Solve Camera"),
+            ('SOLVE', "Solve Only", "Solve the camera again from the tracks now on the clip"),
+            ('DENSIFY', "Densify Point Cloud", "Add thousands of additional points to the point cloud"),
+            ('DEPTH', "Build Depth Mesh", "Build a cohesive, colored mesh of the filmed scene from AI depth"),
         ],
         default='FULL', options={'HIDDEN', 'SKIP_SAVE'})
 
@@ -72,18 +73,18 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
     @classmethod
     def description(cls, _context, properties):
         if properties.mode == 'ALL':
-            return ("Jednym kliknięciem: śledzi kamerę, buduje siatkę głębi z modelu AI "
-                    "i wykrywa podłogę, sufit i ściany jako proste obiekty")
+            return (tr("One Click: tracks camera, builds depth mesh from AI model, and detects floor, ceiling, "
+                       "and walls as simple objects"))
         if properties.mode == 'SOLVE':
-            return ("Dopasuj kamerę ponownie ze ścieżek znajdujących się obecnie na klipie "
-                    "(użyj tego po ręcznej edycji ścieżek) i przebuduj chmurę punktów")
+            return (tr("Solve camera again from tracks currently on the clip (use this after manual track "
+                       "editing) and rebuild point cloud"))
         if properties.mode == 'DENSIFY':
-            return ("Dodaj tysiące dodatkowych punktów do chmury punktów. Są one śledzone przez krótki "
-                    "czas wokół kilku klatek kluczowych i triangulowane za pomocą dopasowanej kamery, "
-                    "która pozostaje nienaruszona")
+            return (tr("Add thousands of additional points to the point cloud. They are tracked for a short "
+                       "time around a few keyframes and triangulated using the solved camera, which remains "
+                       "untouched"))
         if properties.mode == 'DEPTH':
-            return ("Zbuduj spójną, kolorową siatkę filmowanej sceny: model AI szacuje głębię "
-                    "klatek kluczowych, która jest skalowana do dopasowania kamery i łączona w jedną powierzchnię")
+            return (tr("Build a cohesive, colored mesh of the filmed scene: AI model estimates keyframe depth, "
+                       "which is scaled to the camera solve and merged into a single surface"))
         return cls.bl_description
 
     @classmethod
@@ -187,19 +188,19 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
                             break
                         fout.write(chunk)
                         done += len(chunk)
-                        self._pipe._status(0.0, "Kopiowanie wideo z telefonu: %d z %d MB" % (
+                        self._pipe._status(0.0, tr("Copying the video from the phone: %d of %d MB") % (
                             done >> 20, max(1, size >> 20)))
                         yield True
                 if done != size:
-                    raise OSError("kopia ma %d z %d bajtów" % (done, size))
+                    raise OSError(tr("copy has %d of %d bytes") % (done, size))
                 os.replace(part, target)
         except OSError as ex:
             if os.path.exists(part):
                 os.remove(part)
-            raise PipelineError("Nie udało się skopiować wideo z telefonu (%s). Zostaw go odblokowanego i podłączonego, "
-                                "lub skopiuj wideo na dysk samodzielnie" % (ex.strerror or ex))
+            raise PipelineError(tr("Failed to copy video from phone (%s). Leave it unlocked and connected, or copy the "
+                                   "video to the drive yourself") % (ex.strerror or ex))
         clip.filepath = bpy.path.relpath(target) if bpy.data.filepath else target
-        self._note = "Wideo skopiowane z telefonu do %s" % target
+        self._note = tr("Video copied from phone to %s") % target
         utils.log(self._note)
 
     def _run_depth_only(self):
@@ -215,7 +216,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
         self._summary = self._pipe.summary
         if not with_depth or not settings.result_valid:
             if self.mode == 'ALL' and not self._depth_ready:
-                self._summary += " | Ściany wymagają modelu głębi: kliknij Install Depth Model"
+                self._summary += tr(" | Walls require depth model: click Install Depth Model")
             return
         self._pipe = depth.DepthPipeline(scene, clip, settings)
         try:
@@ -224,10 +225,10 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
             self._depth_built = self._pipe.succeeded
         except PipelineError as ex:
             # The solve stands; only the mesh is missing.
-            self._summary += " | Nie zbudowano siatki głębi: %s" % ex
+            self._summary += tr(" | Depth mesh not built: %s") % ex
             return
         except OSError as ex:
-            self._summary += " | Nie zbudowano siatki głębi: %s" % _blad_dysku(ex)
+            self._summary += tr(" | Depth mesh not built: %s") % _blad_dysku(ex)
             return
         if self.mode == 'ALL' and self._depth_built:
             try:
@@ -235,8 +236,8 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
                 if message:
                     self._summary += " | " + message
             except Exception as ex:
-                self._summary += " | Ściany nie powstały: %s" % ex
-                utils.log("Ściany nie powstały:", ex)
+                self._summary += tr(" | Walls not created: %s") % ex
+                utils.log("Walls not created:", ex)
 
     def _end(self, context):
         wm = context.window_manager
@@ -319,7 +320,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
     def modal(self, context, event):
         if event.type == 'ESC' and event.value == 'PRESS':
             self._end(context)
-            self.report({'WARNING'}, "Anulowano AutoTrack")
+            self.report({'WARNING'}, tr("AutoTrack cancelled"))
             return {'FINISHED'}
         if event.type != 'TIMER':
             return {'PASS_THROUGH'} if event.type in _PASS_THROUGH else {'RUNNING_MODAL'}
@@ -355,7 +356,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
         RunState.message = self._pipe.message
         workspace = context.workspace
         if workspace is not None:
-            workspace.status_text_set("AutoTrack  %d%%  |  %s  |  Esc: anuluj" % (
+            workspace.status_text_set(tr("AutoTrack  %d%%  |  %s  |  Esc: cancel") % (
                 round(100.0 * self._pipe.progress), self._pipe.message))
         utils.redraw_all()
         return {'RUNNING_MODAL'}
@@ -363,9 +364,9 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
 
 class AUTOTRACK_OT_depth_setup(bpy.types.Operator):
     bl_idname = "autotrack.depth_setup"
-    bl_label = "Zainstaluj model głębi"
-    bl_description = ("Pobierz środowisko ONNX Runtime oraz model głębi do folderu głębi "
-                      "(ustawionego w preferencjach dodatku). Wymaga jednorazowego połączenia z internetem")
+    bl_label = "Install Depth Model"
+    bl_description = ("Download ONNX Runtime and the depth model into the depth folder (set in the add-on "
+                      "preferences). Needs an internet connection once")
 
     model: EnumProperty(
         items=[('NONE', "Runtime Only", ""), ('LARGE', "Large", ""), ('SMALL', "Small", ""),
@@ -440,7 +441,7 @@ class AUTOTRACK_OT_depth_setup(bpy.types.Operator):
     def modal(self, context, event):
         if event.type == 'ESC' and event.value == 'PRESS':
             self._finish(context)
-            self.report({'WARNING'}, "AutoTrack: pobieranie anulowane")
+            self.report({'WARNING'}, tr("AutoTrack: download cancelled"))
             return {'FINISHED'}
         if event.type != 'TIMER':
             return {'PASS_THROUGH'}
@@ -469,8 +470,8 @@ class AUTOTRACK_OT_depth_setup(bpy.types.Operator):
 
 class AUTOTRACK_OT_build_cloud(bpy.types.Operator):
     bl_idname = "autotrack.build_cloud"
-    bl_label = "Przebuduj chmurę punktów"
-    bl_description = "Utwórz ponownie chmurę punktów oraz ścieżkę kamery z obecnego dopasowania kamery"
+    bl_label = "Rebuild Point Cloud"
+    bl_description = "Create the point cloud and the camera path again from the current camera solve"
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -479,7 +480,7 @@ class AUTOTRACK_OT_build_cloud(bpy.types.Operator):
         if clip is None or RunState.running:
             return False
         if context.scene.autotrack_pc.result_engine == 'COLMAP':
-            cls.poll_message_set("Scena pochodzi z dopasowania COLMAP; zamiast tego uruchom ponownie Śledź i dopasuj")
+            cls.poll_message_set(tr("The scene comes from a COLMAP solve; run Track & Solve again instead"))
             return False
         return utils.camera_tracking_object(clip)[1].reconstruction.is_valid
 
@@ -493,15 +494,15 @@ class AUTOTRACK_OT_build_cloud(bpy.types.Operator):
         settings.result_points = count
         settings.solved_clip = clip  # camera and cloud now come from this clip's solve
         utils.redraw_all()
-        self.report({'INFO'}, "Chmura punktów przebudowana: %d punktów" % count)
+        self.report({'INFO'}, tr("Point cloud rebuilt: %d points") % count)
         return {'FINISHED'}
 
 
 class AUTOTRACK_OT_orient(bpy.types.Operator):
     bl_idname = "autotrack.orient"
-    bl_label = "Ustaw orientację sceny"
-    bl_description = ("Wyrównaj dopasowaną scenę do pionu: znajdź podłogę w chmurze punktów, "
-                      "umieść ją na Z = 0 i wyskaluj scenę według wysokości kamery")
+    bl_label = "Orient Scene"
+    bl_description = ("Turn the solved scene upright again: find the floor in the point cloud, put it on Z = 0 "
+                      "and scale the scene by the camera height")
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -531,8 +532,8 @@ class AUTOTRACK_OT_orient(bpy.types.Operator):
 
 class AUTOTRACK_OT_frame_cloud(bpy.types.Operator):
     bl_idname = "autotrack.frame_cloud"
-    bl_label = "Dopasuj widok chmury punktów"
-    bl_description = "Przesuń widoki 3D, aby była widoczna cała chmura punktów"
+    bl_label = "Frame Point Cloud"
+    bl_description = "Move the 3D viewports so the whole point cloud is visible"
 
     @classmethod
     def poll(cls, context):
@@ -580,8 +581,8 @@ class AUTOTRACK_OT_frame_cloud(bpy.types.Operator):
 
 class AUTOTRACK_OT_camera_view(bpy.types.Operator):
     bl_idname = "autotrack.camera_view"
-    bl_label = "Widok kamery"
-    bl_description = "Patrz przez dopasowaną kamerę w widokach 3D (wideo w tle)"
+    bl_label = "Camera View"
+    bl_description = "Look through the solved camera in the 3D viewports (footage in the background)"
 
     @classmethod
     def poll(cls, context):
@@ -604,10 +605,10 @@ class AUTOTRACK_OT_camera_view(bpy.types.Operator):
 
 class AUTOTRACK_OT_render_over_footage(bpy.types.Operator):
     bl_idname = "autotrack.render_over_footage"
-    bl_label = "Render na tle wideo"
-    bl_description = ("Skonfiguruj kompozytor tak, aby rendery nakładały się na oryginalny materiał, z "
-                      "przywróconą dystorsją obiektywu na renderowanych obiektach (w przeciwnym razie ślizgają się "
-                      "po materiale w kierunku krawędzi). Włącza Film > Przezroczysty i silnik Cycles")
+    bl_label = "Render Over Footage"
+    bl_description = ("Set up the compositor so that renders come out laid over the original footage, with the "
+                      "lens distortion of the solve put back onto the rendered objects (otherwise they slide "
+                      "against the footage towards the edges). Turns on Film > Transparent")
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -622,24 +623,25 @@ class AUTOTRACK_OT_render_over_footage(bpy.types.Operator):
         if utils.scene_has_object(context.scene, s.camera_object):
             context.scene.camera = s.camera_object
         cam = clip.tracking.camera
-        msg = "AutoTrack: rendery są nakładane na materiał filmowy, zniekształcenie obiektywu k1 %.3f przywrócone" % cam.k1
+        msg = tr("AutoTrack: renders are laid over the footage, lens distortion k1 %.3f put back") % cam.k1
         if context.scene.render.engine != 'CYCLES':
             try:
                 context.scene.render.engine = 'CYCLES'
             except TypeError:
-                self.report({'WARNING'}, "Włącz silnik Cycles, bo inaczej ściany zasłonią film")
+                self.report({'WARNING'}, tr("Switch on the Cycles engine, otherwise the walls cover the footage"))
                 return {'FINISHED'}
-            msg += ". Włączono silnik Cycles, żeby ściany nie zasłaniały filmu"
+            msg += tr(". Cycles was switched on so that the walls do not cover the footage")
         self.report({'INFO'}, msg)
         return {'FINISHED'}
 
 
 class AUTOTRACK_OT_add_test_cones(bpy.types.Operator):
     bl_idname = "autotrack.add_test_cones"
-    bl_label = "Dodaj stożki testowe"
-    bl_description = ("Umieść małe stożki na dobrze dopasowanych punktach rozproszonych po obrazie bieżącej klatki "
-                      "(narożniki, środek, blisko i daleko). Odtwórz ujęcie przez dopasowaną kamerę: jeśli stożki pozostają "
-                      "przyklejone do materiału filmowego, dopasowanie jest poprawne, a obiekt ślizgowy znajduje się na złej głębokości")
+    bl_label = "Add Test Cones"
+    bl_description = ("Put small cones on well-solved points spread over the picture of the current frame "
+                      "(corners, centre, near and far). Play the shot through the solved camera: if the cones "
+                      "stay glued to the footage, the solve holds and a sliding object is placed at the wrong "
+                      "depth")
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -651,24 +653,24 @@ class AUTOTRACK_OT_add_test_cones(bpy.types.Operator):
     def execute(self, context):
         count = scene_setup.add_test_cones(context.scene, context.scene.autotrack_pc)
         if not count:
-            self.report({'WARNING'}, "Brak dopasowanych punktów w widoku dla stożków testowych")
+            self.report({'WARNING'}, tr("No solved points in view for test cones"))
             return {'CANCELLED'}
-        self.report({'INFO'}, "AutoTrack: %d stożków testowych na dopasowanych punktach (kolekcja '%s')" % (
+        self.report({'INFO'}, tr("AutoTrack: %d test cones on solved points (collection '%s')") % (
             count, scene_setup.TEST_CONES_NAME))
         return {'FINISHED'}
 
 
 class AUTOTRACK_OT_place_on_points(bpy.types.Operator):
     bl_idname = "autotrack.place_on_points"
-    bl_label = "Umieść na punktach"
-    bl_description = ("Przesuń zaznaczone obiekty do kursora 3D, umieść je na płaszczyźnie najbliższych dopasowanych punktów "
-                      "(są dokładne co do piksela; siatka głębi może odbiegać o kilka procent, a przy ujęciach z dużym "
-                      "ruchem kamery powoduje to ślizganie się obiektów). Najpierw ustaw kursor, np. Shift+Prawy klik na "
-                      "siatce głębi lub chmurze punktów")
+    bl_label = "Place on Solved Points"
+    bl_description = ("Move the selected objects to the 3D cursor, put onto the plane of the nearest solved "
+                      "points (they are accurate to a pixel; the depth mesh can be a few percent off, and on a "
+                      "shot with much camera travel that makes objects slide). Set the cursor first, e.g. "
+                      "Shift+Right-click on the depth mesh or the point cloud")
     bl_options = {'REGISTER', 'UNDO'}
 
-    align: bpy.props.BoolProperty(name="Wyrównaj do powierzchni", default=True,
-                                  description="Obróć obiekty tak, aby ich oś Z była zgodna z powierzchnią")
+    align: bpy.props.BoolProperty(name="Align to Surface", default=True,
+                                  description="Turn the objects so that their Z axis follows the surface")
 
     @classmethod
     def poll(cls, context):
@@ -684,7 +686,7 @@ class AUTOTRACK_OT_place_on_points(bpy.types.Operator):
         target = np.array(context.scene.cursor.location, np.float64)
         found = scene_setup.surface_at(points[good], target)
         if found is None:
-            self.report({'WARNING'}, "Za mało dopasowanych punktów w pobliżu kursora 3D")
+            self.report({'WARNING'}, tr("Too few solved points near the 3D cursor"))
             return {'CANCELLED'}
         point, normal, count, spread = found
         cam = s.camera_object
@@ -704,27 +706,27 @@ class AUTOTRACK_OT_place_on_points(bpy.types.Operator):
             ob.matrix_world = mw
             moved += 1
         context.scene.cursor.location = Vector(point)
-        self.report({'INFO'}, "AutoTrack: obiekty na płaszczyźnie: %d, z dopasowanych punktów: %d (rozrzut %.3g, przesunięto "
-                              "kursor o %.3g)" % (moved, count, spread, float(np.linalg.norm(point - target))))
+        self.report({'INFO'}, tr("AutoTrack: %d object(s) on the plane of %d solved points (spread %.3g, moved the cursor "
+                                 "by %.3g)") % (moved, count, spread, float(np.linalg.norm(point - target))))
         return {'FINISHED'}
 
 
 class AUTOTRACK_OT_plane_from_tracks(bpy.types.Operator):
     bl_idname = "autotrack.plane_from_tracks"
-    bl_label = "Płaszczyzna ze ścieżek"
-    bl_description = ("Przypnij płaszczyznę do powierzchni bez dopasowanych punktów (ekran, szyld, obraz): śledź jej "
-                      "narożniki w Edytorze Klipów (dodaj znacznik na każdym narożniku, Ctrl+T), zaznacz te ścieżki i "
-                      "kliknij. Ich pozycje 3D pochodzą z dopasowanej kamery, dzięki czemu płaszczyzna trzyma się materiału filmowego. "
-                      "Dodaje również pusty obiekt na każdej ścieżce, aby przypiąć do nich inne obiekty")
+    bl_label = "Plane from Tracks"
+    bl_description = ("Pin a plane to a surface with no solved points (a screen, a sign, a picture): track its "
+                      "corners in the Clip Editor (add a marker on each corner, Ctrl+T), select those tracks "
+                      "and click. Their 3D positions come from the solved camera, so the plane sticks to the "
+                      "footage. Also adds an empty on every track to pin other objects to")
     bl_options = {'REGISTER', 'UNDO'}
 
-    empties: bpy.props.BoolProperty(name="Puste obiekty na ścieżkach", default=True,
-                                    description="Dodaj również pusty obiekt w pozycji 3D każdej ścieżki")
-    follow: bpy.props.BoolProperty(name="Podążaj za ścieżkami", default=True,
-                                   description="Przesuwaj puste obiekty i narożniki płaszczyzny w każdej klatce, aby "
-                                               "znajdowały się dokładnie na znacznikach (przypięcie narożnika w 3D): płaszczyzna pokrywa "
-                                               "śledzone narożniki nawet tam, gdzie dopasowana kamera myli się o kilka pikseli na "
-                                               "przestrzeni długiego ujęcia. Wyłączone: jedna stała pozycja dla całego ujęcia")
+    empties: bpy.props.BoolProperty(name="Empties on Tracks", default=True,
+                                    description="Also add an empty at the 3D position of every track")
+    follow: bpy.props.BoolProperty(name="Follow Tracks", default=True,
+                                   description="Move the empties and the plane's corners in every frame so that they sit exactly on the "
+                                               "markers (a corner pin in 3D): the plane covers the tracked corners even where the "
+                                               "solved camera is a few pixels off over a long shot. Off: one fixed position for the "
+                                               "whole shot")
 
     @staticmethod
     def _tracks(context):
@@ -758,7 +760,7 @@ class AUTOTRACK_OT_plane_from_tracks(bpy.types.Operator):
         clip, tracks = self._tracks(context)
         found = scene_setup.triangulate_clip_tracks(scene, s, clip, tracks)
         if found is None:
-            self.report({'WARNING'}, "Zaznacz ścieżki ze znacznikami na co najmniej 2 klatkach (kamera musi być dopasowana)")
+            self.report({'WARNING'}, tr("Select tracks with markers on 2 or more frames (and a solved camera)"))
             return {'CANCELLED'}
         ok = found["ok"] & (found["angle"] >= 1.0)
         weak = [n for n, good in zip(found["names"], ok) if not good]
@@ -801,11 +803,11 @@ class AUTOTRACK_OT_plane_from_tracks(bpy.types.Operator):
             if follow and len(points) <= 4:
                 scene_setup.hook_vertices(ob, empties)
             made.append(ob)
-            plane = "; płaszczyzna %s (narożniki odchylone do %.3g od jednej płaszczyzny%s)" % (
-                ob.name, bend, ", śledzi znaczniki" if follow and len(points) <= 4 else "")
+            plane = tr("; plane %s (corners up to %.3g off one plane%s)") % (
+                ob.name, bend, tr(", follows the markers") if follow and len(points) <= 4 else "")
         if not made:
-            self.report({'WARNING'}, "Nie udało się umieścić żadnej ścieżki: kamera prawie się na nich nie porusza "
-                                     "(śledź je przez większą liczbę klatek)")
+            self.report({'WARNING'}, tr("No track could be placed: the camera barely moves while they are tracked (track them "
+                                        "over more frames)"))
             return {'CANCELLED'}
         for ob in context.selected_objects:
             ob.select_set(False)
@@ -813,7 +815,7 @@ class AUTOTRACK_OT_plane_from_tracks(bpy.types.Operator):
             ob.select_set(True)
         context.view_layer.objects.active = made[-1]
         err = found["error"][ok]
-        msg = "AutoTrack: umieszczone ścieżki: %d, błąd %.2f px (najgorszy %.2f)%s" % (
+        msg = tr("AutoTrack: %d track(s) placed, error %.2f px (worst %.2f)%s") % (
             len(points), float(err.mean()), float(err.max()), plane)
         if weak:
             msg += "; skipped (seen from too few angles): " + ", ".join(weak)
@@ -826,9 +828,9 @@ class AUTOTRACK_OT_plane_from_tracks(bpy.types.Operator):
 
 class AUTOTRACK_OT_detect_walls(bpy.types.Operator):
     bl_idname = "autotrack.detect_walls"
-    bl_label = "Wykryj ściany"
-    bl_description = ("Wykrywa podłogę, sufit i ściany w siatce głębi i tworzy z nich "
-                      "proste obiekty siatkowe w kolekcji Sciany")
+    bl_label = "Detect Walls"
+    bl_description = ("Detects floor, ceiling, and walls in the depth mesh and creates simple mesh objects "
+                      "from them in the Walls collection")
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod

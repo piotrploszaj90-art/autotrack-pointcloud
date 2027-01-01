@@ -1,3 +1,8 @@
+# Co nowego w wersji 1.7.0
+
+1. **Dodatek po angielsku** — angielski jest teraz językiem głównym. Po polsku dodatek działa, gdy sam Blender jest ustawiony na polski.
+2. **Angielskie nazwy obiektów** — nowe ściany nazywają się **Floor**, **Ceiling**, **Wall_1** i **Wardrobe_or_Door**, w kolekcji **Walls**. Starsze sceny zachowują swoje nazwy i dalej działają.
+
 # Co nowego w wersji 1.6.1
 
 1. **Ściany ruszają się razem ze sceną** — np. po kliknięciu „Ustaw orientację sceny”.

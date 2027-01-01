@@ -152,6 +152,9 @@ SMOOTH_MIN_POINTS = 20    # fewer points do not fix the rotation of a frame
 SMOOTH_WEAK_HOLD_POINTS = 8  # weak frames with this many points can still use hold_view
 UNCERTAIN_PASSES = 4      # how often the path is checked again after uncertain frames are dropped
 SMOOTH_MAX_ERROR = 0.5    # px a frame may get worse before it moves back towards its solved place
+# A zigzag (camera_smooth.zigzag_frames) is no real motion, even if the few points left in such
+# a frame agree with it: they were kept because they fit that camera. Its frames may get worse by:
+SMOOTH_ZIGZAG_ERROR = 3.0  # px
 # The final error may reach the larger of these two; above it SMOOTH_MAX_ERROR is lowered.
 SMOOTH_FINAL_ERROR = 0.345  # px
 SMOOTH_FINAL_EXTRA = 0.015  # px over the error of the solve
@@ -1934,9 +1937,12 @@ class ColmapPipeline:
 
             # The largest limit per frame that fits. A lower limit only moves cameras further back,
             # so a camera is turned at most once for each share.
+            # The frames of a zigzag have a limit of their own, lowered in the same steps.
+            zigzag = camera_smooth.zigzag_frames(raw - smooth)
             for limit in [SMOOTH_MAX_ERROR * 0.8 ** k for k in range(20)] + [0.0]:
+                allowed = before + limit * np.where(zigzag, SMOOTH_ZIGZAG_ERROR / SMOOTH_MAX_ERROR, 1.0)
                 for i, size in enumerate(sizes):
-                    while size >= SMOOTH_MIN_POINTS and shares[step[i]] and chosen[i][0] > before[i] + limit:
+                    while size >= SMOOTH_MIN_POINTS and shares[step[i]] and chosen[i][0] > allowed[i]:
                         step[i] += 1
                         chosen[i] = place(i, shares[step[i]]) if shares[step[i]] else solved[i]
                 after = np.array([camera[0] for camera in chosen])
@@ -1966,6 +1972,9 @@ class ColmapPipeline:
                 self.path_offsets = (np.array([camera[2] for camera in chosen]) - smooth) / typical
             weak_backed = sum(1 for i, size in enumerate(sizes) if 0 < size < SMOOTH_MIN_POINTS and step[i] > 0)
             weak_note = (", %d weak frames backed off" % weak_backed) if weak_backed else ""
+            if zigzag.any():
+                weak_note += ", up to %.3f px in %d zigzag frames" % (
+                    limit * SMOOTH_ZIGZAG_ERROR / SMOOTH_MAX_ERROR, int(zigzag.sum()))
             self._log("camera path smoothed over %d frames on each side: mean point error %.3f -> %.3f px, "
                       "at most %.3f px more in a frame%s" % (
                 half, np.average(before, weights=sizes) if sizes.any() else 0.0,

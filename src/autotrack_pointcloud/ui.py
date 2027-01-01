@@ -269,6 +269,8 @@ def _draw_walls(layout, context):
     body.prop(s, "walls_sensitivity")
     body.prop(s, "walls_tidy")
     if has_depth:
+        body.prop(s, "depth_show")
+    if has_depth:
         _dlugi_napis(body, "Wykrywa podłogę, sufit i ściany z siatki głębi", 'INFO', context)
     else:
         _dlugi_napis(body, "Najpierw zbuduj siatkę głębi", 'INFO', context)

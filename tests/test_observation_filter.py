@@ -226,7 +226,8 @@ class ObservationFilterTests(unittest.TestCase):
             for k in ("mean_error", "share_kept", "min_points_per_frame", "saved_frames"):
                 self.assertEqual(res[k], golden["result"][k], k)
             for name in ["cameras.txt", "images.txt", "points3D.txt"]:
-                got = open(os.path.join(dst, name)).read()
+                with open(os.path.join(dst, name)) as fh:
+                    got = fh.read()
                 self.assertEqual(got, golden[name], name)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)

@@ -221,6 +221,13 @@ def _cut(surface, rays, margin, sources, points):
             body = at[1] >= (1.0 / _BINS if band[0] == 0 else band[0])
             part = at[0][body & (at[1] < band[1]) & (at[0] >= inner[0]) & (at[0] < inner[1])]
             if len(np.unique(part.astype(int))) >= 0.5 * max(1, inner[1] - inner[0]):
+                # rays may cover only a part of the opening: pull the band back to where its points begin
+                wide = body & (at[0] >= inner[0]) & (at[0] < inner[1])
+                full = [row for row in range(*band)  # points in at least half of the half-columns
+                        if len(np.unique((2 * at[0][wide & (at[1].astype(int) == row)]).astype(int)))
+                        >= inner[1] - inner[0] > 0]
+                if full:
+                    band = (full[0], band[1]) if band[1] == grid[0] else (band[0], full[-1] + 1)
                 if band[1] == grid[0] and inner[1] > inner[0]:
                     band = (-_edge(-at[1], at[0], -band[0], inner), band[1])
                 lintels.append(((left, right), band))

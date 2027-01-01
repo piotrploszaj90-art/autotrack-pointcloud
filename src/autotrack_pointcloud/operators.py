@@ -607,7 +607,7 @@ class AUTOTRACK_OT_render_over_footage(bpy.types.Operator):
     bl_label = "Render na tle wideo"
     bl_description = ("Skonfiguruj kompozytor tak, aby rendery nakładały się na oryginalny materiał, z "
                       "przywróconą dystorsją obiektywu na renderowanych obiektach (w przeciwnym razie ślizgają się "
-                      "po materiale w kierunku krawędzi). Włącza Film > Przezroczysty")
+                      "po materiale w kierunku krawędzi). Włącza Film > Przezroczysty i silnik Cycles")
     bl_options = {'REGISTER', 'UNDO'}
 
     @classmethod
@@ -622,7 +622,15 @@ class AUTOTRACK_OT_render_over_footage(bpy.types.Operator):
         if utils.scene_has_object(context.scene, s.camera_object):
             context.scene.camera = s.camera_object
         cam = clip.tracking.camera
-        self.report({'INFO'}, "AutoTrack: rendery są nakładane na materiał filmowy, zniekształcenie obiektywu k1 %.3f przywrócone" % cam.k1)
+        msg = "AutoTrack: rendery są nakładane na materiał filmowy, zniekształcenie obiektywu k1 %.3f przywrócone" % cam.k1
+        if context.scene.render.engine != 'CYCLES':
+            try:
+                context.scene.render.engine = 'CYCLES'
+            except TypeError:
+                self.report({'WARNING'}, "Włącz silnik Cycles, bo inaczej ściany zasłonią film")
+                return {'FINISHED'}
+            msg += ". Włączono silnik Cycles, żeby ściany nie zasłaniały filmu"
+        self.report({'INFO'}, msg)
         return {'FINISHED'}
 
 

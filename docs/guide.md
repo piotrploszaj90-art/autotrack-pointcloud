@@ -113,7 +113,7 @@ In the scene, you will find a camera that moves like your phone, as well as:
 3. Move it with the **G** key, then **Shift+Z**, so it only moves along the floor and doesn't change height. If the object's origin is not at its bottom, lift it (**G**, then **Z**).
 
 ### How to combine it with video:
-In the **Zaawansowane** ("Advanced") > **Wstawianie, render i eksport** ("Insertion, render and export") section, click **Render na tle wideo** ("Render on video background"). The add-on will prepare the scene so your object is visible over the footage. Set the render engine to **Cycles**: then the walls and the floor only catch object shadows and do not obscure the video. Then render the video as usual (**Render > Render Animation**).
+In the **Zaawansowane** ("Advanced") > **Wstawianie, render i eksport** ("Insertion, render and export") section, click **Render na tle wideo** ("Render on video background"). The add-on will prepare the scene so your object is visible over the footage. The button also switches the render engine to **Cycles**, where the walls and the floor only catch object shadows and do not obscure the video. Do not switch back to EEVEE. Then render the video as usual (**Render > Render Animation**).
 
 ---
 

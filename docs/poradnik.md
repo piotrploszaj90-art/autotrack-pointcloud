@@ -111,7 +111,7 @@ W scenie znajdziesz kamerę, która porusza się tak jak Twój telefon, oraz:
 3. Przesuń go klawiszem **G**, a potem **Shift+Z**, żeby ruszał się tylko po podłodze i nie zmieniał wysokości. Jeśli środek obiektu nie jest na jego spodzie, podnieś go (**G**, potem **Z**).
 
 ### Jak połączyć go z filmem:
-W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij **Render na tle wideo**. Dodatek przygotuje scenę tak, żeby Twój przedmiot był widoczny na nagraniu. Ustaw silnik renderowania **Cycles**: wtedy ściany i podłoga łapią tylko cienie przedmiotu i nie zasłaniają filmu. Potem wyrenderuj film jak zwykle (**Render > Render Animation**).
+W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij **Render na tle wideo**. Dodatek przygotuje scenę tak, żeby Twój przedmiot był widoczny na nagraniu. Przycisk włącza też silnik **Cycles**, w którym ściany i podłoga łapią tylko cienie przedmiotu i nie zasłaniają filmu. Nie przełączaj go na EEVEE. Potem wyrenderuj film jak zwykle (**Render > Render Animation**).
 
 ---
 

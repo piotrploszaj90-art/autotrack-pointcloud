@@ -328,6 +328,8 @@ MIN_COS_UP = 0.35
 # fits) and holds at least this share of its points (real floors: 0.37; weak glossy reflections: < 0.2).
 MAX_FLOOR_TILT = math.radians(6.0)
 MIN_LOWER_FLOOR_SHARE = 0.25
+# A lower plane takes over only if it is this much farther below the cameras, so noise cannot sink the floor.
+MIN_LOWER_FLOOR_DROP = 0.10
 
 
 def level_vertical(cam_up, cam_fwd):
@@ -441,7 +443,7 @@ def find_floor(points, cam_pos, cam_up, cam_fwd, rng=None, rel_tolerance=0.012):
     if not floors:
         return top_down
     best = max(floors, key=lambda f: f["score"])
-    lower = [f for f in candidates if f["height"] > best["height"]
+    lower = [f for f in candidates if f["height"] > (1.0 + MIN_LOWER_FLOOR_DROP) * best["height"]
              and float(f["normal"] @ best["normal"]) >= math.cos(MAX_FLOOR_TILT)
              and f["fraction"] >= MIN_LOWER_FLOOR_SHARE * best["fraction"]]
     return max(lower, key=lambda f: f["height"]) if lower else best

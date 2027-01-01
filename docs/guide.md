@@ -153,7 +153,7 @@ When your scene is ready, you can export data to other 3D software or game engin
 
 Here are the 6 most common problems and their quick solutions:
 
-1. **Open a clip first**  
+1. **Open a movie clip first**  
    *Solution:* No video clip is selected in Blender's movie clip editor. Load the footage before running the add-on.
 2. **Depth model is not installed**  
    *Solution:* Click the **Install Depth Model** button in the add-on panel.

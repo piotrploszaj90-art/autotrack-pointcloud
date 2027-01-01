@@ -529,6 +529,13 @@ class DepthSetup:
         path = model_path(key)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         _remove_stale_parts(path)
+        try:
+            free_mb = shutil.disk_usage(os.path.dirname(path)).free // 1048576
+        except OSError:
+            free_mb = None  # unknown: download anyway
+        if free_mb is not None and free_mb < info["size_mb"] + 100:
+            raise PipelineError(tr("Not enough disk space for %s (%d MB free, about %d MB needed)")
+                                % (info["label"], free_mb, info["size_mb"] + 100))
         self._download = _Download(info["url"], path, info.get("bytes", 0), info.get("sha256", ""))
         self._download.start()
         while self._download.is_alive():

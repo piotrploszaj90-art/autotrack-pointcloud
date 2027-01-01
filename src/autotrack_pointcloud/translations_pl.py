@@ -616,6 +616,8 @@ POLISH = {
         "Nie udało się umieścić żadnej ścieżki: kamera prawie się na nich nie porusza (śledź je przez większą liczbę klatek)",
     "Normalize Lighting":
         "Wyrównaj jasność",
+    "Not enough disk space for %s (%d MB free, about %d MB needed)":
+        "Za mało miejsca na dysku dla %s (wolne %d MB, potrzeba około %d MB)",
     "Not enough disk space for the CUDA runtime (%d MB free, about %d MB needed)":
         "Za mało miejsca na dysku dla środowiska CUDA (wolne %d MB, potrzeba około %d MB)",
     "Number of extra features detected on every key frame. Only the ones that triangulate precisely end up in the point cloud":

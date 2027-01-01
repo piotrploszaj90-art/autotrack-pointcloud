@@ -2,7 +2,7 @@
 
 Find the message you see in the add-on below.
 
-1. **Open a clip first**  
+1. **Open a movie clip first**  
    This means no video clip is selected in Blender's movie clip editor. Load your video footage before running the add-on.
 
 2. **Depth model is not installed**  

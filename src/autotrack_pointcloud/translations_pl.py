@@ -2,6 +2,20 @@
 """Polish texts of the interface, shown when Blender itself is set to Polish."""
 
 POLISH = {
+    "Camera: good":
+        "Kamera: dobra",
+    "Camera: OK":
+        "Kamera: w porządku",
+    "Camera: poor":
+        "Kamera: słaba",
+    "Film again: move slowly, keep the picture sharp and do not zoom.":
+        "Nagraj jeszcze raz: ruszaj się powoli, pilnuj ostrego obrazu i nie używaj zoomu.",
+    "Many frames were guessed: film with more light and move slowly.":
+        "Wiele klatek trzeba było zgadnąć: nagrywaj przy lepszym świetle i ruszaj się powoli.",
+    "For a better result, move the camera more slowly.":
+        "Aby wynik był lepszy, ruszaj kamerą wolniej.",
+    "Details":
+        "Szczegóły",
     " (hidden: enable the \"Walls\" collection in the Outliner)":
         " (ukryte: włącz kolekcję „Sciany” w Outlinerze)",
     " (skipped duplicate frames: %d)":

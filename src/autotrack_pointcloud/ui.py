@@ -9,6 +9,7 @@ from . import depth
 from . import utils
 from . import wall_objects
 from .next_step import next_step
+from .result_rating import rate
 from .utils import RunState
 
 CATEGORY = "AutoTrack"
@@ -123,6 +124,19 @@ def _draw_run(layout, context, clip, step):
     if s.result_valid:
         box = layout.box()
         col = box.column(align=True)
+        # Scenes solved by an older version have no frame count stored.
+        frames = s.result_frames or (s.solved_clip.frame_duration if s.solved_clip else 1)
+        level, advice = rate(s.result_error, s.result_filled, frames)
+        title, icon = {"GOOD": ("Camera: good", 'CHECKMARK'), "OK": ("Camera: OK", 'INFO'),
+                       "BAD": ("Camera: poor", 'ERROR')}[level]
+        _dlugi_napis(col, tr(title), icon, context)
+        if advice:
+            _dlugi_napis(col, tr(advice), 'NONE', context)
+        header, details = box.panel("autotrack_result", default_closed=True)
+        header.label(text=tr("Details"))
+        if not details:
+            return
+        col = details.column(align=True)
         icon = 'CHECKMARK' if s.result_error <= max(s.target_error, 0.5) else 'ERROR'
         _dlugi_napis(col, tr("Solve error: %.2f px") % s.result_error, icon, context)
         if s.result_engine == 'COLMAP':

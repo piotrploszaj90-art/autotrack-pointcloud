@@ -428,6 +428,7 @@ class AutoTrackSettings(bpy.types.PropertyGroup):
     result_valid: BoolProperty(default=False)
     result_error: FloatProperty(default=0.0)
     result_filled: IntProperty(default=0)
+    result_frames: IntProperty(default=0)
     result_tracks: IntProperty(default=0)
     result_points: IntProperty(default=0)
     result_message: StringProperty(default="")

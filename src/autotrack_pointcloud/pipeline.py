@@ -453,6 +453,8 @@ class Pipeline(SolveMixin, DensifyMixin):
         s.result_engine = 'BLENDER'
         s.solved_clip = self.clip
         s.result_error = self.final_error
+        s.result_filled = 0
+        s.result_frames = self.clip.frame_duration
         s.result_tracks = len(self.tobj.tracks)
         s.result_points = info["points"]
         s.result_message = info["orientation"]

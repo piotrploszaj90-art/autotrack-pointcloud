@@ -2258,6 +2258,7 @@ class ColmapPipeline:
         s.solved_clip = self.clip
         s.result_error = mean_error
         s.result_filled = filled_count
+        s.result_frames = len(self.frame_of)
         s.result_tracks = len(xyz)
         s.result_points = int(keep.sum())
         s.result_message = orientation

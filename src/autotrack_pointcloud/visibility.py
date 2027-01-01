@@ -189,6 +189,10 @@ def _cut(surface, rays, margin, sources, points):
     through = _open_cells(through, own)
     # points above a door must not hide the opening below them, hence also the count of open cells
     empty = (through.sum(axis=0) > _THROUGH * own.sum(axis=0)) | ((through > 0).sum(axis=0) > _ROWS / 2)
+    if grid[1] >= _MIN_COLUMNS:  # a window: a compact open block, though most of its columns is solid
+        block = np.lib.stride_tricks.sliding_window_view(through > 0, (_SUPPORT_ROWS, _MIN_COLUMNS))
+        for column in np.flatnonzero(block.all(axis=(2, 3)).any(axis=0)):
+            empty[column:column + _MIN_COLUMNS] = True
     for start, end in _runs(empty):
         if end - start < _MIN_COLUMNS and start > 0 and end < grid[1]:
             empty[start:end] = False

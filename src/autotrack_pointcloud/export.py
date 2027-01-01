@@ -11,6 +11,7 @@ up, as the format expects. All files hold metres (the FBX says so in its unit
 setting), so their numbers agree.
 """
 
+import errno
 import mmap
 import os
 import re
@@ -27,6 +28,9 @@ from .utils import RunState, log, scene_has_object, work_base
 from .wall_objects import _TAG
 
 EXPORT_FOLDER = "autotrack_export"
+
+
+_NO_WRITE = (errno.EACCES, errno.EPERM, errno.EROFS)
 
 
 def _safe(name):
@@ -193,6 +197,18 @@ def _save(path, label, write, complete, probe=0):
     return ""
 
 
+def _try_write(folder):
+    """Create and remove a file in `folder`: os.access is wrong on Windows and network drives.
+
+    Not tempfile: on Windows it retries a refused folder thousands of times and loses the errno."""
+    path = os.path.join(folder, ".export_" + os.urandom(8).hex())
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL)
+    try:
+        os.close(fd)
+    finally:
+        os.remove(path)
+
+
 def _last_line(ex):
     lines = str(ex).strip().splitlines()
     return lines[-1][:120] if lines else type(ex).__name__
@@ -300,9 +316,15 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
         folder = os.path.abspath(os.path.expanduser(folder))
         try:
             os.makedirs(folder, exist_ok=True)
+            _try_write(folder)
         except OSError as ex:
-            self.report({'ERROR'}, tr("Cannot create the export folder (%s). Choose another folder and try again") % ex)
-            return {'CANCELLED'}
+            if ex.errno in _NO_WRITE:
+                self.report({'ERROR'}, tr("Cannot write to the folder %s. Choose another folder and try again") % folder)
+                return {'CANCELLED'}
+            if not os.path.isdir(folder):
+                self.report({'ERROR'}, tr("Cannot create the export folder (%s). Choose another folder and try again") % ex)
+                return {'CANCELLED'}
+            # anything else, a full disk too, is reported file by file
         clip = s.solved_clip or s.clip or scene.active_clip
         base = _safe(clip.name if clip is not None else scene.name)
         y_up = self.up_axis == 'Y'

@@ -12,6 +12,7 @@
 10. **Jaśniejsze komunikaty** — komunikaty o błędach mówią, co zrobić dalej, a przy polskim Blenderze wszystkie są po polsku.
 11. **Ściany w eksporcie** — wykryta podłoga, sufit i ściany zapisują się też do pliku `<nazwa>_walls.fbx`, każda jako osobny obiekt.
 12. **Podłoga, nie blat** — stół lub łóżko z większą liczbą punktów niż podłoga pod nim nie jest już brane za podłogę, więc skala i wysokość sceny wychodzą poprawnie.
+13. **Eksport do folderu bez prawa zapisu** — przed eksportem pojawia się jeden komunikat z prośbą o wybranie innego folderu, zamiast błędu „dysk może być pełny” przy każdym pliku.
 
 # Co nowego w wersji 1.7.1
 

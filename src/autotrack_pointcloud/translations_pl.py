@@ -10,6 +10,10 @@ POLISH = {
         "Kamera: w porządku",
     "Camera: poor":
         "Kamera: słaba",
+    "Cannot write to the folder %s. Choose another folder and try again":
+        "Nie można zapisać w folderze %s. Wybierz inny folder i spróbuj ponownie",
+    "Folder: ":
+        "Folder: ",
     "Cannot create the export folder (%s). Choose another folder and try again":
         "Nie można utworzyć folderu eksportu (%s). Wybierz inny folder i spróbuj ponownie",
     "Densify is not needed here: the COLMAP solve already has its points":
@@ -728,8 +732,8 @@ POLISH = {
         "Szukaj poniżej",
     "Redetect Every":
         "Co ile klatek",
-    "Reference a pattern is compared against":
-        "Wzorzec referencyjny, z którym następuje porównanie",
+    "What the pattern is compared with in each frame":
+        "Z czym porównywany jest wzorzec w każdej klatce",
     "Refine Center":
         "Udoskonal środek",
     "Refine Distortion":

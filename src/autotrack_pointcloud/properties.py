@@ -200,7 +200,7 @@ class AutoTrackSettings(bpy.types.PropertyGroup):
         ],
         default='Affine')
     pattern_match: EnumProperty(
-        name="Match", description="Reference a pattern is compared against",
+        name="Match", description="What the pattern is compared with in each frame",
         items=[
             ('KEYFRAME', "Keyframe", "Compare with the frame the feature was detected on: no drift"),
             ('PREV_FRAME', "Previous Frame", "Compare with the previous frame: longer tracks that may drift"),
@@ -475,7 +475,7 @@ class AutoTrackPreferences(bpy.types.AddonPreferences):
         box.label(text=tr("Depth Mesh"), icon='MESH_GRID')
         box.prop(self, "depth_dir")
         col = box.column(align=True)
-        col.label(text="Folder: " + depth.depth_folder())
+        col.label(text=tr("Folder: ") + depth.depth_folder())
         nvidia = depth.nvidia_linux()
         if depth.runtime_ready():
             if depth.gpu_runtime_ready():

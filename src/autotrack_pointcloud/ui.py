@@ -7,6 +7,8 @@ from .i18n import tr
 from . import colmap_engine
 from . import depth
 from . import utils
+from . import wall_objects
+from .next_step import next_step
 from .utils import RunState
 
 CATEGORY = "AutoTrack"
@@ -55,7 +57,57 @@ def _dlugi_napis(layout, text, icon, context):
             layout.label(text=linia)
 
 
-def _draw_run(layout, context, clip):
+def _depth_install_mb(s):
+    size = depth.MODELS[s.depth_model]["size_mb"]
+    return size + (0 if depth.runtime_ready() else depth.runtime_size_mb())
+
+
+def _has_depth_mesh(context):
+    ob = context.scene.autotrack_pc.depth_object
+    return utils.scene_has_object(context.scene, ob) and ob.type == 'MESH'
+
+
+def _draw_step(layout, context, clip):
+    """The next step and its button, the only big one. Returns the step."""
+    s = context.scene.autotrack_pc
+    step = next_step(clip is not None, depth.ready(s), RunState.running, s.result_valid,
+                     bool(wall_objects._old_walls(context.scene)))
+    if step == "WAIT":
+        return step
+    col = layout.column(align=True)
+    if step == "DONE":
+        _dlugi_napis(col, tr("Done: the walls are in the scene"), 'CHECKMARK', context)
+        return step
+    big = layout.column()
+    big.scale_y = 1.8
+    if step == "OPEN_CLIP":
+        _dlugi_napis(col, tr("Next step: open your video"), 'FORWARD', context)
+        big.operator("clip.open", text=tr("Open Video"), icon='FILE_MOVIE')
+    elif step == "INSTALL_MODEL":
+        mb = _depth_install_mb(s)
+        _dlugi_napis(col, tr("Next step: install the depth model (%d MB, once)") % mb, 'FORWARD', context)
+        _dlugi_napis(col, tr("Without it no walls are made."), 'INFO', context)
+        if not bpy.app.online_access:
+            _dlugi_napis(col, tr("No internet access: turn on Allow Online Access in Edit > Preferences > System > Network"),
+                         'ERROR', context)
+        op = big.operator("autotrack.depth_setup", text=tr("Install Depth Model (%d MB)") % mb, icon='IMPORT')
+        op.model = 'SCENE'
+    elif step == "RUN":
+        _dlugi_napis(col, tr("Next step: make the camera and walls"), 'FORWARD', context)
+        op = big.operator("autotrack.track_solve", text=tr("Do Everything: Camera and Walls"), icon='TRACKER')
+        op.mode = 'ALL'
+    elif _has_depth_mesh(context):
+        _dlugi_napis(col, tr("Next step: find the walls"), 'FORWARD', context)
+        big.operator("autotrack.detect_walls", text=tr("Detect Walls"), icon='MESH_GRID')
+    else:
+        # Solved before the model was installed: walls need the depth mesh first.
+        _dlugi_napis(col, tr("Next step: build the depth mesh for the walls"), 'FORWARD', context)
+        op = big.operator("autotrack.track_solve", text=tr("Build Depth Mesh"), icon='MESH_GRID')
+        op.mode = 'DEPTH'
+    return step
+
+
+def _draw_run(layout, context, clip, step):
     s = context.scene.autotrack_pc
     if RunState.running:
         col = layout.column(align=True)
@@ -63,14 +115,11 @@ def _draw_run(layout, context, clip):
         _dlugi_napis(col, RunState.message, 'NONE', context)
         _dlugi_napis(col, tr("Press Esc to cancel"), 'CANCEL', context)
         return
-    col = layout.column(align=True)
-    if clip is None:
-        _dlugi_napis(col, tr("Open a clip first"), 'INFO', context)
-    col = layout.column(align=True)
-    col.scale_y = 1.8
-    col.enabled = clip is not None
-    op = col.operator("autotrack.track_solve", text=tr("Do Everything: Camera and Walls"), icon='TRACKER')
-    op.mode = 'ALL'
+    if step != "RUN":
+        col = layout.column(align=True)
+        col.enabled = clip is not None
+        op = col.operator("autotrack.track_solve", text=tr("Do Everything: Camera and Walls"), icon='TRACKER')
+        op.mode = 'ALL'
     if s.result_valid:
         box = layout.box()
         col = box.column(align=True)
@@ -211,9 +260,8 @@ def _draw_depth_install(layout, context):
     box = layout.box()
     _dlugi_napis(box, tr("Depth model is not installed"), 'INFO', context)
     _dlugi_napis(box, tr("Without it no walls are made."), 'INFO', context)
-    info = depth.MODELS[s.depth_model]
-    size = info["size_mb"] + (0 if depth.runtime_ready() else depth.runtime_size_mb())
-    op = box.operator("autotrack.depth_setup", text=tr("Install Depth Model (%d MB)") % size, icon='IMPORT')
+    op = box.operator("autotrack.depth_setup", text=tr("Install Depth Model (%d MB)") % _depth_install_mb(s),
+                      icon='IMPORT')
     op.model = 'SCENE'
 
 
@@ -261,10 +309,8 @@ def _draw_walls(layout, context):
     header.label(text=tr("Walls"))
     if not body:
         return
-    has_depth = utils.scene_has_object(context.scene, s.depth_object) and \
-        s.depth_object.type == 'MESH'
+    has_depth = _has_depth_mesh(context)
     col = body.column()
-    col.scale_y = 1.5
     col.enabled = has_depth
     col.operator("autotrack.detect_walls", text=tr("Detect Walls"), icon='MESH_GRID')
     body.prop(s, "walls_sensitivity")
@@ -373,6 +419,16 @@ def _draw_advanced(layout, context, clip):
     _draw_scene(body, context)
 
 
+def _draw_rest(layout, context, clip, step):
+    _draw_run(layout, context, clip, step)
+    col = layout.column()
+    col.enabled = not RunState.running
+    if step != "INSTALL_MODEL":
+        _draw_depth_install(col, context)
+    _draw_walls(col, context)
+    _draw_advanced(col, context, clip)
+
+
 class AUTOTRACK_PT_clip(bpy.types.Panel):
     bl_idname = "AUTOTRACK_PT_clip"
     bl_label = "AutoTrack"
@@ -383,12 +439,8 @@ class AUTOTRACK_PT_clip(bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         clip = utils.get_clip(context)
-        _draw_run(layout, context, clip)
-        col = layout.column()
-        col.enabled = not RunState.running
-        _draw_depth_install(col, context)
-        _draw_walls(col, context)
-        _draw_advanced(col, context, clip)
+        step = _draw_step(layout, context, clip)
+        _draw_rest(layout, context, clip, step)
 
 
 class AUTOTRACK_PT_view3d(bpy.types.Panel):
@@ -401,16 +453,12 @@ class AUTOTRACK_PT_view3d(bpy.types.Panel):
     def draw(self, context):
         layout = self.layout
         s = context.scene.autotrack_pc
+        clip = utils.get_clip(context)
+        step = _draw_step(layout, context, clip)
         row = layout.row()
         row.enabled = not RunState.running
         row.template_ID(s, "clip", open="clip.open")
-        clip = utils.get_clip(context)
-        _draw_run(layout, context, clip)
-        col = layout.column()
-        col.enabled = not RunState.running
-        _draw_depth_install(col, context)
-        _draw_walls(col, context)
-        _draw_advanced(col, context, clip)
+        _draw_rest(layout, context, clip, step)
 
 
 CLASSES = (

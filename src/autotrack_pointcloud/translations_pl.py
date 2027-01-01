@@ -634,8 +634,6 @@ POLISH = {
         "Pozostało tylko %d użytecznych ścieżek, potrzeba co najmniej %d",
     "Only COLMAP's incremental mapper: frame by frame (on long shots: keyframes first, then the frames in between), as in version 1.3":
         "Tylko przyrostowy mapper COLMAP: klatka po klatce (przy długich ujęciach: najpierw klatki kluczowe, potem klatki pomiędzy), jak w wersji 1.3",
-    "Open a clip first":
-        "Najpierw otwórz film",
     "Orient Scene":
         "Ustaw orientację sceny",
     "Out of disk space. Free up space or select a different working folder and try again":
@@ -984,4 +982,20 @@ POLISH = {
         "ściany: %d",
     "wardrobes or doors: %d":
         "szafy lub drzwi: %d",
+    "Done: the walls are in the scene":
+        "Gotowe: ściany są w scenie",
+    "Next step: open your video":
+        "Następny krok: otwórz swój film",
+    "Open Video":
+        "Otwórz film",
+    "Next step: install the depth model (%d MB, once)":
+        "Następny krok: zainstaluj model głębi (%d MB, tylko raz)",
+    "No internet access: turn on Allow Online Access in Edit > Preferences > System > Network":
+        "Brak dostępu do internetu: włącz „Zezwól na dostęp online” w Edytuj > Preferencje > System > Sieć",
+    "Next step: make the camera and walls":
+        "Następny krok: utwórz kamerę i ściany",
+    "Next step: find the walls":
+        "Następny krok: wykryj ściany",
+    "Next step: build the depth mesh for the walls":
+        "Następny krok: zbuduj siatkę głębi pod ściany",
 }

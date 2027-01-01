@@ -27,7 +27,7 @@ POLISH = {
     "Details":
         "Szczegóły",
     " (hidden: enable the \"Walls\" collection in the Outliner)":
-        " (ukryte: włącz kolekcję „Sciany” w Outlinerze)",
+        " (ukryte: włącz kolekcję „Walls” w Outlinerze)",
     " (skipped duplicate frames: %d)":
         " (pominięto powtórzone klatki: %d)",
     " GPU is busy (%d MB free): CPU was used. Close other programs to speed up":
@@ -353,7 +353,7 @@ POLISH = {
     "Detecting features":
         "Wykrywanie cech",
     "Detects floor, ceiling, and walls in the depth mesh and creates simple mesh objects from them in the Walls collection":
-        "Wykrywa podłogę, sufit i ściany w siatce głębi i tworzy z nich proste obiekty siatkowe w kolekcji Sciany",
+        "Wykrywa podłogę, sufit i ściany w siatce głębi i tworzy z nich proste obiekty siatkowe w kolekcji Walls",
     "Device from file: ":
         "Urządzenie z pliku: ",
     "Do Everything":
@@ -509,7 +509,7 @@ POLISH = {
     "Installing ONNX Runtime failed: %s":
         "Instalacja ONNX Runtime nie powiodła się: %s",
     "Keep COLMAP Files":
-        "Zachowaj pliki",
+        "Zachowaj pliki COLMAP",
     "Keep Files":
         "Zachowaj pliki",
     "Keep at Least":
@@ -771,7 +771,7 @@ POLISH = {
     "Screen or sign without points: track its corners and select them":
         "Ekran lub znak bez punktów: śledź jego rogi i zaznacz je",
     "Search Size":
-        "Zasięg",
+        "Obszar szukania",
     "Searching for repeated frames: %d of %d":
         "Szukanie powtórzonych klatek: %d z %d",
     "Select tracks with markers on 2 or more frames (and a solved camera)":
@@ -959,7 +959,7 @@ POLISH = {
     "ceiling":
         "sufit",
     "converting best model failed (%s): keeping previous model":
-        "konwersja najlepszego modelu nie powiodla sie (%s): zostaje poprzedni model",
+        "konwersja najlepszego modelu nie powiodła się (%s): zostaje poprzedni model",
     "copy has %d of %d bytes":
         "kopia ma %d z %d bajtów",
     "could not reconstruct the scene":
@@ -971,7 +971,7 @@ POLISH = {
     "file missing":
         "brak pliku",
     "filtering unavailable (%s): COLMAP point_filtering":
-        "filtr oszczedzajacy niedostepny (%s): point_filtering COLMAP-a",
+        "filtr oszczędzający niedostępny (%s): point_filtering COLMAP-a",
     "floor":
         "podłoga",
     "internet access is disabled":
@@ -979,7 +979,7 @@ POLISH = {
     "invalid image name in file %s":
         "nieprawidłowa nazwa obrazu w pliku %s",
     "limit %.1f: filtering: %.0f%% observations kept, min %d pts in frame, %d frames saved":
-        "limit %.1f: filtr oszczedzajacy: %.0f%% obserwacji zachowanych, min %d pkt w klatce, %d klatek oszczedzonych",
+        "limit %.1f: filtr oszczędzający: %.0f%% obserwacji zachowanych, min %d pkt w klatce, %d klatek oszczędzonych",
     "missing camera for image: %s":
         "brak kamery dla obrazu: %s",
     "not enough parallax or tracks":

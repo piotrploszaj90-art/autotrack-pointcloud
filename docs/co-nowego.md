@@ -1,3 +1,14 @@
+# Co nowego w wersji 1.8.0 (jeszcze niewydana)
+
+1. **Spokojniejsza kamera** — krótkie szarpnięcia i zygzaki znikają z toru kamery, prawdziwy szybki ruch zostaje, a nagłe skoki skali sceny są poprawiane.
+2. **Uchylone drzwi** — drzwi otwarte na 30-45 stopni nie powodują już zniknięcia całej ściany.
+3. **Okna** — okno jest wycinane ze ściany, zamiast usuwać całą ścianę.
+4. **Wąskie kawałki ściany** — kawałki szerokie na ok. 40-60 cm między drzwiami a oknem albo między dwoma oknami zwykle już zostają.
+5. **Pokoje w kształcie litery L** — ściany są zwrócone do pokoju, z którego je nagrano, a ściana przy wewnętrznym rogu nie jest już nazywana szafą.
+6. **Więcej znalezionych ścian** — ściany z małą liczbą punktów są znajdowane, gdy są szerokie, równo pokryte i zgodne z układem pokoju. Wąskie przejścia zostają otwarte, a podłoga nie znika.
+7. **Łatwiejszy panel** — jeden następny krok z jednym dużym przyciskiem i wynik oceniony prostymi słowami z jedną radą. Liczby są w sekcji „Szczegóły”.
+8. **Pełny dysk** — wolne miejsce jest sprawdzane przed pobraniem modelu, a przerwany eksport zostawia tylko całe pliki.
+
 # Co nowego w wersji 1.7.1
 
 1. **Usuwanie fałszywych ścian** — fałszywe ściany stojące przed kamerą są usuwane.

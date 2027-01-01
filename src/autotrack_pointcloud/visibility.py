@@ -21,7 +21,9 @@ _SUPPORT = 0.25        # a column is supported from this share of the average nu
 _SUPPORT_ROWS = 3      # ...lying in at least this many rows (a skirting board or bed edge is not a wall)
 _FILLED_ROWS = 10      # a column hardly seen by the camera still counts with points in this many rows
 _SAME_COS = 0.94       # straightening rotates a wall by less than 20 degrees
-_MIN_COLUMNS = 3       # a narrower piece of wall is dropped and a narrower gap is closed (a quarter of the height)
+_MIN_COLUMNS = 3       # a narrower gap is closed; also the width of the block that marks a window (a quarter of the height)
+_MIN_PIECE_COLUMNS = 2  # a narrower piece of wall is dropped; lower, to keep the wall between a door and a window
+                        # (only next to a piece at least _MIN_COLUMNS wide, so a lone stub still goes)
 _BINS = 4              # slices of a cell in which the exact edge of an opening is looked for
 
 
@@ -210,8 +212,10 @@ def _cut(surface, rays, margin, sources, points):
     runs = []
     for start, end in _runs(~empty):
         columns = np.flatnonzero(filled[start:end])
-        if supported[start:end].any() and columns[-1] + 1 - columns[0] >= _MIN_COLUMNS:
+        if supported[start:end].any() and columns[-1] + 1 - columns[0] >= _MIN_PIECE_COLUMNS:
             runs.append((start + int(columns[0]), start + int(columns[-1]) + 1))
+    if not any(end - start >= _MIN_COLUMNS for start, end in runs):
+        runs = []
     lintels = []
     for index in range(len(runs) - 1):  # the wall stays above a door and below a window
         left, right = runs[index][1], runs[index + 1][0]

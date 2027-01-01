@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.8.0 (not released yet)
+
+1. **Steadier camera** — short jerks and zigzags are removed from the camera path, quick real motion stays, and sudden jumps of the scene scale are corrected.
+2. **Doors standing ajar** — a door opened by 30-45 degrees no longer makes the whole wall disappear.
+3. **Windows** — a window is cut out of the wall instead of removing the whole wall.
+4. **Narrow pieces of wall** — wall pieces about 40-60 cm wide between a door and a window, or between two windows, now usually stay.
+5. **L-shaped rooms** — walls face the room they were filmed from, and the wall at an inner corner is no longer named a wardrobe.
+6. **More walls found** — walls with few points are found when they are wide, evenly covered and aligned with the room. Narrow passages stay open and the floor is kept.
+7. **Easier panel** — one next step with one big button, and the result rated in plain words with one piece of advice. The numbers are under **Details**.
+8. **Full disk** — free space is checked before a model is downloaded, and an interrupted export leaves only whole files.
+
 ## 1.7.1
 
 1. **False walls removed** — false walls standing in front of the camera are removed.

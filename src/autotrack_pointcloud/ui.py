@@ -408,7 +408,7 @@ def _draw_scene(layout, context):
     header.label(text=tr("Insert, Render and Export"))
     if body:
         col = body.column()
-        _dlugi_napis(col, tr("Camera (FBX, Alembic, USD), point cloud and depth mesh (PLY, OBJ)"), 'INFO', context)
+        _dlugi_napis(col, tr("Camera (FBX, Alembic, USD), point cloud and depth mesh (PLY, OBJ), walls (FBX)"), 'INFO', context)
         col.operator("autotrack.export", icon='EXPORT')
         col.separator()
         _dlugi_napis(col, tr("Blender render over the footage, lens distortion put back"), 'INFO', context)

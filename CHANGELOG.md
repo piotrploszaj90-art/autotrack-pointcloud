@@ -12,6 +12,7 @@
 8. **Full disk** — free space is checked before a model is downloaded, and an interrupted export leaves only whole files.
 9. **Upright dark rooms** — when the depth mesh is too warped to show which way is up, the scene is stood upright by the way the camera was held.
 10. **Clearer messages** — error messages say what to do next, and with Blender set to Polish every message is in Polish.
+11. **Walls in the export** — the detected floor, ceiling and walls are also written to `<name>_walls.fbx`, each as a separate object.
 
 ## 1.7.1
 

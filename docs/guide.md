@@ -145,7 +145,7 @@ If the automatically detected walls do not match your expectations perfectly:
 When your scene is ready, you can export data to other 3D software or game engines:
 1. In the **Advanced** > **Insert, Render and Export** section, click the **Export for Other Programs** button.
 2. In the dialog window, choose the target folder.
-3. The camera will be saved in formats like FBX, Alembic, or USD, while the point cloud and depth mesh will be exported as PLY or OBJ files.
+3. The camera will be saved in formats like FBX, Alembic, or USD, while the point cloud and depth mesh will be exported as PLY or OBJ files. The detected floor, ceiling and walls go into a separate FBX file.
 
 ---
 

@@ -10,6 +10,7 @@
 8. **Pełny dysk** — wolne miejsce jest sprawdzane przed pobraniem modelu, a przerwany eksport zostawia tylko całe pliki.
 9. **Proste ciemne pokoje** — gdy siatka głębi jest zbyt wygięta, by pokazać, gdzie jest góra, scena jest ustawiana prosto według tego, jak trzymano kamerę.
 10. **Jaśniejsze komunikaty** — komunikaty o błędach mówią, co zrobić dalej, a przy polskim Blenderze wszystkie są po polsku.
+11. **Ściany w eksporcie** — wykryta podłoga, sufit i ściany zapisują się też do pliku `<nazwa>_walls.fbx`, każda jako osobny obiekt.
 
 # Co nowego w wersji 1.7.1
 

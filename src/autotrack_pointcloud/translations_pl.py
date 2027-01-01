@@ -112,8 +112,8 @@ POLISH = {
         "Eksport AutoTrack: zapisano %d plików do %s",
     "AutoTrack export: %d files written to %s; failed: %s":
         "Eksport AutoTrack: zapisano %d plików do %s; nieudane: %s",
-    "AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud or depth mesh)":
-        "Eksport AutoTrack: nie ma nic do wyeksportowania. Zaznacz typ pliku dla czegoś, co jest w scenie (kamera, chmura punktów lub siatka głębi)",
+    "AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud, depth mesh or walls)":
+        "Eksport AutoTrack: nie ma nic do wyeksportowania. Zaznacz typ pliku dla czegoś, co jest w scenie (kamera, chmura punktów, siatka głębi lub ściany)",
     "AutoTrack: %d object(s) on the plane of %d solved points (spread %.3g, moved the cursor by %.3g)":
         "AutoTrack: obiekty na płaszczyźnie: %d, z dopasowanych punktów: %d (rozrzut %.3g, przesunięto kursor o %.3g)",
     "AutoTrack: %d test cones on solved points (collection '%s')":
@@ -234,8 +234,8 @@ POLISH = {
         "COLMAP: błąd dopasowania %.2f px, kamera na %d z %d klatek%s, uzupełnione: %d, %d punktów, obiektyw ekwiwalent %.1f mm",
     "CPU-only version: the NVIDIA card is not used":
         "Wersja tylko na procesor: karta NVIDIA nie jest używana",
-    "Camera (FBX, Alembic, USD), point cloud and depth mesh (PLY, OBJ)":
-        "Kamera (FBX, Alembic, USD), chmura i siatka głębi (PLY, OBJ)",
+    "Camera (FBX, Alembic, USD), point cloud and depth mesh (PLY, OBJ), walls (FBX)":
+        "Kamera (FBX, Alembic, USD), chmura i siatka głębi (PLY, OBJ), ściany (FBX)",
     "Camera Alembic":
         "Kamera Alembic",
     "Camera FBX":
@@ -914,6 +914,10 @@ POLISH = {
         "Nieznany",
     "Unreal, Unity, Maya, Cinema 4D, After Effects (with an FBX import plug-in)":
         "Unreal, Unity, Maya, Cinema 4D, After Effects (z wtyczką importu FBX)",
+    "Walls FBX":
+        "Ściany FBX",
+    "The detected floor, ceiling and walls as separate objects":
+        "Wykryta podłoga, sufit i ściany jako osobne obiekty",
     "Up Axis":
         "Oś w górę",
     "Up axis of the FBX, USD, PLY and OBJ files (Alembic is always Y up)":
@@ -946,8 +950,8 @@ POLISH = {
         "Bez niego nie powstaną ściany.",
     "Work Folder":
         "Folder roboczy",
-    "Write the solved camera (FBX, Alembic, USD), the point cloud (PLY) and the depth mesh (PLY, OBJ) into one folder, for After Effects, Nuke, Unreal, Maya, Houdini, MeshLab...":
-        "Zapisz dopasowaną kamerę (FBX, Alembic, USD), chmurę punktów (PLY) i siatkę głębi (PLY, OBJ) do jednego folderu, dla After Effects, Nuke, Unreal, Maya, Houdini, MeshLab...",
+    "Write the solved camera (FBX, Alembic, USD), the point cloud (PLY), the depth mesh (PLY, OBJ) and the walls (FBX) into one folder, for After Effects, Nuke, Unreal, Maya, Houdini, MeshLab...":
+        "Zapisz dopasowaną kamerę (FBX, Alembic, USD), chmurę punktów (PLY), siatkę głębi (PLY, OBJ) i ściany (FBX) do jednego folderu, dla After Effects, Nuke, Unreal, Maya, Houdini, MeshLab...",
     "Y Up":
         "Y w górę",
     "Z Up":

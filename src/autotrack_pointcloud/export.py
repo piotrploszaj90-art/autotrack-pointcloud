@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Export for other programs: the solved camera (FBX, Alembic, USD), the point
-cloud (PLY) and the depth mesh (PLY, OBJ), all into one folder.
+cloud (PLY), the depth mesh (PLY, OBJ) and the detected walls (FBX), all into one
+folder.
 
 The camera is exported as a baked copy: its world motion keyed on every frame,
 without the AutoTrack Root parent, the Camera Solver constraint or the root's
@@ -23,6 +24,7 @@ from bpy.props import BoolProperty, EnumProperty, StringProperty
 from .i18n import tr
 from . import scene_setup
 from .utils import RunState, log, scene_has_object, work_base
+from .wall_objects import _TAG
 
 EXPORT_FOLDER = "autotrack_export"
 
@@ -240,8 +242,9 @@ def _select_only(context, objects):
 class AUTOTRACK_OT_export(bpy.types.Operator):
     bl_idname = "autotrack.export"
     bl_label = "Export for Other Programs"
-    bl_description = ("Write the solved camera (FBX, Alembic, USD), the point cloud (PLY) and the depth mesh "
-                      "(PLY, OBJ) into one folder, for After Effects, Nuke, Unreal, Maya, Houdini, MeshLab...")
+    bl_description = ("Write the solved camera (FBX, Alembic, USD), the point cloud (PLY), the depth mesh "
+                      "(PLY, OBJ) and the walls (FBX) into one folder, for After Effects, Nuke, Unreal, Maya, "
+                      "Houdini, MeshLab...")
     bl_options = {'REGISTER'}
 
     # Not remembered: every export starts next to the current file (or the footage).
@@ -257,6 +260,8 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
     mesh_obj: BoolProperty(name="Depth Mesh OBJ", description="The depth mesh with vertex colours (read by Blender, MeshLab, CloudCompare; many "
                                                                   "programs ignore OBJ colours)",
                            default=False)
+    walls_fbx: BoolProperty(name="Walls FBX", description="The detected floor, ceiling and walls as separate objects",
+                            default=True)
     up_axis: EnumProperty(
         name="Up Axis", description="Up axis of the FBX, USD, PLY and OBJ files (Alembic is always Y up)",
         items=[('Y', "Y Up", "The convention of most programs"), ('Z', "Z Up", "Blender's own convention")],
@@ -314,7 +319,7 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
             self.report({'ERROR'}, tr("Switch to Object Mode to export"))
             return {'CANCELLED'}
         baked = None
-        mesh, hidden, holder = None, None, None
+        hidden, holder = [], None
         try:
             if self.camera_fbx or self.camera_abc or self.camera_usd:
                 baked = bake_camera(scene, s.camera_object, f0, f1)
@@ -360,20 +365,44 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
                 else:
                     written.append(path)
             depth_mesh = s.depth_object
-            if (self.mesh_ply or self.mesh_obj) and scene_has_object(scene, depth_mesh) and \
-                    depth_mesh.type == 'MESH':
-                # The exporters skip hidden objects ('Show Depth Mesh' off hides it) and
-                # objects of hidden or excluded collections: for the export the mesh is
+            if not ((self.mesh_ply or self.mesh_obj) and scene_has_object(scene, depth_mesh)
+                    and depth_mesh.type == 'MESH'):
+                depth_mesh = None
+            walls = [ob for ob in scene.objects
+                     if ob.type == 'MESH' and isinstance(ob.get(_TAG), str)] if self.walls_fbx else []
+            shown = list(dict.fromkeys(walls + ([depth_mesh] if depth_mesh else [])))
+            if shown:
+                # The exporters skip hidden objects ('Show Depth Mesh' off hides the mesh) and
+                # objects of hidden or excluded collections: for the export they are all
                 # shown and also linked into a temporary collection of the scene.
-                mesh = depth_mesh
                 holder = bpy.data.collections.new("AutoTrack Export")
                 scene.collection.children.link(holder)
-                holder.objects.link(mesh)
+                for ob in shown:
+                    holder.objects.link(ob)
                 view_layer.update()
-                hidden = (mesh.hide_viewport, mesh.hide_get(view_layer=view_layer), mesh.hide_select,
-                          mesh.hide_render)
-                mesh.hide_viewport = mesh.hide_select = mesh.hide_render = False
-                mesh.hide_set(False, view_layer=view_layer)
+                for ob in shown:
+                    hidden.append((ob, ob.hide_viewport, ob.hide_get(view_layer=view_layer), ob.hide_select,
+                                   ob.hide_render))
+                    ob.hide_viewport = ob.hide_select = ob.hide_render = False
+                    ob.hide_set(False, view_layer=view_layer)
+            if walls:
+                def walls_fbx(p):
+                    with context.temp_override(selected_objects=walls, active_object=walls[0], object=walls[0]):
+                        return bpy.ops.export_scene.fbx(
+                            filepath=p, use_selection=True, object_types={'MESH'}, bake_anim=False,
+                            apply_scale_options='FBX_SCALE_UNITS', **axes)
+                path = os.path.join(folder, base + "_walls.fbx")
+                try:
+                    _select_only(context, walls)
+                    problem = _save(path, "walls FBX", walls_fbx, os.path.getsize)
+                except RuntimeError as ex:
+                    problem = "walls FBX: %s" % _last_line(ex)
+                if problem:
+                    failed.append(problem)
+                else:
+                    written.append(path)
+            if depth_mesh:
+                mesh = depth_mesh
                 try:
                     _select_only(context, [mesh])
                 except RuntimeError as ex:
@@ -401,13 +430,12 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
                         else:
                             written.append(path)
         finally:
-            if mesh is not None and hidden is not None:
-                mesh.hide_viewport, mesh.hide_select, mesh.hide_render = hidden[0], hidden[2], hidden[3]
-                mesh.hide_set(hidden[1], view_layer=view_layer)
+            for ob, viewport, eye, select, render in hidden:
+                ob.hide_viewport, ob.hide_select, ob.hide_render = viewport, select, render
+                ob.hide_set(eye, view_layer=view_layer)
             if holder is not None:
-                if mesh is not None and mesh.name in holder.objects:
-                    holder.objects.unlink(mesh)
-                bpy.data.collections.remove(holder)
+                bpy.data.collections.remove(holder)  # unlinks its objects
+                view_layer.update()  # drops the stale entries of excluded objects
             if baked is not None:
                 data = baked.data
                 actions = {ad.action for ad in (baked.animation_data, data.animation_data)
@@ -427,7 +455,7 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
             self.report({'WARNING'}, tr("AutoTrack export: %d files written to %s; failed: %s")
                         % (len(written), folder, "; ".join(failed)))
         elif not written:
-            self.report({'WARNING'}, tr("AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud or depth mesh)"))
+            self.report({'WARNING'}, tr("AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud, depth mesh or walls)"))
             return {'CANCELLED'}
         else:
             self.report({'INFO'}, tr("AutoTrack export: %d files written to %s") % (len(written), folder))

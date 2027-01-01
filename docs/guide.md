@@ -33,7 +33,7 @@ AutoTrack Point Cloud is a free add-on for Blender that allows you to turn a reg
 ### Step-by-Step Installation:
 1. Launch Blender.
 2. Open preferences: select **Edit > Preferences** from the menu.
-3. Go to the **Add-ons** tab and click the **Install from Disk...** button. If it is not visible, open the small menu with the arrow in the top right corner of the window.
+3. Go to the **Add-ons** tab and open the small arrow menu in the top right corner and choose **Install from Disk...**
 4. Point to the downloaded ZIP file with the add-on and confirm.
 5. In the add-on list, search for **AutoTrack** and check if the box next to it is selected.
 
@@ -54,7 +54,7 @@ COLMAP is a separate, free program. The add-on runs it in the background automat
 
 * **Where to get it:** Download the official version from [https://colmap.github.io/install.html](https://colmap.github.io/install.html) and install it on your system.
 * **Where to specify in add-on settings:** In the add-on preferences in Blender (**Edit > Preferences > Add-ons > AutoTrack Point Cloud**), find the **COLMAP** field. Point to the COLMAP folder, the `COLMAP.bat` file (Windows), or the `colmap` program (Linux) in it.
-* **Folder roboczy** ("Working folder"): in the same place, you can choose the drive where the add-on saves frames during calculations. This is useful when there is little space on the main drive.
+* **Folder roboczy** ("Working folder"): in the same place, you can choose the folder (for example on another drive) where the add-on saves frames during calculations. This is useful when there is little space on the main drive.
 * **What happens without it:** If you do not specify COLMAP, the add-on will automatically switch to Blender's built-in tracker, though results may be less accurate in difficult lighting conditions.
 
 ---
@@ -79,7 +79,7 @@ The precision of camera tracking and wall detection depends on recording quality
 | **Stability** | Steady walk without sudden jerks | Fast, violent phone shaking |
 | **Environment** | Visible floor and walls with features: furniture, paintings, doors | Plain, smooth white walls without any details |
 | **Length** | 15-20 seconds to start | Several minutes: calculation takes a very long time |
-| **Zoom** | Single lens throughout the whole video | Zooming in while recording |
+| **Zoom** | One lens and no zoom throughout the whole video | Zooming while recording |
 
 ---
 

@@ -51,6 +51,7 @@ Film jest liczony na Twoim komputerze i nigdzie nie jest wysyłany. Dodatek spra
 z Blenderem 5.3. Na Windowsie i macOS nikt go jeszcze nie testował. Wykrywanie ścian jest przybliżone
 i dalej poprawiane.
 
+- **[Pełny poradnik: pobranie, instalacja, używanie](docs/poradnik.md)**
 - [Szybki start](docs/szybki-start.md)
 - [Instrukcja](docs/instrukcja.md)
 - [Coś nie działa](docs/problemy.md)

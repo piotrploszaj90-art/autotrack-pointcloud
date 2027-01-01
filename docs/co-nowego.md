@@ -1,3 +1,11 @@
+# Co nowego w wersji 1.6.1
+
+1. **Ściany ruszają się razem ze sceną** — np. po kliknięciu „Ustaw orientację sceny”.
+2. **Ochrona materiału i ustawień** — ponowne wykrywanie zachowuje Twój materiał i ustawienia ściany, o ile ściana jest w podobnym miejscu.
+3. **Automatyczne Cycles** — przycisk „Render na tle wideo” sam włącza Cycles, więc ściany nie zasłaniają filmu.
+4. **Dopasowana podłoga** — podłoga nie wystaje już daleko poza pokój.
+5. **Przełącznik w sekcji Ściany** — przełącznik „Pokaż siatkę” jest teraz dostępny także w sekcji **Ściany**.
+
 # Co nowego w wersji 1.6.0
 
 1. **Równy pokój** — ściany są ustawiane dokładnie prosto, kawałki tej samej ściany są łączone, sąsiednie ściany schodzą się w rogach i stoją na podłodze. Przełącznik **Wyrównaj pokój** w sekcji **Ściany** pozwala to wyłączyć.

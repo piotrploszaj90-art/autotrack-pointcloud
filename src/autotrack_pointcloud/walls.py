@@ -18,6 +18,8 @@ _COS_8 = math.cos(math.radians(8.0))
 _GROW_STEPS = 12
 _SNAP_SHARE = 0.97   # an exactly upright plane is used when it keeps this share of the points
 _MAX_BINS = 100000
+_COS_ALONG = math.cos(math.radians(12.0))  # walls this close to parallel...
+_SIN_ALONG = math.sin(math.radians(12.0))  # ...or to a right angle share one direction
 _SHARED = 0.3        # a wall with more of its points on a larger wall is that wall again
 _FLOOR_SHARE = 0.02  # a floor mostly hidden by furniture still counts from this share on ...
 _BELOW_FLOOR = 0.03  # ... and a surface with more of the scene below it is a table top
@@ -553,7 +555,15 @@ def find_surfaces(points, normals, up=(0, 0, 1), tolerance=None, min_share=0.02,
         _mark_fronts(walls, cloud, scene_h, tol)
 
     # --- Corners -----------------------------------------------------------
-    side = _unit(_cross(up_vec, walls[0]["normal"])) if walls else None
+    # Along the walls that most wall points agree on; the largest wall alone may be a slanted one.
+    along = [_unit(_cross(up_vec, wall["normal"])) for wall in walls]
+
+    def _support(direction):
+        turns = [abs(_dot(direction, other)) for other in along]
+        return sum(wall["inliers"].size for wall, c in zip(walls, turns)
+                   if c >= _COS_ALONG or c <= _SIN_ALONG)
+
+    side = max(along, key=_support) if walls else None
     if side is None:
         side = _perpendicular_basis(up_vec)[0]
     result = []

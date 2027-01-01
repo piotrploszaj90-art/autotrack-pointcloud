@@ -601,5 +601,29 @@ class LoneSurfaceOrientationTests(unittest.TestCase):
         tw._assert_matches(res, info, ["wall_x0", "wall_xw", "wall_y0", "wall_yl"])
 
 
+class FloorDirectionTests(unittest.TestCase):
+    def test_floor_follows_most_walls_not_the_largest_slanted_one(self):
+        rng = np.random.default_rng(7)
+        lean = math.radians(30.0)
+        along = [-math.sin(lean), math.cos(lean), 0.0]
+        floor, floor_n = _patch(rng, [0, 0, 0], [1, 0, 0], [0, 1, 0], 4.0, 5.0, [0, 0, 1], 16000, flip_frac=0.0)
+        inside = floor[:, 0] < 4.0 - floor[:, 1] * math.tan(lean)
+        parts = [
+            (floor[inside], floor_n[inside]),
+            _patch(rng, [0, 0, 0], [0, 1, 0], [0, 0, 1], 5.0, 2.5, [1, 0, 0], 8000),
+            _patch(rng, [0, 0, 0], [1, 0, 0], [0, 0, 1], 4.0, 2.5, [0, 1, 0], 7000),
+            _patch(rng, [4, 0, 0], along, [0, 0, 1], 5.0 / math.cos(lean), 2.5,
+                   [-math.cos(lean), -math.sin(lean), 0.0], 12000),
+        ]
+        found = walls.find_surfaces(np.concatenate([p for p, _ in parts]), np.concatenate([n for _, n in parts]),
+                                    up=(0, 0, 1))
+        largest = max((s for s in found if s["kind"] != "floor"), key=lambda s: s["share"])
+        self.assertLess(_angle_between(largest["normal"], [math.cos(lean), math.sin(lean), 0.0]), 2.0)
+        corners = next(s for s in found if s["kind"] == "floor")["corners"]
+        self.assertGreater(float(corners[:, :2].min()), -0.15)
+        self.assertLess(float(corners[:, 0].max()), 4.15)
+        self.assertLess(float(corners[:, 1].max()), 5.15)
+
+
 if __name__ == "__main__":
     unittest.main()

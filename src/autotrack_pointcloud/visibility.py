@@ -196,9 +196,13 @@ def _cut(surface, rays, margin, sources, points):
         for column in np.flatnonzero(block.all(axis=(2, 3)).any(axis=0)):
             # a column only partly inside the window has points over nearly its whole height
             empty[column:column + _MIN_COLUMNS] |= ~solid[column:column + _MIN_COLUMNS]
+    closed = empty.copy()
     for start, end in _runs(empty):
         if end - start < _MIN_COLUMNS and start > 0 and end < grid[1]:
-            empty[start:end] = False
+            closed[start:end] = False
+    # a narrow gap (door ajar) stays open if closing it would make the whole wall block too much
+    if through[:, ~closed].sum() <= _MAX_BLOCKED * total:
+        empty = closed
     for column in passed:  # the person with the camera walked through here
         empty[max(0, column - 1):column + 2] = True
     supported = ~empty & (own.sum(axis=0) >= _SUPPORT * own.sum() / grid[1]) & ((own > 0).sum(axis=0) >= _SUPPORT_ROWS)

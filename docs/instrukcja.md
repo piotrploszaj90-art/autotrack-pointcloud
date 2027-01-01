@@ -24,7 +24,7 @@
 1. Nagraj film (15-20 sekund, jasne światło, powolny marsz, widoczna podłoga i dwie ściany).
 2. Otwórz film w edytorze klipów wideo w Blenderze.
 3. W zakładce **AutoTrack** kliknij przycisk **Zrób wszystko: kamera i ściany**.
-4. Poczekaj (przetwarzanie może zająć około 10 minut, zwłaszcza gdy karta graficzna jest zajęta). Klawisz `Esc` przerywa pracę.
+4. Poczekaj (krótki film liczy się kilka minut, a długi nawet pół godziny, zwłaszcza gdy karta graficzna jest zajęta). Klawisz `Esc` przerywa pracę.
 
 Na końcu dodatek może jeszcze przez kilka minut odrzucać najsłabsze punkty, żeby zmniejszyć błąd. Liczy to w tle, więc pasek postępu dalej się porusza. Klatki, które miały mało punktów, są oszczędzane: dodatek nie odbiera im wszystkich punktów.
 

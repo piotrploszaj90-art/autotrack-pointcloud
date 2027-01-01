@@ -579,7 +579,10 @@ def find_surfaces(points, normals, up=(0, 0, 1), tolerance=None, min_share=0.02,
                 if not (any(c >= _COS_ALONG or c <= _SIN_ALONG for c in turns)
                         and _is_covered(cloud, wall, heights, up_vec, _WEAK_WIDTH_H * scene_h)):
                     continue
-            if _dot(wall["normal"], middle) + wall["d"] < 0.0:  # towards the interior
+            # Towards the interior: the side the wall's own normals face (free space). The middle of all points
+            # decides only when they disagree; in an L-shaped room it can lie behind a wall.
+            facing = float((cloud.facing(wall["inliers"], wall["normal"]) > 0.0).mean())
+            if facing <= 0.2 or (facing < 0.8 and _dot(wall["normal"], middle) + wall["d"] < 0.0):
                 wall = dict(wall, normal=-wall["normal"], d=-wall["d"])
             walls.append(wall)
         walls.sort(key=lambda item: item["inliers"].size, reverse=True)

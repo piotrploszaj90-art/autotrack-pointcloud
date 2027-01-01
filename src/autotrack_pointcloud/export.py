@@ -10,8 +10,11 @@ up, as the format expects. All files hold metres (the FBX says so in its unit
 setting), so their numbers agree.
 """
 
+import mmap
 import os
 import re
+import shutil
+import tempfile
 
 import bpy
 import numpy as np
@@ -104,22 +107,88 @@ def bake_camera(scene, cam, f0, f1):
     return ob
 
 
-def _ply_vertices(path):
-    """Vertex count in a PLY header, 0 when the file is missing or unreadable."""
+PLY_SIZES = {"char": 1, "uchar": 1, "short": 2, "ushort": 2, "int": 4, "uint": 4, "float": 4, "double": 8}
+
+
+def _ply_complete(path, min_vertices=0):
+    """True when a binary PLY is exactly as long as its header says."""
+    with open(path, "rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as data:
+        end = data.find(b"end_header\n")
+        if end < 0:
+            return False
+        elements = []  # (name, count, [property words])
+        for line in data[:end].decode("ascii", "replace").splitlines():
+            words = line.split()
+            if words[:1] == ["element"]:
+                elements.append((words[1], int(words[2]), []))
+            elif words[:1] == ["property"]:
+                elements[-1][2].append(words[1:])
+        pos, vertices = end + len(b"end_header\n"), 0
+        for name, count, props in elements:
+            if name == "vertex":
+                vertices = count
+            if not any(prop[0] == "list" for prop in props):
+                pos += count * sum(PLY_SIZES[prop[0]] for prop in props)
+                continue
+            for _ in range(count):  # lists differ in length, so row by row
+                for prop in props:
+                    if prop[0] != "list":
+                        pos += PLY_SIZES[prop[0]]
+                        continue
+                    size = PLY_SIZES[prop[1]]
+                    if pos + size > len(data):
+                        return False
+                    pos += size + int.from_bytes(data[pos:pos + size], "little") * PLY_SIZES[prop[2]]
+        return vertices >= min_vertices and pos == len(data)
+
+
+def _obj_complete(path, vertices, faces):
+    v, f, line = 0, 0, b""
+    with open(path, "rb") as fh:
+        for line in fh:
+            v += line.startswith(b"v ")
+            f += line.startswith(b"f ")
+    return v == vertices and f == faces and line.endswith(b"\n")
+
+
+def _usda_complete(path):
+    with open(path, "rb") as fh:
+        head = fh.read(5)
+        fh.seek(max(0, os.path.getsize(path) - 64))
+        return head == b"#usda" and fh.read().rstrip().endswith(b"}")
+
+
+def _abc_complete(path):
+    with open(path, "rb") as fh:
+        return fh.read(6) == b"Ogawa\xff"  # 0xff marks a closed archive
+
+
+def _save(path, label, write, complete, probe=0):
+    """Write into a temporary folder and move over `path` only a whole file. Returns the problem, "" if none.
+
+    `probe` bytes are test-written first, for an exporter that crashes Blender when the disk is full."""
+    problem = tr("%s: the file is not complete, the disk may be full") % label
+    temp = None
     try:
-        with open(path, "rb") as fh:
-            head = fh.read(4096)
-    except OSError:
-        return 0
-    for line in head.split(b"\n"):
-        if line.startswith(b"element vertex"):
-            try:
-                return int(line.split()[-1])
-            except ValueError:
-                return 0
-        if line.startswith(b"end_header"):
-            break
-    return 0
+        temp = tempfile.mkdtemp(prefix=".export_", dir=os.path.dirname(path))
+        if probe:
+            trial = os.path.join(temp, "probe")
+            with open(trial, "wb") as fh:
+                fh.write(os.urandom(probe))
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.remove(trial)
+        target = os.path.join(temp, os.path.basename(path))
+        result = write(target)
+        if (isinstance(result, set) and 'FINISHED' not in result) or not complete(target):
+            return problem
+        os.replace(target, path)
+    except (OSError, RuntimeError, AttributeError, TypeError, ValueError) as ex:
+        return "%s (%s)" % (problem, _last_line(ex))
+    finally:
+        if temp is not None:
+            shutil.rmtree(temp, ignore_errors=True)
+    return ""
 
 
 def _last_line(ex):
@@ -272,22 +341,24 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
                         export_global_forward_selection='NEGATIVE_Z', export_global_up_selection='Y')))
                 for suffix, run in jobs:
                     path = os.path.join(folder, base + suffix)
-                    try:
-                        result = run(path)
-                        if 'FINISHED' in result and os.path.isfile(path):
-                            written.append(path)
-                        else:
-                            failed.append("%s: not written" % suffix[1:])
-                    except (RuntimeError, AttributeError, TypeError) as ex:
-                        failed.append("%s: %s" % (suffix[1:], _last_line(ex)))
+                    complete, probe = os.path.getsize, 0
+                    if suffix.endswith(".usda"):
+                        complete = _usda_complete
+                    elif suffix.endswith(".abc"):
+                        complete, probe = _abc_complete, 64 * 1024 + 512 * (f1 - f0 + 1)
+                    problem = _save(path, suffix[1:], run, complete, probe)
+                    if problem:
+                        failed.append(problem)
+                    else:
+                        written.append(path)
             if self.cloud_ply and scene_has_object(scene, s.cloud_object):
                 path = os.path.join(folder, base + "_point_cloud.ply")
-                try:
-                    count = write_cloud_ply(path, s.cloud_object, y_up)
+                problem = _save(path, "point cloud", lambda p: write_cloud_ply(p, s.cloud_object, y_up),
+                                _ply_complete)
+                if problem:
+                    failed.append(problem)
+                else:
                     written.append(path)
-                    log("export: %d points -> %s" % (count, path))
-                except OSError as ex:
-                    failed.append("point cloud: %s" % ex)
             depth_mesh = s.depth_object
             if (self.mesh_ply or self.mesh_obj) and scene_has_object(scene, depth_mesh) and \
                     depth_mesh.type == 'MESH':
@@ -308,32 +379,27 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
                 except RuntimeError as ex:
                     failed.append("depth mesh: %s" % _last_line(ex))
                 else:
+                    jobs = []
                     if self.mesh_ply:
-                        path = os.path.join(folder, base + "_depth_mesh.ply")
-                        try:
-                            bpy.ops.wm.ply_export(filepath=path, export_selected_objects=True,
-                                                  export_colors='SRGB', export_normals=False, export_uv=False,
-                                                  export_attributes=False, apply_modifiers=True,
-                                                  evaluation_mode='DAG_EVAL_VIEWPORT', **mesh_axes)
-                            if _ply_vertices(path) > 0:
-                                written.append(path)
-                            else:
-                                failed.append("depth mesh PLY: no vertices written")
-                        except (RuntimeError, TypeError) as ex:
-                            failed.append("depth mesh PLY: %s" % _last_line(ex))
+                        jobs.append(("_depth_mesh.ply", "depth mesh PLY", lambda p: bpy.ops.wm.ply_export(
+                            filepath=p, export_selected_objects=True, export_colors='SRGB', export_normals=False,
+                            export_uv=False, export_attributes=False, apply_modifiers=True,
+                            evaluation_mode='DAG_EVAL_VIEWPORT', **mesh_axes),
+                            lambda p: _ply_complete(p, min_vertices=1)))
                     if self.mesh_obj:
-                        path = os.path.join(folder, base + "_depth_mesh.obj")
-                        try:
-                            result = bpy.ops.wm.obj_export(filepath=path, export_selected_objects=True,
-                                                           export_colors=True, export_materials=False,
-                                                           export_uv=False, export_normals=False,
-                                                           apply_modifiers=True, **mesh_axes)
-                            if 'FINISHED' in result and os.path.isfile(path):
-                                written.append(path)
-                            else:
-                                failed.append("depth mesh OBJ: not written")
-                        except (RuntimeError, TypeError) as ex:
-                            failed.append("depth mesh OBJ: %s" % _last_line(ex))
+                        exported = mesh.evaluated_get(context.evaluated_depsgraph_get()).data
+                        counts = len(exported.vertices), len(exported.polygons)
+                        jobs.append(("_depth_mesh.obj", "depth mesh OBJ", lambda p: bpy.ops.wm.obj_export(
+                            filepath=p, export_selected_objects=True, export_colors=True, export_materials=False,
+                            export_uv=False, export_normals=False, apply_modifiers=True, **mesh_axes),
+                            lambda p: _obj_complete(p, *counts)))
+                    for suffix, label, run, complete in jobs:
+                        path = os.path.join(folder, base + suffix)
+                        problem = _save(path, label, run, complete)
+                        if problem:
+                            failed.append(problem)
+                        else:
+                            written.append(path)
         finally:
             if mesh is not None and hidden is not None:
                 mesh.hide_viewport, mesh.hide_select, mesh.hide_render = hidden[0], hidden[2], hidden[3]

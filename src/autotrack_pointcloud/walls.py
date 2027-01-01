@@ -31,7 +31,8 @@ _WEAK_FILL = 0.85      # ...this share has points
 _FRONT_GAP_H = 0.08     # front offset before wall as a share of scene height (for 2.5 m: 0.20 m)
 _FRONT_MARGIN_H = 0.06  # wall area margin as a share of scene height (for 2.5 m: 0.15 m)
 _FRONT_MIN_TOL = 3.0    # dolna granica obu progow: kilka tolerancji, zeby grubosc szumu nie robila frontow
-_FRONT_COVER = 0.60     # share of front points projecting onto a larger wall (front is on its background)
+_FRONT_COVER = 0.60     # share of front points projecting onto the wall behind (front is on its background)
+_BEHIND_FRONT = 0.10    # a smaller wall behind: at most this share of its points inside the front's outline
 
 
 def _unit(v):
@@ -396,8 +397,11 @@ def _front_cover(cloud, front, back, margin):
 
 def _mark_fronts(walls, cloud, scene_h, tol):
     """Marks kind="front" for vertical planes that are cabinet/door fronts:
-    parallel (matching normal after orienting towards interior) to a larger wall,
-    clearly before it and largely on its background. Everything uncertain remains wall.
+    parallel (matching normal after orienting towards interior) to a wall,
+    clearly before it and largely on its background. A wall with fewer points
+    (a furniture front is often the denser one) counts only if it is hardly seen
+    inside the front's outline: through a doorway it is seen inside.
+    Everything uncertain remains wall.
     Changes only the flag on the plane dictionary, does not remove or shift anything.
 
     Distance and margin thresholds are relative to scene height (film scale not
@@ -408,7 +412,7 @@ def _mark_fronts(walls, cloud, scene_h, tol):
     for front in walls:
         nf = front["normal"]
         for back in walls:
-            if back is front or back["inliers"].size <= front["inliers"].size:
+            if back is front:
                 continue
             nb = back["normal"]
             # Matching orientation (same side of interior): rejects opposite
@@ -423,6 +427,10 @@ def _mark_fronts(walls, cloud, scene_h, tol):
             if float(np.median(signed)) >= -gap:
                 continue
             if _front_cover(cloud, front, back, margin) < _FRONT_COVER:
+                continue
+            # A negative margin shrinks the front's outline.
+            if (back["inliers"].size <= front["inliers"].size
+                    and _front_cover(cloud, back, front, -margin) > _BEHIND_FRONT):
                 continue
             front["front"] = True
             break

@@ -996,6 +996,8 @@ POLISH = {
         "ściany: %d",
     "wardrobes or doors: %d":
         "szafy lub drzwi: %d",
+    "%s: the file is not complete, the disk may be full":
+        "%s: plik nie jest cały, dysk może być pełny",
     "Done: the walls are in the scene":
         "Gotowe: ściany są w scenie",
     "Next step: open your video":

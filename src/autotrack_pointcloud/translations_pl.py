@@ -30,6 +30,8 @@ POLISH = {
         "%s trójkątów, %d klatek, rozrzut %.1f%%",
     ", follows the markers":
         ", śledzi znaczniki",
+    ", scale jump of the camera path corrected":
+        ", poprawiono skok skali toru kamery",
     ", upright corrected by %.1f°":
         ", pion poprawiony o %.1f°",
     ", with the NVIDIA CUDA libraries":

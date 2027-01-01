@@ -18,6 +18,7 @@ of the volume becomes a quad mesh coloured from the footage.
 Progress goes to stdout as "AT_PROGRESS <0..1> <text>" lines.
 """
 
+import importlib.util
 import json
 import math
 import os
@@ -39,6 +40,8 @@ WORK_SIDE = 720
 RANSAC_ITERATIONS = 400
 INLIER_LOG = 0.10          # |log(depth / point depth)| below this is an inlier
 MIN_FIRST_FIT = 0.2        # frames whose first scale fits fewer of their points are left out
+CHAIN_REACH = 4            # the scale of a frame is compared with this many following key frames
+CHAIN_SAMPLES = 150        # places two frames must share for that
 EDGE_JUMP = 0.06           # relative depth step between neighbours that marks an edge
 SMOOTH_RADIUS = 3          # depth maps are smoothed over (2 r + 1)^2 pixels before the fusion
 SMOOTH_SIGMA = 0.03        # only with neighbours within this (relative) inverse depth
@@ -513,6 +516,138 @@ def first_scales(preds, frames, points, ranges, camera, rng):
                       "inv": np.where(valid, inv, 0.0).astype(np.float32), "valid": valid,
                       "m": float(np.median(inv[valid])), "u": u, "v": v, "z": z, "first_fit": share})
     return views, skipped
+
+
+def _scale_offset(va, vb, camera, rays):
+    """Log depth of frame b minus that of frame a at the places both see: (values, share of a's samples).
+    Places hidden in one of the frames are not sorted out here: the median of both directions is used."""
+    step = SAMPLE_STEP
+    hm, wm = va["inv"].shape
+    rows, cols = np.mgrid[step // 2:hm:step, step // 2:wm:step]
+    rows, cols = rows.ravel(), cols.ravel()
+    ok = va["valid"][rows, cols]
+    rows, cols = rows[ok], cols[ok]
+    if len(rows) == 0:
+        return np.zeros(0), 0.0
+    z = 1.0 / va["inv"][rows, cols].astype(np.float64)
+    a, b = rays[0][rows, cols], rays[1][rows, cols]
+    world = transform(np.stack([a * z, b * z, z], 1) - va["trans"], va["rot"].T, np.zeros(3))
+    pb = transform(world, vb["rot"], vb["trans"])
+    u, v = camera.project(pb[:, 0], pb[:, 1], pb[:, 2])
+    inside = camera.inside(u, v) & (pb[:, 2] > 1e-9)
+    r = np.clip((v[inside] * hm / camera.height).astype(np.int64), 0, hm - 1)
+    c = np.clip((u[inside] * wm / camera.width).astype(np.int64), 0, wm - 1)
+    seen = vb["valid"][r, c]
+    diff = -np.log(vb["inv"][r[seen], c[seen]].astype(np.float64)) - np.log(pb[inside, 2][seen])
+    return diff, len(diff) / len(rows)
+
+
+def chain_scales(views, camera, rays):
+    """Log scale of every frame's depth relative to the frames next to it, from the places they share.
+
+    Returns (scales, linked): linked[k] says whether frame k shares enough with any other frame.
+    """
+    n = len(views)
+    pairs, values, weights = [], [], []
+    for a in range(n):
+        for b in range(a + 1, min(n, a + 1 + CHAIN_REACH)):
+            ab, share_ab = _scale_offset(views[a], views[b], camera, rays)
+            ba, share_ba = _scale_offset(views[b], views[a], camera, rays)
+            if min(len(ab), len(ba)) < CHAIN_SAMPLES:
+                continue
+            spread = sum(float(np.subtract(*np.percentile(d, (75, 25)))) for d in (ab, ba)) / 2.0
+            pairs.append((a, b))
+            values.append(float(np.median(ab) - np.median(ba)) / 2.0)
+            weights.append(min(share_ab, share_ba) / (0.02 + spread))
+    linked = np.zeros(n, bool)
+    if not pairs:
+        return np.zeros(n), linked
+    lhs = np.zeros((len(pairs), n))
+    for i, (a, b) in enumerate(pairs):
+        lhs[i, a], lhs[i, b] = -1.0, 1.0
+        linked[[a, b]] = True
+    values, weights = np.array(values), np.array(weights)
+    w = weights
+    for _ in range(20):
+        root = np.sqrt(w)
+        x = np.linalg.lstsq(lhs * root[:, None], values * root, rcond=None)[0]
+        w = weights * _huber(lhs @ x - values, 0.03)
+    return x - np.median(x), linked
+
+
+def _track_scale():
+    """The module track_scale next to this file (the worker runs without the package)."""
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "track_scale.py")
+    spec = importlib.util.spec_from_file_location("autotrack_track_scale", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def steady_scale(views, preds, frames, points, ranges, camera, rays, track):
+    """Take a lasting change of the scale out of the camera solve.
+
+    `track` holds the whole solved path (frames, rot world to camera, centers) and the solve
+    error. Returns None when the solve stays as it is, else (corrected solve, key frames,
+    views, skipped) with the corrected solve as track_scale.rescale gives it.
+    """
+    ts = _track_scale()
+    if len(views) < 2 * ts.MIN_SIDE:
+        return None
+    scales, linked = chain_scales(views, camera, rays)
+    if not linked.all():
+        info("the scale of the camera solve is not checked: some key frames share too little with the others")
+        return None
+    counts = [len(vw["z"]) for vw in views]
+    numbers = [vw["frame"] for vw in views]
+    found, unsure = ts.find_jumps(scales, counts)
+    jumps = []
+    for jump in found:
+        if ts.loosely_tied(ranges, numbers[jump["first"]], numbers[jump["last"]]):
+            jumps.append(jump)
+        else:
+            unsure.append(dict(jump, why="many points connect both sides"))
+
+    def told(jump):
+        return "the scale of the camera solve changes by %+.0f%% between frames %d and %d" % (
+            100.0 * (math.exp(jump["jump"]) - 1.0), numbers[jump["first"]], numbers[jump["last"]])
+
+    for jump in unsure:
+        info("%s: left as it is (%s)" % (told(jump), jump["why"]))
+    if not jumps:
+        return None
+    at = {int(frame): k for k, frame in enumerate(track["frames"])}
+    if (ranges <= 0).any() or any(item["frame"] not in at for item in frames):
+        info("%s: left as it is (the frames of the points are not known)" % told(jumps[0]))
+        return None
+    factor = np.interp(track["frames"], numbers, ts.correction(scales, counts, jumps))
+    try:
+        solve = ts.rescale(track["frames"], track["rot"], track["centers"], points, ranges, factor, camera.fx,
+                           float(track["error"]))
+    except np.linalg.LinAlgError:
+        solve = None
+    why = "the corrected path does not fit the footage"
+    if solve is not None:
+        keep, items = solve["keep"], []
+        for item in frames:
+            k = at[item["frame"]]
+            items.append(dict(item, rot=solve["rot"][k].tolist(),
+                              trans=(-solve["rot"][k] @ solve["centers"][k]).tolist()))
+        again, skipped = first_scales(preds, items, solve["points"][keep], ranges[keep], camera,
+                                      np.random.default_rng(1234))
+        # Checked with the depth once more: no key frame lost and no such change left.
+        if len(again) >= len(views):
+            after, linked = chain_scales(again, camera, rays)
+            left = sum(len(group) for group in ts.find_jumps(after, [len(vw["z"]) for vw in again]))
+            if linked.all() and left <= len(unsure):
+                for jump in jumps:
+                    info("%s: corrected, %d of %d points dropped, solve error %.3f -> about %.3f px" % (
+                        told(jump), (~keep).sum(), len(keep), float(track["error"]), solve["error"]))
+                return solve, items, again, skipped
+        why = "the depth does not confirm the correction"
+    for jump in jumps:
+        info("%s: left as it is (%s)" % (told(jump), why))
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -1777,6 +1912,14 @@ def main():
     # 1. Depth of every key frame, scaled to its own solved points.
     preds, images = predict_all(model, frames, folder, work_w, work_h)
     views, skipped = first_scales(preds, frames, points, ranges, camera, rng)
+    solve = None
+    if job.get("track") and ranges is not None:
+        fixed = steady_scale(views, preds, frames, points, ranges, camera, rays,
+                             np.load(os.path.join(folder, job["track"])))
+        if fixed is not None:
+            solve, frames, views, skipped = fixed
+            np.savez(os.path.join(folder, "steady_track.npz"), rot=solve["rot"], centers=solve["centers"],
+                     points=solve["points"], keep=solve["keep"])
     for frame, reason in skipped:
         info("frame %d skipped: %s" % (frame, reason))
     if len(views) < 2:
@@ -1941,6 +2084,7 @@ def main():
     summary = {
         "views": len(views), "skipped": len(skipped), "vertices": int(len(verts)), "faces": int(len(quads)),
         "voxel": voxel, "truncation": kappa, "error": joint.point_error, "agreement": joint.agreement_error,
+        "track_error": solve["error"] if solve else None,
         "gpu": model.gpu, "seconds": time.time() - t0,
     }
     print("AT_DONE " + json.dumps(summary), flush=True)

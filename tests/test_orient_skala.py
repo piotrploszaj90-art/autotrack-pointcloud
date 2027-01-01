@@ -1,15 +1,15 @@
-"""Skala orientacji sceny bez wykrytej podłogi (S1).
+"""Scene orientation scale without detected floor (S1).
 
-Testy ładują prawdziwy ``scene_setup.py`` bez Blendera, podstawiając tylko atrapy
-``bpy`` i ``mathutils`` (jak w testach ``test_read_model.py``). Sprawdzają:
+Tests load the real ``scene_setup.py`` without Blender, mocking only
+``bpy`` and ``mathutils`` (as in ``test_read_model.py``). They verify:
 
-* scena w jednostkach x1 i x100 daje tę samą scenę w metrach,
-* mediana odległości punktów od średniej kamery wynosi 3 m,
-* pozycja pierwszej kamery nad przybliżoną podłogą skaluje się razem ze sceną,
-* NaN/Inf i zerowa mediana nie wysadzają skali (wraca 1.0),
-* wyłączone ``use_camera_height`` zostawia skalę 1.0 i stary komunikat,
-* statyw nie dostaje nowej skali,
-* ``fit_clipping`` uwzględnia skalę roota.
+* a scene in x1 and x100 units results in the same scene in meters,
+* the median distance of points from the camera average is 3 m,
+* the position of the first camera above the approximate floor scales with the scene,
+* NaN/Inf and zero median do not break the scale (falls back to 1.0),
+* disabled ``use_camera_height`` leaves the scale at 1.0 and displays the old message,
+* the tripod does not receive a new scale,
+* ``fit_clipping`` considers the root scale.
 """
 
 import importlib.util
@@ -39,7 +39,7 @@ MANAGED = [
 
 
 def _install_scene_setup():
-    """Załaduj prawdziwy scene_setup z atrapami bpy/mathutils. Zwraca moduł."""
+    """Load real scene_setup with bpy/mathutils mocks. Returns the module."""
     atrapa_bpy.install()
 
     package = types.ModuleType(PKG_NAME)
@@ -72,7 +72,7 @@ class _Root:
 
 
 def _scene(factor=1.0, count=60, seed=7):
-    """Pokój w jednostkach rekonstrukcji; factor=100 to ta sama scena x100."""
+    """Room in reconstruction units; factor=100 is the same scene x100."""
     rng = np.random.default_rng(seed)
     points = np.column_stack([
         rng.uniform(-4.0, 4.0, count),
@@ -139,7 +139,7 @@ class OrientSkalaTest(unittest.TestCase):
         r100, _, p100, c100, up100 = self._orient(factor=100.0)
         m1, m100 = _matrix(r1), _matrix(r100)
 
-        # Skala rekonstrukcji różni się 100-krotnie, ale świat w metrach jest ten sam.
+        # Reconstruction scale differs by 100x, but the world in meters is the same.
         self.assertAlmostEqual(_root_scale(m100), _root_scale(m1) / 100.0, places=9)
         np.testing.assert_allclose(_apply(m1, p1), _apply(m100, p100), rtol=1e-7, atol=1e-6)
         np.testing.assert_allclose(_apply(m1, c1), _apply(m100, c100), rtol=1e-7, atol=1e-6)
@@ -151,8 +151,8 @@ class OrientSkalaTest(unittest.TestCase):
             median = np.median(np.linalg.norm(wp - wc.mean(axis=0), axis=1))
             self.assertAlmostEqual(float(median), 3.0, places=5)
 
-        # Pierwsza kamera nad przybliżoną podłogą ma tę samą wysokość w metrach
-        # i skaluje się razem ze sceną (nie jest sztywno trzymana na camera_height).
+        # Both cameras are above the approximate floor at the same height in meters
+        # and scale with the scene (they are not rigidly fixed to camera_height).
         h1 = float(_apply(m1, c1[0])[2])
         h100 = float(_apply(m100, c100[0])[2])
         self.assertGreater(h1, 0.0)
@@ -176,7 +176,7 @@ class OrientSkalaTest(unittest.TestCase):
         self.assertEqual(text, "Tripod shot: oriented by camera")
 
     def test_domyslne_wykrywanie_podlogi_bez_podlogi_też_skaluje(self):
-        # Mniej niż 12 punktów: find_floor nie odpala, ale to wciąż gałąź „nie znaleziono”.
+        # Less than 12 points: find_floor doesn't trigger, but it's still the "not found" branch.
         scene = _scene(factor=10.0, count=10)
         settings = _Settings(detect_floor=True)
         root, text, points, cameras, _ = self._orient(settings=settings, scene=scene)
@@ -200,7 +200,7 @@ class OrientSkalaTest(unittest.TestCase):
         matrix = _matrix(root)
         self.assertTrue(np.all(np.isfinite(matrix)))
         self.assertIn("approximate scale", text)
-        # Dobre punkty nadal dają medianę 3 m.
+        # Good points still result in a median of 3 m.
         good = points[np.all(np.isfinite(points), axis=1)]
         world_good = _apply(matrix, good)
         world_cams = _apply(matrix, cameras)
@@ -227,7 +227,7 @@ class OrientSkalaTest(unittest.TestCase):
     def test_pomocnicza_funkcja_skali(self):
         cameras = np.zeros((1, 3))
         points = np.column_stack([np.arange(1.0, 10.0), np.zeros(9), np.zeros(9)])
-        # Odległości 1..9, mediana 5 -> skala 3/5.
+        # Distances 1..9, median 5 -> scale 3/5.
         self.assertAlmostEqual(self.ss.no_floor_scale(points, cameras), 0.6, places=9)
         self.assertAlmostEqual(
             self.ss.no_floor_scale(points * 100.0, cameras * 100.0), 0.006, places=9)
@@ -281,7 +281,7 @@ class OrientSkalaTest(unittest.TestCase):
         cam1, cam3 = _Cam(), _Cam()
         self.ss.fit_clipping(cam1, _Root(1.0), points, cameras)
         self.ss.fit_clipping(cam3, _Root(3.0), points, cameras)
-        # max odległość = 1000 -> clip_end = max(1000, 4*1000*skala)
+        # max distance = 1000 -> clip_end = max(1000, 4*1000*scale)
         self.assertAlmostEqual(cam1.clip_end, 4000.0, places=5)
         self.assertAlmostEqual(cam3.clip_end, 12000.0, places=5)
         self.assertGreater(cam3.clip_start, 0.0)

@@ -1,4 +1,4 @@
-"""Testy read_model/_model_strength na uszkodzonym modelu COLMAP (bez Blendera)."""
+"""Tests for read_model/_model_strength on a corrupted COLMAP model (no Blender)."""
 
 import importlib.util
 import os
@@ -20,7 +20,7 @@ for path in (SRC, TESTS):
 
 import atrapa_bpy  # noqa: E402
 
-# Wspólna atrapa bpy/mathutils (jak w pozostałych testach bez Blendera).
+# Common bpy/mathutils mock (as in other non-Blender tests).
 atrapa_bpy.install()
 
 pkg = types.ModuleType("autotrack_pointcloud")
@@ -92,7 +92,7 @@ class ReadModelTests(unittest.TestCase):
                          "# Image list\n"
                          "1 1 0 0 0 0 0 0 1 frame1.png\n"
                          "10 20 1\n"
-                         "2 1 0 0 0 0.1 0 0 1 frame2.png\n",  # brak linii punktów
+                         "2 1 0 0 0 0.1 0 0 1 frame2.png\n",  # missing point line
                          "# 3D point list\n"
                          "1 0 0 5 255 0 0 0.5 1 0\n")
             with self.assertRaises(colmap_engine.PipelineError) as ctx:
@@ -132,7 +132,7 @@ class ReadModelTests(unittest.TestCase):
         try:
             _write_model(tmp,
                          "1 SIMPLE_PINHOLE 1920 1080 1000 960 540\n",
-                         "# Image list\n1 1 0 0 0 0 0 0 1 frame1.png\n",  # brak linii punktów
+                         "# Image list\n1 1 0 0 0 0 0 0 1 frame1.png\n",  # missing point line
                          "# 3D point list\n")
             with self.assertRaises(colmap_engine.PipelineError) as ctx:
                 colmap_engine._model_strength(tmp)

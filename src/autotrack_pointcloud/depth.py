@@ -897,6 +897,14 @@ class DepthPipeline:
             "fusion": {"detail": s.depth_detail, "range": s.depth_range},
             "output": "mesh.npz",
         }
+        keys = scene_setup.camera_keys(s.camera_object) if s.result_engine == 'COLMAP' else None
+        if keys is not None:
+            # The whole path, to take a jump of its scale out. Blender cameras look along -Z with +Y up.
+            at, turns, centers = keys
+            np.savez(os.path.join(self.workspace, "track.npz"), frames=at - self.clip.frame_start + 1,
+                     rot=np.transpose(turns @ np.diag([1.0, -1.0, -1.0]), (0, 2, 1)), centers=centers,
+                     error=s.result_error)
+            job["track"] = "track.npz"
         job_path = os.path.join(self.workspace, "job.json")
         with open(job_path, "w", encoding="utf-8") as fh:
             json.dump(job, fh)
@@ -949,6 +957,12 @@ class DepthPipeline:
         verts, quads, colors = data["verts"], data["quads"], data["colors"]
         if len(quads) == 0:
             raise PipelineError(tr("Depth mesh came out empty"))
+        steady = result.get("track_error") is not None
+        if steady:
+            fixed = np.load(os.path.join(self.workspace, "steady_track.npz"))
+            turns = np.transpose(fixed["rot"], (0, 2, 1)) @ np.diag([1.0, -1.0, -1.0])
+            scene_setup.replace_track(self.scene, self.clip, s, turns, fixed["centers"], fixed["points"], fixed["keep"])
+            s.result_error = result["track_error"]
         set_depth_mesh(self.scene, self.clip, s, verts, quads, colors)
         turned = 0.0
         if getattr(s, "upright_refine_depth", True):
@@ -966,6 +980,8 @@ class DepthPipeline:
             100.0 * result.get("agreement", result["error"]))
         if turned:
             s.depth_message += tr(", upright corrected by %.1f°") % turned
+        if steady:
+            s.depth_message += tr(", scale jump of the camera path corrected")
         if _GPU_SKIP_FREE_MB is not None:
             s.depth_message += tr(" GPU is busy (%d MB free): CPU was used. Close other programs to speed up") % round(_GPU_SKIP_FREE_MB)
         self.summary = tr("Depth Mesh: %s, solved points %.1f%% (%s, %.0f s)") % (

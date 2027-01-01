@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Czytelny komunikat przy braku miejsca lub błędzie pliku (bez Blendera i COLMAP-a)."""
+"""Readable message on disk space/file errors (no Blender/COLMAP)."""
 
 import contextlib
 import errno
@@ -16,7 +16,7 @@ BRAK_MIEJSCA = ("Out of disk space. Free up space or select a different working 
 
 
 def _load_operators():
-    """Wczytaj operators.py na atrapach bpy i modułów dodatku, bez ruszania środowiska innych testów."""
+    """Load operators.py with mocks for bpy and addon modules, without affecting other tests."""
     bpy = types.ModuleType("bpy")
     bpy.types = types.SimpleNamespace(Operator=type("Operator", (), {}))
     bpy.props = types.ModuleType("bpy.props")
@@ -95,7 +95,7 @@ def _raise_oserror(err):
 
 class BladDyskuTest(unittest.TestCase):
     def _op(self, cls, error, cleanup_name, begin=None):
-        """Operator z atrapą sprzątania i raportowania."""
+        """Operator with cleaning and reporting mocks."""
         op = object.__new__(cls)
         cleaned = []
         reports = []

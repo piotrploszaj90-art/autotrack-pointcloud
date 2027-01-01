@@ -7,7 +7,7 @@ import re
 
 import bpy
 import numpy as np
-from mathutils import Matrix
+from mathutils import Matrix, Quaternion
 
 from .i18n import tr
 from . import geometry
@@ -957,6 +957,61 @@ def build_cloud(scene, clip, s):
     del tracks
     set_cloud(scene, clip, s, pos, err, colors, ranges=ranges)
     return count
+
+
+def _track_curves(cam_ob):
+    """Location and rotation curves of a camera keyed for both on the same frames, or None."""
+    data = cam_ob.animation_data
+    if data is None or data.action is None or cam_ob.rotation_mode != 'QUATERNION':
+        return None
+    found = {(fc.data_path, fc.array_index): fc for fc in _fcurves_of(data.action)}
+    curves = [found.get(("location", k)) for k in range(3)] + [
+        found.get(("rotation_quaternion", k)) for k in range(4)]
+    if any(fc is None or len(fc.keyframe_points) != len(curves[0].keyframe_points) for fc in curves):
+        return None
+    return curves
+
+
+def camera_keys(cam_ob):
+    """Keyframed camera (COLMAP engine) relative to the root: scene frames (n,), rotations
+    (n, 3, 3), positions (n, 3); None when it is not keyed on whole frames."""
+    curves = _track_curves(cam_ob)
+    if curves is None:
+        return None
+    keys = np.empty((len(curves), 2 * len(curves[0].keyframe_points)), dtype=np.float32)
+    for fc, row in zip(curves, keys):
+        fc.keyframe_points.foreach_get("co", row)
+    frames, values = keys[:, ::2], keys[:, 1::2].astype(np.float64)
+    if not (frames == frames[0].round()).all():
+        return None
+    rot = np.array([Quaternion(q).normalized().to_matrix() for q in values[3:].T])
+    return frames[0].astype(np.int64), rot, values[:3].T
+
+
+def replace_track(scene, clip, s, rot, centers, points, keep):
+    """New place for every camera key and every cloud point (COLMAP engine); points not in `keep` go."""
+    quats = []
+    for matrix in rot:
+        quat = Matrix(matrix.tolist()).to_quaternion()
+        if quats and quats[-1].dot(quat) < 0.0:
+            quat.negate()
+        quats.append(quat)
+    values = np.column_stack([centers, np.array([tuple(quat) for quat in quats])])
+    for fc, column in zip(_track_curves(s.camera_object), values.T):
+        co = np.empty(2 * len(column), dtype=np.float32)
+        fc.keyframe_points.foreach_get("co", co)
+        co[1::2] = column
+        fc.keyframe_points.foreach_set("co", co)
+        fc.update()
+    frames = camera_keys(s.camera_object)[0] - clip.frame_start + 1
+    _, err, colors, dense = read_cloud(s.cloud_object.data)
+    ranges = read_ranges(s.cloud_object.data)
+    set_cloud(scene, clip, s, points[keep].astype(np.float32), err[keep], None if colors is None else colors[keep],
+              dense[keep], solver=False, ranges=ranges[keep])
+    s.result_points = int(keep.sum())
+    set_path(scene, clip, s, centers, solver=False, up=rot[:, :, 1], forward=-rot[:, :, 2], frames=frames)
+    fit_clipping(s.camera_object.data, s.root_object, points[keep], centers)
+    scene.frame_set(scene.frame_current)
 
 
 def build_path(scene, clip, s):

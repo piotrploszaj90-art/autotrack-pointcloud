@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Testy czystej funkcji zawijania długich napisów w panelu."""
+"""Tests for the pure function that wraps long text in the panel."""
 
 import ast
 import unittest
@@ -7,6 +7,7 @@ from pathlib import Path
 
 
 def _zaladuj_funkcje():
+    """Load functions from UI file for testing."""
     zrodlo = (Path(__file__).resolve().parents[1] / "src/autotrack_pointcloud/ui.py").read_text(encoding="utf-8")
     drzewo = ast.parse(zrodlo)
     kawalki = []
@@ -51,7 +52,7 @@ class TestDlugiNapis(unittest.TestCase):
                 self.calls.append(kw)
 
         class FakeRegion:
-            width = 120  # wąsko -> wymusi zawinięcie
+            width = 120  # narrow -> forces wrapping
 
         class FakePrefs:
             class view:
@@ -69,6 +70,7 @@ class TestDlugiNapis(unittest.TestCase):
             self.assertNotIn("icon", call)
 
     def test_brak_ikony(self):
+        """No icon."""
         class FakeLayout:
             def __init__(self):
                 self.calls = []

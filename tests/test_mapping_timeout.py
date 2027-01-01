@@ -1,4 +1,4 @@
-"""Test limitu czasu mappingu (bez Blendera, bez prawdziwego COLMAP-a)."""
+"""Tests for mapping timeout (no Blender, no real COLMAP)."""
 
 import importlib.util
 import os
@@ -19,7 +19,7 @@ for path in (SRC, TESTS):
 
 import atrapa_bpy  # noqa: E402
 
-# Wspólna, kompletna atrapa bpy (bpy.app.background potrzebne w _run).
+# Common, complete bpy mock (bpy.app.background is needed in _run).
 atrapa_bpy.install()
 
 pkg = types.ModuleType("autotrack_pointcloud")
@@ -53,7 +53,7 @@ spec.loader.exec_module(colmap_engine)
 
 def _fake_model(folder, n_images):
     os.makedirs(folder, exist_ok=True)
-    # minimalny images.bin: 8 bajtów z liczbą obrazów
+    # min images.bin: 8 bytes with the number of images
     with open(os.path.join(folder, "images.bin"), "wb") as fh:
         fh.write(int(n_images).to_bytes(8, "little"))
 
@@ -248,7 +248,7 @@ class MappingTimeoutTests(unittest.TestCase):
 
 
     def test_limit_only_for_first_try_when_global_in_tries(self):
-        # punkt 1: mapping_default/mapping_relaxed nie dostają limitu; bez global też nie.
+        # mapping_default/mapping_relaxed don't get the limit; neither does global.
         tmp = tempfile.mkdtemp(prefix="mt_")
         old_env = os.environ.get("AT_COLMAP_DEFAULT_INIT")
         os.environ["AT_COLMAP_DEFAULT_INIT"] = "1"
@@ -286,7 +286,7 @@ class MappingTimeoutTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_normal_error_ignores_partial_model(self):
-        # punkt 2: zwykły błąd (nie timeout) nie może użyć częściowego modelu z dysku.
+        # normal error (not timeout) cannot use a partial model from disk.
         tmp = tempfile.mkdtemp(prefix="mt_")
         old_env = os.environ.get("AT_COLMAP_DEFAULT_INIT")
         os.environ["AT_COLMAP_DEFAULT_INIT"] = "1"
@@ -332,7 +332,7 @@ class MappingTimeoutTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_timeout_partial_then_retry_without_limit_takes_larger(self):
-        # punkt 3: timeout+częściowy < enough, global zawodzi -> retry bez limitu, bierze większy.
+        # timeout+partial < enough, global fails -> retry without limit, takes larger.
         tmp = tempfile.mkdtemp(prefix="mt_")
         old_env = os.environ.get("AT_COLMAP_DEFAULT_INIT")
         os.environ["AT_COLMAP_DEFAULT_INIT"] = "1"

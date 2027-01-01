@@ -50,6 +50,8 @@ POLISH = {
         "%s: niepobrany (%d MB)",
     "%s triangles, %d frames, spread %.1f%%":
         "%s trójkątów, %d klatek, rozrzut %.1f%%",
+    "%s: downloaded":
+        "%s: pobrany",
     ", follows the markers":
         ", śledzi znaczniki",
     ", scale jump of the camera path corrected":
@@ -624,6 +626,8 @@ POLISH = {
         "Za mało miejsca na dysku dla %s (wolne %d MB, potrzeba około %d MB)",
     "Not enough disk space for the CUDA runtime (%d MB free, about %d MB needed)":
         "Za mało miejsca na dysku dla środowiska CUDA (wolne %d MB, potrzeba około %d MB)",
+    "Nuke, Houdini, Maya, Cinema 4D":
+        "Nuke, Houdini, Maya, Cinema 4D",
     "Number of extra features detected on every key frame. Only the ones that triangulate precisely end up in the point cloud":
         "Liczba dodatkowych cech wykrywanych na każdej klatce kluczowej. Tylko te, które triangulują precyzyjnie, trafiają do chmury punktów",
     "Number of frames the extra points are tracked in each direction. 0 picks the range automatically from the camera motion":

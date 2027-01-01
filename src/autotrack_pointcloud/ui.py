@@ -150,7 +150,7 @@ def _draw_run(layout, context, clip, step):
             col.separator()
             _dlugi_napis(col, tr("Lens: %.1f mm, 35 mm equivalent") % s.result_focal_eq, 'CAMERA_DATA', context)
             _dlugi_napis(col, tr("Probably: ") + tr(s.result_lens), 'NONE', context)
-            _dlugi_napis(col, s.result_distortion, 'NONE', context)
+            _dlugi_napis(col, tr(s.result_distortion), 'NONE', context)
             if s.result_device:
                 _dlugi_napis(col, tr("Device from file: ") + s.result_device, 'NONE', context)
         if s.result_error > 1.0:

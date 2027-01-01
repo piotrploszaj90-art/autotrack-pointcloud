@@ -490,7 +490,7 @@ class AutoTrackPreferences(bpy.types.AddonPreferences):
                 depth.runtime_size_mb(), tr(", with the NVIDIA CUDA libraries") if nvidia else ""), icon='ERROR')
         for key, info in depth.MODELS.items():
             if depth.model_ready(key):
-                col.label(text="%s: pobrany" % info["label"], icon='CHECKMARK')
+                col.label(text=tr("%s: downloaded") % info["label"], icon='CHECKMARK')
             else:
                 col.label(text=tr("%s not downloaded (%d MB)") % (info["label"], info["size_mb"]), icon='DOT')
         if RunState.running:

@@ -375,7 +375,7 @@ class TestWalls(unittest.TestCase):
 
 
 def _ceiling_walls_room(rng, floor=False, ceiling=True, table=False):
-    """Pokoj 4x5x2.5 z wybranymi plytami: podloga, sufit, blat stolu."""
+    """Room 4x5x2.5 with selected plates: floor, ceiling, table top."""
     parts = []
     if floor:
         parts.append(_patch(rng, [0, 0, 0], [1, 0, 0], [0, 1, 0],
@@ -440,7 +440,7 @@ class CeilingWithoutFloorTests(unittest.TestCase):
 
 
 class TestFurnitureFronts(unittest.TestCase):
-    """W5: fronty szaf/drzwi przed ścianą dostają kind="front", ale nic się nie usuwa."""
+    """W5: Cabinet/door fronts in front of the wall get kind="front", but nothing is removed."""
 
     def _kinds(self, res):
         return [s["kind"] for s in res]
@@ -454,7 +454,7 @@ class TestFurnitureFronts(unittest.TestCase):
     def test_wardrobe_60cm_in_front_of_wall_is_front(self):
         rng = np.random.default_rng(2024)
         pts, nrm, info = _room_data(rng)
-        # Front szafy 1.2 x 2.4 m, 60 cm przed ścianą x=0, równoległy do niej.
+        # Wardrobe front 1.2 x 2.4 m, 60 cm in front of wall x=0, parallel to it.
         fp, fn = _patch(rng, [0.6, 1.9, 0.05], [0, 1, 0], [0, 0, 1],
                         1.2, 2.4, [1, 0, 0], 4000)
         res = walls.find_surfaces(np.concatenate([pts, fp]),
@@ -462,10 +462,10 @@ class TestFurnitureFronts(unittest.TestCase):
         self.assertEqual(len(self._fronts(res)), 1, self._kinds(res))
         self.assertEqual(len(self._walls(res)), 4, self._kinds(res))
         front = self._fronts(res)[0]
-        # Płaszczyzna frontu leży przy x ~= 0.6 i jest równoległa do wall_x0.
+        # Front plane is at x ~= 0.6 and is parallel to wall_x0.
         self.assertGreater(abs(float(front["normal"][0])), 0.9)
         self.assertLess(abs(float(front["normal"] @ np.array([0.6, 2.0, 1.2])) + front["d"]), 0.05)
-        # Oryginalne cztery ściany nadal są wall na swoich miejscach.
+        # Original four walls are still classified as walls in their places.
         tw = TestWalls()
         tw._assert_matches(res, info, ["wall_x0", "wall_xw", "wall_y0", "wall_yl"])
 
@@ -483,13 +483,13 @@ class TestFurnitureFronts(unittest.TestCase):
         self.assertEqual(self._fronts(res), [])
         corridor = self._walls(res)
         self.assertEqual(len(corridor), 2, self._kinds(res))
-        # Ściany naprzeciw siebie mają przeciwne normalne (obie zorientowane do korytarza).
+        # Opposite walls have opposite normals (both oriented towards the corridor).
         self.assertLess(float(corridor[0]["normal"] @ corridor[1]["normal"]), -0.9)
 
     def test_doorway_pieces_of_one_wall_both_stay_wall(self):
         rng = np.random.default_rng(12)
-        # Dwa płaty tej samej ściany po bokach otworu drzwiowego (x 0..1.4 i 2.3..4),
-        # prawy w ościeżu odsunięty o 30 cm: nie zasłaniają się wzajemnie.
+        # Two parts of the same wall on either side of the doorway (x 0..1.4 and 2.3..4),
+        # right one in the reveal offset by 30 cm: they do not obscure each other.
         parts = [
             _patch(rng, [0, 0, 0], [1, 0, 0], [0, 1, 0], 4.0, 5.0, [0, 0, 1], 10000),
             _patch(rng, [0, 0, 0], [1, 0, 0], [0, 0, 1], 1.4, 2.5, [0, 1, 0], 4000),
@@ -501,8 +501,8 @@ class TestFurnitureFronts(unittest.TestCase):
         self.assertEqual(self._fronts(res), [], self._kinds(res))
         self.assertEqual(len(self._walls(res)), 2, self._kinds(res))
 
-        # Dwa nakładające się kawałki jednej ściany odsunięte tylko o kilkanaście cm
-        # też nie są frontem: za mały odstęp, żeby uznać je za szafę.
+        # Two overlapping pieces of one wall offset only by a dozen or so cm
+        # are also not a front: interval is too small to consider them a wardrobe.
         rng2 = np.random.default_rng(13)
         overlap = [
             _patch(rng2, [0, 0, 0], [1, 0, 0], [0, 1, 0], 5.0, 2.5, [0, 1, 0], 9000),
@@ -523,9 +523,9 @@ class TestFurnitureFronts(unittest.TestCase):
         self.assertEqual(len(self._walls(res)), 4)
 
     def test_front_kinds_are_scale_invariant(self):
-        # Ta sama scena z szafą przeskalowana 0.1x i 10x (normalne bez zmian):
-        # progi są względne do wysokości sceny i tolerancji, więc rodzaje płaszczyzn
-        # muszą zostać identyczne.
+        # Same scene with a wardrobe scaled 0.1x and 10x (normals unchanged):
+        # thresholds are relative to scene height and tolerance, so surface types
+        # must stay identical.
         rng = np.random.default_rng(2024)
         pts, nrm, _ = _room_data(rng)
         fp, fn = _patch(rng, [0.6, 1.9, 0.05], [0, 1, 0], [0, 0, 1],
@@ -543,7 +543,7 @@ class TestFurnitureFronts(unittest.TestCase):
 class LoneSurfaceOrientationTests(unittest.TestCase):
     def test_lone_ceiling_is_ceiling_not_floor(self):
         rng = np.random.default_rng(7)
-        # Sam sufit: normalne punktów w dół (ku kamerze/pokojowi).
+        # Lone ceiling: normals point downwards (towards the camera/room).
         pts, nrm = _patch(rng, [0, 0, 2.5], [1, 0, 0], [0, 1, 0],
                           4.0, 5.0, [0, 0, -1], 12000, flip_frac=0.0)
         res = walls.find_surfaces(pts, nrm)
@@ -555,7 +555,7 @@ class LoneSurfaceOrientationTests(unittest.TestCase):
 
     def test_lone_floor_stays_floor(self):
         rng = np.random.default_rng(8)
-        # Sama podłoga: normalne punktów w górę.
+        # Lone floor: normals point upwards.
         pts, nrm = _patch(rng, [0, 0, 0.0], [1, 0, 0], [0, 1, 0],
                           4.0, 5.0, [0, 0, 1], 12000, flip_frac=0.0)
         res = walls.find_surfaces(pts, nrm)
@@ -567,7 +567,7 @@ class LoneSurfaceOrientationTests(unittest.TestCase):
 
     def test_lone_mixed_normals_stays_floor(self):
         rng = np.random.default_rng(9)
-        # Normalne mieszane 50/50: dawne zachowanie, zostaje podłoga.
+        # Mixed normals 50/50: former behavior, stays floor.
         pts, nrm = _patch(rng, [0, 0, 0.0], [1, 0, 0], [0, 1, 0],
                           4.0, 5.0, [0, 0, 1], 12000, flip_frac=0.5)
         res = walls.find_surfaces(pts, nrm)
@@ -577,7 +577,7 @@ class LoneSurfaceOrientationTests(unittest.TestCase):
 
     def test_single_vertical_wall_no_warnings(self):
         rng = np.random.default_rng(10)
-        # Tylko pionowa ściana, brak punktów poziomych: ma wyjść bez NaN/ostrzeżeń.
+        # Only vertical wall, no horizontal points: should come out without NaN/warnings.
         pts, nrm = _patch(rng, [0, 0, 0], [0, 1, 0], [0, 0, 1],
                           4.0, 2.5, [1, 0, 0], 12000, flip_frac=0.0)
         with warnings.catch_warnings():

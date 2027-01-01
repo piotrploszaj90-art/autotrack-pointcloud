@@ -1,4 +1,4 @@
-"""P10: klatki z małą liczbą punktów, które po wygładzeniu dalej leżą poza torem, są uzupełniane z sąsiadów."""
+"""P10: Frames with few points that remain off-track after smoothing are interpolated from neighbors."""
 
 import os
 import sqlite3
@@ -67,7 +67,7 @@ class UncertainFramesTests(unittest.TestCase):
 
 
 def _film(jumps):
-    """120 klatek po 30 punktów; `jumps` przesuwa kamerę rozwiązania razem z jej punktami."""
+    """120 frames with 30 points; `jumps` shifts the solution camera and its points."""
     frames, data, matrices, counts, path, _ = scene._make_scene(n=120)
     for frame, jump in jumps.items():
         name = "f_%06d.png" % frame
@@ -82,7 +82,7 @@ def _film(jumps):
 
 
 def _write_database(folder, cameras):
-    """Baza jak z COLMAP-a: każda klatka dopasowana do 6 następnych, punkty obrazu widziane z `cameras`."""
+    """COLMAP-like database: each frame matched to the next 6, image points seen from `cameras`."""
     xyz = np.random.default_rng(5).uniform((-3.0, -4.0, 5.0), (3.0, 4.0, 7.0), (60, 3))
     con = sqlite3.connect(os.path.join(folder, "database.db"))
     con.execute("CREATE TABLE images (image_id INTEGER, name TEXT)")
@@ -102,7 +102,7 @@ def _write_database(folder, cameras):
 
 class SmoothReliableTests(unittest.TestCase):
     def _run(self, jumps, real=(), database=True):
-        """`real`: klatki, w których kamera naprawdę skoczyła (tak mówią dopasowania)."""
+        """`real`: frames where the camera actually jumped (according to matches)."""
         frames, data, matrices, counts, path = _film(jumps)
         p, before, _ = scene._run(frames, data, matrices, counts)
         folder = tempfile.TemporaryDirectory()
@@ -117,7 +117,7 @@ class SmoothReliableTests(unittest.TestCase):
     def test_wrong_cameras_leave_the_path(self):
         jumps = {50: (0.0, 0.6, 0.3), 51: (0.0, -0.6, 0.3), 70: (0.3, 0.5, 0.0)}
         p, data, path, before, kept, after, dropped = self._run(jumps)
-        # Bez odrzucania ta klatka zostaje daleko od toru.
+        # Without dropping, this frame stays far from the path.
         self.assertGreater(np.linalg.norm(before[49][:3, 3] - path[49]), 0.1)
         self.assertEqual(dropped, [50, 51, 70])
         self.assertEqual(len(kept), 117)
@@ -142,7 +142,7 @@ class SmoothReliableTests(unittest.TestCase):
         self.assertEqual(dropped, [50])
         own, every = (p._final_error(data, kept, after, filled=f) for f in (False, True))
         self.assertLess(own, 0.345)
-        self.assertGreater(every, own + 0.1)  # punkty klatki 50 pasują tylko do jej złej kamery
+        self.assertGreater(every, own + 0.1)  # frame 50 points only match its bad camera
 
     def test_median_of_the_filled_frames_ignores_one_point_at_the_camera(self):
         frames, data, matrices, _counts, _path = _film({})
@@ -153,7 +153,7 @@ class SmoothReliableTests(unittest.TestCase):
         plain = p._filled_median(data, kept, cameras)
         index, xy = data["views"]["f_000050.png"]
         xy = xy.copy()
-        xy[0] += 50000.0  # rzut punktu leżącego prawie w kamerze
+        xy[0] += 50000.0  # projection of a point almost in the camera
         data["views"]["f_000050.png"] = (index, xy)
         self.assertGreater(p._final_error(data, kept, cameras, filled=True), 10.0)
         self.assertLess(abs(p._filled_median(data, kept, cameras) - plain), 0.5)
@@ -176,7 +176,7 @@ class EpipolarTests(unittest.TestCase):
         a, b = (camera_smooth._project(scene.LENS, *camera, xyz)[1] for camera in (first, second))
         self.assertLess(pair_check.epipolar_errors(scene.LENS, first, second, a, b).max(), 1e-3)
         shifted = np.median(pair_check.epipolar_errors(scene.LENS, first, second, a, b + (0.0, 2.0)))
-        self.assertTrue(1.0 < shifted < 2.0, shifted)  # 2 px w poprzek linii, rozłożone na oba obrazy
+        self.assertTrue(1.0 < shifted < 2.0, shifted)  # 2 px across the line, spread over both images
         self.assertEqual(len(pair_check.epipolar_errors(scene.LENS, first, first, a, a)), 0)
 
 

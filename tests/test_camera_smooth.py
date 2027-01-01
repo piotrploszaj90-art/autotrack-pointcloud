@@ -1,4 +1,4 @@
-"""Testy wygładzania ruchu kamery (sam NumPy, bez Blendera)."""
+"""Tests for camera motion smoothing (NumPy only, no Blender)."""
 
 import importlib.util
 import sys
@@ -45,7 +45,7 @@ class SmoothPathTests(unittest.TestCase):
         post = float(np.linalg.norm(out_pos - base, axis=1).mean())
         self.assertLess(post, pre * 0.6)
         self.assertEqual(out_pos.shape, pos.shape)
-        # klatki z dużą liczbą punktów prawie się nie przesuwają
+        # frames with a large number of points hardly move
         counts_many = np.where(np.arange(40) % 4 == 0, 2000.0, 20.0)
         out_pos_many, _ = camera_smooth.smooth_path(frames, pos, quats, counts_many, strength=0.5)
         shift = np.linalg.norm(out_pos_many - pos, axis=1)[::4].mean()
@@ -70,9 +70,9 @@ class SmoothPathTests(unittest.TestCase):
         quats = np.tile(_unit_quat_vec().reshape(1, 4), (13, 1)).astype(np.float64)
         counts = np.full(13, 20.0)
         out_pos, _ = camera_smooth.smooth_path(frames, pos, quats, counts, strength=0.5)
-        # segment 0 ma 10 klatek: przesuwamy pozycje (drganie usuwane)
+        # segment 0 has 10 frames: positions are moved (jitter removed)
         self.assertGreater(float(np.linalg.norm(out_pos[0:10] - pos[0:10], axis=1).mean()), 0.0)
-        # segment 1 ma 3 klatki: pozycje bez zmian
+        # segment 1 has 3 frames: positions unchanged
         self.assertTrue(np.allclose(out_pos[10:13], pos[10:13], atol=1e-12))
 
     def test_quaternion_sign_changes_and_unit_norm(self):
@@ -149,7 +149,7 @@ class SmoothPathTests(unittest.TestCase):
         self.assertTrue(np.allclose(out_quat, ref_quat[np.argsort(sorted_order)], atol=1e-10))
 
     def test_real_point_counts_still_smooth(self):
-        """Liczy się liczba punktów względem typowej w filmie, nie sama w sobie."""
+        """Point count relative to typical, not absolute."""
         frames = np.arange(60)
         base = _arc_positions(frames)
         rng = np.random.default_rng(5)

@@ -22,7 +22,7 @@ for path in (SRC, TESTS):
 
 import atrapa_bpy  # noqa: E402
 
-# Wspólna atrapa bpy/mathutils potrzebna colmap_engine (jak w test_read_model).
+# Common dummy bpy/mathutils needed by colmap_engine (as in test_read_model).
 atrapa_bpy.install()
 
 pkg = types.ModuleType("autotrack_pointcloud")
@@ -68,7 +68,7 @@ ce_spec.loader.exec_module(colmap_engine)
 
 
 # ---------------------------------------------------------------------------
-# Zapis małego modelu w tekście i w formacie binarnym COLMAP 3.x/4.x
+# Saving a small model in text and COLMAP 3.x/4.x binary format
 # ---------------------------------------------------------------------------
 
 def _fmt(v):
@@ -230,7 +230,7 @@ class ModelBinaryTests(unittest.TestCase):
             binf = os.path.join(tmp, "bin")
             _write_text_model(txt, cameras, images, points)
             _write_binary_model(binf, cameras, images, points)
-            # COLMAP 4 dopisuje rigs.bin i frames.bin; odczyt ma je pomijać
+            # COLMAP 4 adds rigs.bin and frames.bin; reading should skip them
             with open(os.path.join(binf, "rigs.bin"), "wb") as fh:
                 fh.write(b"nieczytelne rigi")
             with open(os.path.join(binf, "frames.bin"), "wb") as fh:
@@ -274,7 +274,7 @@ class ModelBinaryTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     model_binary.read_model_bin(cut)
                 self.assertLess(time.perf_counter() - t0, 1.0)
-            # każdy plik osobno: odczyt połówki też ma dać ValueError
+            # each file separately: reading a half should also raise ValueError
             for filename, reader in (
                     ("cameras.bin", model_binary.read_cameras_bin),
                     ("images.bin", model_binary.read_images_bin),
@@ -287,7 +287,7 @@ class ModelBinaryTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     reader(path)
                 self.assertLess(time.perf_counter() - t0, 1.0)
-            # przycięcie o jeden bajt na końcu też jest wykrywane
+            # trimming one byte at the end is also detected
             data = _read_bytes(os.path.join(full, "points3D.bin"))
             path = os.path.join(tmp, "minus1_points3D.bin")
             with open(path, "wb") as fh:
@@ -302,7 +302,7 @@ class ModelBinaryTests(unittest.TestCase):
         rng = np.random.default_rng(1)
         cameras = [(1, "SIMPLE_RADIAL", 1920, 1080, [1200.0, 960.0, 540.0, -0.01])]
         points_xyz = rng.uniform(-2.0, 2.0, (n_points, 3))
-        # każda klatka widzi 1000 różnych punktów; identyfikatory podobne do prawdziwych
+        # each frame sees 1000 different points; IDs similar to real ones
         pids_by_frame = []
         tracks = [[] for _ in range(n_points)]
         all_images = []

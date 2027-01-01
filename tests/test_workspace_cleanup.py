@@ -1,4 +1,4 @@
-"""Testy czyszczenia starych folderów roboczych (bez Blendera)."""
+"""Tests for cleaning up old work folders (no Blender)."""
 
 import importlib.util
 import os
@@ -20,7 +20,7 @@ _spec.loader.exec_module(cleanup)
 
 
 def _stamp(days_ago=0):
-    """Znacznik czasu w nazwie folderu sprzed dni (ujemna wartość = przyszłość)."""
+    """Folder name timestamp from the given number of days ago (negative = future)."""
     return (datetime.now() - timedelta(days=days_ago)).strftime("%Y%m%d_%H%M%S")
 
 
@@ -71,10 +71,10 @@ class RemoveOldJobFoldersTests(unittest.TestCase):
 
     def test_podobne_nazwy_zostaja(self):
         names = [
-            "film_2020-01-01_12-00-00",   # daty z myślnikami
+            "film_2020-01-01_12-00-00",   # dates with hyphens
             "film_20200101",              # sama data
-            "film_20200101_1200",         # za krótki czas
-            "film_20200101_12000",        # pięć cyfr czasu
+            "film_20200101_1200",         # time too short
+            "film_20200101_12000",        # five time digits
             "film_20200101_120000_bak",   # dopisek po czasie
             "film_stary",                 # brak daty
             "film_20201340_999999",       # niepoprawny kalendarzowo czas
@@ -121,11 +121,11 @@ class RemoveOldJobFoldersTests(unittest.TestCase):
         name = "film_%s" % _stamp(3)
         path = self._folder(name)
 
-        # Trzy dni to mniej niż próg pięciu dni: folder zostaje.
+        # Three days is below the five-day limit: the folder stays.
         self.assertEqual(cleanup.remove_old_job_folders(self.root, days=5), [])
         self.assertTrue(os.path.isdir(path))
 
-        # Przy progu dwóch dni jest starszy niż próg: znika.
+        # With a two-day limit it is older than the limit: it is removed.
         removed = cleanup.remove_old_job_folders(self.root, days=2)
         self.assertEqual(removed, [name])
         self.assertFalse(os.path.exists(path))
@@ -137,7 +137,7 @@ class RemoveOldJobFoldersTests(unittest.TestCase):
         self.assertEqual(cleanup.remove_old_job_folders(None), [])
 
     def test_stary_folder_bez_znacznika_zostaje(self):
-        # K2: folder celowo zachowany (albo ze starszej wersji) nie może zniknąć.
+        # K2: a folder kept on purpose (or from an older version) must not disappear.
         name = "film_%s" % _stamp(10)
         path = self._folder(name, marker=False)
 
@@ -165,8 +165,8 @@ class RemoveOldJobFoldersTests(unittest.TestCase):
         self.assertTrue(os.path.isdir(path))
 
     def test_po_usunieciu_folderu_ze_znacznikiem_parent_jest_pusty(self):
-        # Znacznik leży w folderze joba, więc rmtree joba opróżnia parenta:
-        # późniejsze os.rmdir(parent) w _cleanup nadal się udaje.
+        # The marker is inside the job folder, so rmtree of the job empties the parent:
+        # the later os.rmdir(parent) in _cleanup still succeeds.
         parent = os.path.join(self.root, "autotrack_colmap")
         os.makedirs(parent)
         name = "film_%s" % _stamp(3)
@@ -199,7 +199,7 @@ class NigdyNiePrzerywaTest(unittest.TestCase):
             old = os.path.join(root, "film_20200101_120000")
             os.makedirs(old)
             mod.mark_temporary_workspace(old)
-            with mock.patch.object(mod.os, "scandir", side_effect=PermissionError("brak dostępu")):
+            with mock.patch.object(mod.os, "scandir", side_effect=PermissionError("access denied")):
                 self.assertEqual(cleanup.remove_old_job_folders(root), [])
             with mock.patch.object(mod.shutil, "rmtree", lambda *a, **k: None):
                 self.assertEqual(cleanup.remove_old_job_folders(root), [])

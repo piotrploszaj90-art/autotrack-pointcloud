@@ -1,4 +1,4 @@
-"""Równoległy zapis klatek filmu na atrapie procesów (bez Blendera)."""
+"""Parallel film frame export on mock processes (no Blender)."""
 
 import importlib.util
 import os
@@ -163,7 +163,7 @@ class ParallelExportTests(unittest.TestCase):
 
     def test_parallel_success_progress_and_logs(self):
         def start(proc):
-            proc.write_frames(upto=proc.first + 9)  # 10 klatek z każdego zakresu
+            proc.write_frames(upto=proc.first + 9)  # 10 frames from each range
 
         FakePopen.on_start = staticmethod(start)
         eng = self._engine(first=1, total=1003)

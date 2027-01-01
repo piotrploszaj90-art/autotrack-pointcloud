@@ -204,6 +204,43 @@ class TidyRoomTest(unittest.TestCase):
             for key in a:
                 np.testing.assert_array_equal(a[key], b[key])
 
+    def test_narrow_passage_stays_open(self):
+        # A 0.8 m gap is a passage, not a corner to close (height 2.8 m).
+        out = tidy_room([upright((0, 0), (3.2, 0), z1=2.8, share=0.3),
+                         upright((4, 0), (4, 3), z1=2.8, share=0.2)])
+        walls = of_kind(out, "wall")
+        self.assertAlmostEqual(length(walls[0]), 3.2, delta=0.05)
+        self.assertAlmostEqual(length(walls[1]), 3.0, delta=0.05)
+
+    def test_floor_is_not_clipped_to_a_single_wall(self):
+        # Floor extends past the only wall line; keep its real area.
+        out = tidy_room([upright((0, 0), (4, 0), share=0.3),
+                         level("floor", 0, 4, 0, 0.7, 0.0)])
+        floor = of_kind(out, "floor")[0]
+        xs, ys = floor["corners"][:, 0], floor["corners"][:, 1]
+        area = float((xs.max() - xs.min()) * (ys.max() - ys.min()))
+        self.assertGreater(area, 1.5)
+
+    def test_two_wall_tops_use_the_higher_one_without_ceiling(self):
+        # No ceiling: the lower top is noise, both walls reach the higher one.
+        out = tidy_room([upright((0, 0), (4, 0), z1=1.17, share=0.3),
+                         upright((4, 0), (4, 3), z1=2.45, share=0.2)])
+        for wall in of_kind(out, "wall"):
+            np.testing.assert_allclose(heights(wall), (0.0, 2.45), atol=1e-9)
+
+    def test_pieces_of_one_slanted_wall_merge_into_one(self):
+        # Two 3 m pieces at 10 and 11 degrees, end to end, form one wall.
+        a, b = math.radians(10.0), math.radians(11.0)
+        end = np.array([3 * math.cos(a), 3 * math.sin(a)])
+        p1 = upright((0, 0), (3 * math.cos(a), 3 * math.sin(a)), share=0.1)
+        p2 = upright(end, end + 3 * np.array([math.cos(b), math.sin(b)]), share=0.1)
+        out = tidy_room([upright((0, -2), (8, -2), share=0.5), p1, p2])
+        walls = of_kind(out, "wall")
+        self.assertEqual(len(walls), 2)
+        slanted = [w for w in walls if w["share"] < 0.3]
+        self.assertEqual(len(slanted), 1)
+        self.assertAlmostEqual(length(slanted[0]), 6.0, delta=0.1)
+
     def test_little_or_broken_input(self):
         self.assertEqual(tidy_room([]), [])
         self.assertEqual(tidy_room(None), [])

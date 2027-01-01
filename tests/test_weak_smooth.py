@@ -1,4 +1,4 @@
-"""T19: słabe klatki nie mogą wyłączać wygładzania całej kamery."""
+"""T19: Weak frames cannot disable camera smoothing."""
 
 import importlib.util
 import sys
@@ -66,7 +66,7 @@ def _rot_y(angle):
 
 
 def _make_scene(n=600, weak=None, glitch=0.25, weak_points=10, seed=2):
-    """Scena: n klatek z drganiem + słabe klatki z obrotem (glitch)."""
+    """Scene: n frames with shake + weak frames with rotation (glitch)."""
     weak = set(weak or [])
     rng = np.random.default_rng(seed)
     frames = np.arange(1, n + 1)
@@ -82,10 +82,10 @@ def _make_scene(n=600, weak=None, glitch=0.25, weak_points=10, seed=2):
         name = "f_%06d.png" % frame
         rot = _rot_y(0.003 * frame)
         if frame in weak:
-            rot = _rot_y(0.003 * frame + glitch)  # zły obrót rozwiązania
-        # punkty widziane przez rozwiązaną kamerę
+            rot = _rot_y(0.003 * frame + glitch)  # bad rotation of solution
+        # points seen by the solved camera
         flat, xy = camera_smooth._project(LENS, rot, solved_pos[k], xyz)
-        # tylko punkty przed kamerą
+        # only points in front of the camera
         local = (xyz - solved_pos[k]) @ rot.T
         ok = np.where(local[:, 2] > 0.1)[0]
         m = weak_points if frame in weak else 30
@@ -108,7 +108,7 @@ def _run(frames, data, matrices, counts):
     return p, out, logs
 
 def _run_razem_style(frames, data, matrices, counts):
-    """Referencja: logika z gałęzi razem (słabe klatki nigdy nie cofane)."""
+    """Reference: logic from 'razem' branch (weak frames never backed off)."""
     p = colmap_engine.ColmapPipeline.__new__(colmap_engine.ColmapPipeline)
     p.frame_of = {"f_%06d.png" % f: int(f) for f in frames}
     p.repeat_of = {}
@@ -186,57 +186,57 @@ def _mean_error(frames, data, matrices):
 
 class WeakSmoothTests(unittest.TestCase):
     def test_weak_frames_do_not_disable_smoothing(self):
-        # 600 klatek z drganiem + 3 słabe klatki z dużym błędem obrotu
+        # 600 frames with shake + 3 weak frames with large rotation error
         weak = {100, 300, 500}
         frames, data, matrices, counts, path, solved_pos = _make_scene(600, weak=weak, glitch=0.2, weak_points=19)
-        # szum obserwacji -> solve_error ~0.33, budżet ciasny (0.015) jak w prawdziwym filmie
+        # observation noise -> solve_error ~0.33, budget tight (0.015) as in real movie
         rng = np.random.default_rng(7)
         for name in data["views"]:
             idx, xy = data["views"][name]
             data["views"][name] = (idx, xy + rng.normal(0.0, 0.33, xy.shape))
         p, out, logs = _run(frames, data, matrices, counts)
 
-        self.assertIsNot(out, matrices)  # wygładzanie zadziałało
+        self.assertIsNot(out, matrices)  # smoothing worked
         self.assertTrue(any("smoothed over" in m for m in logs), logs)
         self.assertTrue(any("weak frames backed off" in m for m in logs), logs)
 
-        # drganie spada
+        # shake drops
         raw_away = np.linalg.norm(np.array([m[:3, 3] for m in matrices]) - path, axis=1).mean()
         out_away = np.linalg.norm(np.array([m[:3, 3] for m in out]) - path, axis=1).mean()
         self.assertLess(out_away, raw_away * 0.8, (raw_away, out_away))
 
-        # błąd w budżecie (nie wybuchł)
+        # error within budget (did not blow up)
         raw_err = _mean_error(frames, data, matrices)
         out_err = _mean_error(frames, data, out)
         budget = max(colmap_engine.SMOOTH_FINAL_ERROR - raw_err, colmap_engine.SMOOTH_FINAL_EXTRA)
-        # globalny błąd nie rośnie ponad budżet
+        # global error does not grow over budget
         self.assertLessEqual(out_err - raw_err, budget + 1e-6, (raw_err, out_err, budget))
 
     def test_collinear_points_frame_does_not_break_whole_film(self):
-        # Słaba klatka z punktami prawie w linii: hold_view może dać NaN/LinAlgError.
+        # Weak frame with points almost in a line: hold_view might give NaN/LinAlgError.
         weak = {50}
         frames, data, matrices, counts, path, solved_pos = _make_scene(120, weak=weak, glitch=0.2, weak_points=10)
-        # punkty w linii dla słabej klatki
+        # points in a line for weak frame
         name = "f_%06d.png" % 50
         idx, xy = data["views"][name]
-        # zrób punkty współliniowe (ten sam x, różne y) - degeneracja dla hold_view
+        # make points collinear (same x, different y) - degeneration for hold_view
         xy_col = xy.copy()
         xy_col[:, 0] = xy_col[0, 0]
         xy_col[:, 1] = np.linspace(xy_col[:, 1].min(), xy_col[:, 1].max(), len(xy_col))
         data["views"][name] = (idx, xy_col)
 
         p, out, logs = _run(frames, data, matrices, counts)
-        # nie może wywalić całego wygładzania; albo wygładziło, albo zostawiło rozwiązane
-        # ale kluczowe: brak wyjątku i wynik to lista macierzy
+        # cannot crash whole smoothing; either it smoothed or left it solved
+        # but key: no exception and result is list of matrices
         self.assertEqual(len(out), len(frames))
         for m in out:
             self.assertTrue(np.all(np.isfinite(m)))
 
     def test_no_weak_frames_same_as_before(self):
-        # Film bez słabych klatek: wynik identyczny jak logika bez zmian (bit w bit).
+        # Film without weak frames: result identical as logic without changes (bit for bit).
         frames, data, matrices, counts, path, solved_pos = _make_scene(200, weak=set(), glitch=0.0, weak_points=30)
 
-        # uruchom dwa razy - deterministyczne
+        # run twice - deterministic
         p1, out1, logs1 = _run(frames, data, matrices, counts)
         p2, out2, logs2 = _run(frames, data, matrices, counts)
 
@@ -247,31 +247,31 @@ class WeakSmoothTests(unittest.TestCase):
         for a, b in zip(out1, out2):
             np.testing.assert_array_equal(a, b)
 
-        # i wynik jest identyczny z obliczeniem "jak w razem": ścieżka bez obsługi weak
-        # (brak weak -> branch weak nigdy nie wchodzi)
-        # Sprawdź też, że faktycznie nie ma słabych klatek
+        # and result is identical to calculation "as in razem": path without weak support
+        # (no weak -> branch weak never entered)
+        # Also check that there are actually no weak frames
         for name, (idx, _xy) in data["views"].items():
             self.assertGreaterEqual(len(idx), colmap_engine.SMOOTH_MIN_POINTS)
 
     def test_weak_few_points_uses_slerp_not_holdview_crash(self):
-        # Słaba klatka z < 8 punktami: slerp, nie hold_view.
+        # Weak frame with < 8 points: slerp, not hold_view.
         weak = {60}
         frames, data, matrices, counts, path, solved_pos = _make_scene(120, weak=weak, glitch=0.25, weak_points=5)
         p, out, logs = _run(frames, data, matrices, counts)
         self.assertEqual(len(out), len(frames))
         for m in out:
             self.assertTrue(np.all(np.isfinite(m)))
-        # wygładzanie powinno zadziałać
+        # smoothing should work
         self.assertTrue(any("smoothed over" in m for m in logs), logs)
 
     def test_holdview_linalgerror_on_weak_frame_keeps_film(self):
-        # LinAlgError z hold_view dla jednej słabej klatki nie może wyłączyć całego filmu.
+        # LinAlgError from hold_view for one weak frame cannot turn off whole film.
         weak = {50}
         frames, data, matrices, counts, path, solved_pos = _make_scene(120, weak=weak, glitch=0.2, weak_points=10)
         real = camera_smooth.hold_view
 
         def boom(*a, **k):
-            if len(a[3]) == 10:  # tylko słaba klatka
+            if len(a[3]) == 10:  # only weak frame
                 raise np.linalg.LinAlgError("singular")
             return real(*a, **k)
 
@@ -286,7 +286,7 @@ class WeakSmoothTests(unittest.TestCase):
             self.assertTrue(np.all(np.isfinite(m)))
 
     def test_weak_within_half_budget_bit_identical_to_razem(self):
-        # Słabe klatki mieszczą się w połowie budżetu -> wynik bit w bit jak w razem.
+        # Weak frames fit in half budget -> result bit for bit as in razem.
         weak = {30, 90}
         frames, data, matrices, counts, path, solved_pos = _make_scene(120, weak=weak, glitch=0.005, weak_points=10)
         rng = np.random.default_rng(7)
@@ -302,10 +302,10 @@ class WeakSmoothTests(unittest.TestCase):
             np.testing.assert_array_equal(a, b)
 
     def test_many_weak_only_worst_backed_off(self):
-        # Wiele słabych klatek: cofane tylko najgorsze, reszta zostaje na gładkim torze.
-        # Dwie bardzo złe (duży glitch) i jedna lekko zła (mały glitch).
+        # Many weak frames: backed off only worst, rest stays on smooth path.
+        # Two very bad (large glitch) and one slightly bad (small glitch).
         frames, data, matrices, counts, path, solved_pos = _make_scene(200, weak={50, 100, 150}, glitch=0.0, weak_points=15)
-        # osobne glitche: 50 i 150 bardzo złe, 100 prawie bez glitcha
+        # separate glitches: 50 and 150 very bad, 100 almost no glitch
         for frame, glitch in [(50, 0.35), (100, 0.005), (150, 0.35)]:
             name = "f_%06d.png" % frame
             rot = _rot_y(0.003 * frame + glitch)
@@ -323,7 +323,7 @@ class WeakSmoothTests(unittest.TestCase):
 
         p, out, logs = _run(frames, data, matrices, counts)
         self.assertTrue(any("smoothed over" in m for m in logs), logs)
-        # były 3 słabe, ale cofnięte powinny być tylko najgorsze (nie wszystkie 3)
+        # were 3 weak, but only worst should be backed off (not all 3)
         backed = None
         for m in logs:
             if "weak frames backed off" in m:
@@ -334,7 +334,7 @@ class WeakSmoothTests(unittest.TestCase):
         self.assertIsNotNone(backed, logs)
         self.assertLess(backed, 3, logs)
         self.assertGreaterEqual(backed, 1, logs)
-        # lekka klatka 100 została na torze (mały glitch) -> niekatastrofalny błąd
+        # slight frame 100 stayed on path (small glitch) -> not catastrophic error
         idx100, xy100 = data["views"]["f_%06d.png" % 100]
         m100 = out[99]
         rot100 = (m100[:3, :3] @ FLIP).T

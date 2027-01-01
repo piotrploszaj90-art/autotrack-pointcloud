@@ -15,8 +15,9 @@ _SNAP_ANGLE = math.radians(12.0)   # ściana tak blisko głównego kierunku usta
 _MERGE_ANGLE = math.radians(8.0)   # największy kąt między kawałkami jednej skośnej ściany
 _CORNER_ANGLE = math.radians(15.0)  # ściany bliższe równoległości nie mają wspólnego rogu
 _MERGE_GAP_H = 0.08    # odstęp płaszczyzn jednej ściany; większy to front albo uskok (jak _FRONT_GAP_H)
-_MERGE_ALONG_H = 0.25  # przerwa wzdłuż ściany, którą wolno zasłonić (węższa niż drzwi)
-_CORNER_H = 0.30       # o tyle najwyżej przesuwa się koniec ściany do rogu (drzwi to ok. 0,35)
+_MERGE_ALONG_H = 0.20  # przerwa wzdłuż ściany, którą wolno zasłonić (węższa niż drzwi)
+_CORNER_H = 0.22       # o tyle najwyżej przesuwa się koniec ściany do rogu (drzwi to ok. 0,35)
+_FLOOR_H = 0.30        # o tyle podłoga/sufit można opuścić pod ścianę bez doklejania
 _PASS_H = 0.15         # ściana wystająca dalej za przecięcie biegnie dalej: druga tylko do niej dochodzi
 _FRONT_DROP_H = 0.25   # front zaczynający się niżej nad podłogą sięga do niej
 _MIN_KEPT = 0.5        # róg nie może zabrać ścianie więcej niż połowy długości
@@ -214,6 +215,12 @@ def tidy_room(surfaces, up=(0, 0, 1)):
         _set_line(piece, c[:, :2].mean(axis=0), 0.5 * float(along.max() - along.min()))
         pieces.append(piece)
 
+    # --- Kawałki jednej ściany łączone przed ustawieniem ----------------------
+    measured = [p for p in pieces if p["kind"] == "wall"] or pieces
+    weights = [p["weight"] for p in measured]
+    if pieces:
+        pieces = _merge(pieces, float(np.median([p["z1"] - p["z0"] for p in pieces])))
+
     # --- Główny kierunek pokoju ---------------------------------------------
     main = None
     if pieces:
@@ -230,12 +237,11 @@ def tidy_room(surfaces, up=(0, 0, 1)):
     for s, c in flats:
         levels.setdefault(s["kind"], float(c[:, 2].mean()))
     floor, ceiling = levels.get("floor"), levels.get("ceiling")
-    measured = [p for p in pieces if p["kind"] == "wall"] or pieces
     bottom = top = height = None
     if measured:  # z kawałków przed łączeniem: połączona ściana przejęłaby ich skrajne wysokości
-        weights = [p["weight"] for p in measured]
         bottom = floor if floor is not None else _common_level([p["z0"] for p in measured], weights)
-        top = ceiling if ceiling is not None else _common_level([p["z1"] for p in measured], weights)
+        tops = [p["z1"] for p in measured]
+        top = ceiling if ceiling is not None else (max(tops) if len(tops) < 3 else _common_level(tops, weights))
         height = top - bottom
         own = float(np.median([p["z1"] - p["z0"] for p in measured]))
         if height < 0.5 * own:  # sprzeczne poziomy: ściany zostają przy swoich wysokościach
@@ -284,8 +290,9 @@ def tidy_room(surfaces, up=(0, 0, 1)):
                 walls_at = np.array(outline) @ axis
                 w_lo, w_hi = float(walls_at.min()), float(walls_at.max())
                 # Trochę za ścianą to szum; dalej to prawdziwa podłoga, np. za drzwiami.
-                lo = w_lo if lo >= w_lo - _CORNER_H * height else lo
-                hi = w_hi if hi <= w_hi + _CORNER_H * height else hi
+                if w_hi - w_lo > _FLOOR_H * height:
+                    lo = w_lo if lo >= w_lo - _FLOOR_H * height else lo
+                    hi = w_hi if hi <= w_hi + _FLOOR_H * height else hi
             sides.append((lo, hi))
         (u0, u1), (v0, v1) = sides
         rows = [(*(a * u + b * v), level) for a, b in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]

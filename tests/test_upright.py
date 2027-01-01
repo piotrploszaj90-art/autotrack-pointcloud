@@ -15,7 +15,7 @@ import upright  # noqa: E402
 import walls  # noqa: E402
 
 Z = (0.0, 0.0, 1.0)
-# (początek, bok u, bok v, normalna) pokoju 4 x 5 x 2,5
+# (origin, side u, side v, normal) of a 4 x 5 x 2.5 room
 FLOOR = ((0, 0, 0), (4, 0, 0), (0, 5, 0), (0, 0, 1))
 CEILING = ((0, 0, 2.5), (4, 0, 0), (0, 5, 0), (0, 0, -1))
 WALL_X0 = ((0, 0, 0), (0, 5, 0), (0, 0, 2.5), (1, 0, 0))
@@ -26,7 +26,7 @@ ROOM = (FLOOR, CEILING, WALL_X0, WALL_X1, WALL_Y0, WALL_Y1)
 
 
 def tilt(deg, azimuth=37.0):
-    """Obrót o ``deg`` wokół osi poziomej pod kątem ``azimuth``."""
+    """Rotation by ``deg`` around the horizontal axis at angle ``azimuth``."""
     a, t = math.radians(azimuth), math.radians(deg)
     x, y = math.cos(a), math.sin(a)
     k = np.array([[0.0, 0.0, y], [0.0, 0.0, -x], [-y, x, 0.0]])
@@ -81,7 +81,7 @@ class UprightTests(unittest.TestCase):
         self.check(scene((WALL_X0, WALL_X1, WALL_Y0), rot, noise_deg=12.0, junk=5000), rot[:, 2])
 
     def test_nothing_to_compare_is_unsure(self):
-        """Sama podłoga i dwie ściany pasują zawsze, więc niczego nie potwierdzają."""
+        """A floor alone and two walls always fit, so they confirm nothing."""
         rot = tilt(8.0)
         for surfaces in ((FLOOR,), (WALL_X0, WALL_Y0)):
             up, _ = self.check_unsure(scene(surfaces, rot))
@@ -91,7 +91,7 @@ class UprightTests(unittest.TestCase):
             self.assertEqual((tuple(up), confidence), (Z, 0.0))
 
     def test_broken_normal_is_skipped(self):
-        """Zerowa, NaN-owa albo nieskończona normalna nie potwierdza pionu."""
+        """A zero, NaN or infinite normal does not confirm the vertical."""
         floor = {"kind": "floor", "share": 0.5, "fitted": np.array([0.0, 0.0, 1.0])}
         for fitted in (np.zeros(3), np.full(3, np.nan), np.array([np.inf, 0.0, 0.0])):
             with self.subTest(fitted=fitted):
@@ -104,7 +104,7 @@ class UprightTests(unittest.TestCase):
         self.assertEqual((tuple(up), confidence), (Z, 0.0))
 
     def test_same_direction_floors_confirm_nothing(self):
-        """Dwie podłogi w tym samym kierunku (jak podłoga i sufit) to jeden kąt pionu."""
+        """Two floors in the same direction (like floor and ceiling) are one vertical angle."""
         floor = {"kind": "floor", "share": 0.25, "fitted": np.array([0.0, 0.0, 1.0])}
         for kind, fitted in (("floor", np.array([0.0, 0.0, 1.0])),
                              ("ceiling", np.array([0.0, 0.0, -1.0]))):
@@ -115,7 +115,7 @@ class UprightTests(unittest.TestCase):
                 self.assertLessEqual(confidence, 0.4)
 
     def test_floor_and_wall_are_two_confirmations(self):
-        """Podłoga i ściana prostopadła to nadal dwa niezależne potwierdzenia."""
+        """A floor and a perpendicular wall are still two independent confirmations."""
         floor = {"kind": "floor", "share": 0.25, "fitted": np.array([0.0, 0.0, 1.0])}
         wall = {"kind": "wall", "share": 0.25, "fitted": np.array([1.0, 0.0, 0.0])}
         up, confidence = upright.up_from_surfaces([floor, wall])
@@ -123,7 +123,7 @@ class UprightTests(unittest.TestCase):
         self.assertGreaterEqual(confidence, 0.5)
 
     def test_surfaces_that_disagree_change_nothing(self):
-        """Wygięta siatka jak w sali: podłoga i ściana wskazują piony odległe o 10 stopni."""
+        """Bent mesh as in the classroom: floor and wall point to verticals 10 degrees apart."""
         points, normals = scene((FLOOR, WALL_X0, WALL_Y0))
         rot = tilt(10.0, 0.0)
         points[8000:], normals[8000:] = points[8000:] @ rot.T, normals[8000:] @ rot.T

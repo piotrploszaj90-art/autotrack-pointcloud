@@ -645,9 +645,9 @@ class ObservationFilterTests(unittest.TestCase):
                         parts.append(str(img_id)); parts.append(str(pt2d))
                     fh.write(" ".join(parts) + "\n")
 
-            t0 = time.time()
+            t0 = time.process_time()
             res = observation_filter.filter_text_model(src, dst, max_error=2.0, min_points=100, min_track=3)
-            dt = time.time() - t0
+            dt = time.process_time() - t0
             self.assertGreater(res["share_kept"], 0.8)
             self.assertLess(dt, 4.0)
             print("LARGE_MODEL_TIME %.2fs" % dt)

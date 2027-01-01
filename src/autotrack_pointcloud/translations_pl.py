@@ -263,7 +263,7 @@ POLISH = {
     "Cannot read image sequence frame numbers":
         "Nie można odczytać numerów klatek sekwencji obrazów",
     "Cannot write to the depth folder %s: %s. Choose another Depth Folder in the add-on preferences":
-        "Nie można zapisać w folderze głębi %s: %s. Wybierz inny „Folder głębi” w ustawieniach dodatku",
+        "Nie można zapisać w folderze głębi %s: %s. Wybierz inny folder w polu „Folder głębi” w ustawieniach dodatku",
     "Check the solve and place objects on it":
         "Sprawdź dopasowanie i ustawiaj na nim obiekty",
     "Classic SIFT features: fast on any computer, the most tested choice":
@@ -626,6 +626,8 @@ POLISH = {
         "Nie udało się umieścić żadnej ścieżki: kamera prawie się na nich nie porusza (śledź je przez większą liczbę klatek)",
     "Normalize Lighting":
         "Wyrównaj jasność",
+    "Not enough disk space in the depth folder %s. Free some space or choose another Depth Folder in the add-on preferences":
+        "Za mało miejsca na dysku w folderze głębi %s. Zwolnij miejsce albo wybierz inny folder w polu „Folder głębi” w ustawieniach dodatku",
     "Not enough disk space for %s (%d MB free, about %d MB needed)":
         "Za mało miejsca na dysku dla %s (wolne %d MB, potrzeba około %d MB)",
     "Not enough disk space for the CUDA runtime (%d MB free, about %d MB needed)":
@@ -640,6 +642,8 @@ POLISH = {
         "Liczba klatek rozmieszczonych w ujęciu, wokół których wykrywane i śledzone są dodatkowe punkty",
     "Number of points kept alive on every frame. More points give a denser point cloud and a more stable solve, but take longer":
         "Liczba punktów utrzymywanych na każdej klatce. Więcej punktów daje gęstszą chmurę punktów i stabilniejsze obliczenia, ale trwa dłużej",
+    "ONNX Runtime was installed but does not work. Try the installation again":
+        "Środowisko ONNX Runtime zostało zainstalowane, ale nie działa. Spróbuj zainstalować jeszcze raz",
     "ONNX Runtime installed":
         "ONNX Runtime zainstalowany",
     "ONNX Runtime installed (NVIDIA CUDA)":

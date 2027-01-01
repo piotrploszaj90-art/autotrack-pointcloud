@@ -11,12 +11,14 @@ ONNX Runtime and the model are not part of the add-on. The add-on
 preferences (or the panel) download them into the depth folder.
 """
 
+import errno
 import hashlib
 import importlib.machinery
 import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
 import sys
 import sysconfig
@@ -332,6 +334,10 @@ def _remove_stale_parts(path, age=600.0):
                 pass
 
 
+_NO_SPACE = (errno.ENOSPC, errno.EDQUOT)
+_NO_WRITE = (errno.EACCES, errno.EPERM, errno.EROFS)
+
+
 class _Download(threading.Thread):
     def __init__(self, url, path, size=0, sha256=""):
         super().__init__(daemon=True)
@@ -342,6 +348,7 @@ class _Download(threading.Thread):
         self.total = 0
         self.done = 0
         self.error = None
+        self.errno = None
         self.cancel = False
 
     def run(self):
@@ -380,6 +387,9 @@ class _Download(threading.Thread):
             os.replace(part, self.path)
         except Exception as ex:
             self.error = str(ex)
+            # urllib keeps a network errno in .reason; SSLError numbers are not system errnos.
+            if not isinstance(ex, ssl.SSLError):
+                self.errno = getattr(ex, "errno", None)
             if part is not None:
                 try:
                     os.remove(part)
@@ -440,6 +450,8 @@ class DepthSetup:
             self.summary = (tr("Installed: %s") % ", ".join(done)) if done else tr("Already installed")
             self.succeeded = True
         except OSError as ex:
+            if ex.errno in _NO_SPACE:
+                raise PipelineError(tr("Not enough disk space in the depth folder %s. Free some space or choose another Depth Folder in the add-on preferences") % depth_folder())
             raise PipelineError(tr("Cannot write to the depth folder %s: %s. Choose another Depth Folder in the add-on preferences") % (depth_folder(), ex.strerror or ex))
         finally:
             if self._job is not None:
@@ -523,8 +535,10 @@ class DepthSetup:
                 self._job.stop()
                 self._job = None
             shutil.rmtree(temp, ignore_errors=True)
-        if code != 0 or not runtime_ready() or (gpu and not gpu_runtime_ready()):
+        if code != 0:
             raise PipelineError(tr("Installing ONNX Runtime failed: %s") % _last_line(tail))
+        if not runtime_ready() or (gpu and not gpu_runtime_ready()):
+            raise PipelineError(tr("ONNX Runtime was installed but does not work. Try the installation again"))
 
     def _fetch(self, key):
         info = MODELS[key]
@@ -549,8 +563,10 @@ class DepthSetup:
             if bpy.app.background:
                 time.sleep(0.1)
             yield True
-        error = self._download.error
+        error, code = self._download.error, self._download.errno
         self._download = None
+        if code in _NO_SPACE + _NO_WRITE:
+            raise OSError(code, os.strerror(code))  # run() words it
         if error or not model_ready(key):
             raise PipelineError(tr("Downloading %s failed: %s. Check the internet connection and try again") % (info["label"], error or tr("file missing")))
 

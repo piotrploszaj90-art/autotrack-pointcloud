@@ -15,6 +15,7 @@
 11. **Walls in the export** — the detected floor, ceiling and walls are also written to `<name>_walls.fbx`, each as a separate object.
 12. **Floor, not table top** — a table or bed with more points than the floor under it is no longer taken for the floor, so the scale and the height of the scene come out right.
 13. **Export into a folder without write access** — one message asks for another folder before anything is exported, instead of a "disk may be full" error for every file.
+14. **Model install messages** — a folder without write access or a full disk is now named as the cause, instead of the advice to check the internet connection.
 
 ## 1.7.1
 

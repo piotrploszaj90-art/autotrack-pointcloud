@@ -13,6 +13,7 @@
 11. **Ściany w eksporcie** — wykryta podłoga, sufit i ściany zapisują się też do pliku `<nazwa>_walls.fbx`, każda jako osobny obiekt.
 12. **Podłoga, nie blat** — stół lub łóżko z większą liczbą punktów niż podłoga pod nim nie jest już brane za podłogę, więc skala i wysokość sceny wychodzą poprawnie.
 13. **Eksport do folderu bez prawa zapisu** — przed eksportem pojawia się jeden komunikat z prośbą o wybranie innego folderu, zamiast błędu „dysk może być pełny” przy każdym pliku.
+14. **Instalacja modelu głębi** — gdy w folderze nie można zapisać albo dysk jest pełny, program mówi to wprost, zamiast radzić sprawdzenie internetu.
 
 # Co nowego w wersji 1.7.1
 

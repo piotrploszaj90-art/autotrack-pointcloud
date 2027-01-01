@@ -410,6 +410,11 @@ class AutoTrackSettings(bpy.types.PropertyGroup):
         "więcej ścian (także słabiej widoczne), mniejsza tylko najwyraźniejsze",
         default=0.5, min=0.0, max=1.0, subtype='FACTOR', precision=2)
 
+    walls_tidy: BoolProperty(
+        name="Wyrównaj pokój", default=True,
+        description="Ustawia ściany prosto, łączy ich kawałki i rogi, prowadzi je od podłogi w górę. "
+        "Wyłącz, jeśli pokój ma nietypowy kształt i ściany odsuwają się od obrazu")
+
     # -- objects owned by the add-on ---------------------------------------
     collection: PointerProperty(type=bpy.types.Collection)
     root_object: PointerProperty(type=bpy.types.Object)

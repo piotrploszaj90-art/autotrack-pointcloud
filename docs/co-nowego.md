@@ -1,3 +1,12 @@
+# Co nowego w wersji 1.6.0
+
+1. **Równy pokój** — ściany są ustawiane dokładnie prosto, kawałki tej samej ściany są łączone, sąsiednie ściany schodzą się w rogach i stoją na podłodze. Przełącznik **Wyrównaj pokój** w sekcji **Ściany** pozwala to wyłączyć.
+2. **Jeden kolor** — ściany, podłoga i sufit mają wspólny jasny materiał **AutoTrack Sciany**. Zmienisz go raz, a zmieni się wszędzie.
+3. **Bez pofalowanej siatki** — po wykryciu ścian kolorowa siatka głębi znika z widoku. Wróci po włączeniu opcji **Pokaż siatkę** (Zaawansowane > Siatka głębi).
+4. **Ściany nie zasłaniają filmu** — w renderze Cycles na tle wideo łapią tylko cienie dodanych przedmiotów.
+
+Uwaga: wysokość ścian bez widocznego sufitu jest przybliżona, a ściana sięga od podłogi w górę także tam, gdzie film pokazał tylko jej część.
+
 # Co nowego w wersji 1.5.0 względem 1.4.0
 
 1. **Przycisk „Zrób wszystko: kamera i ściany”** — jedno kliknięcie uruchamia śledzenie kamery, budowanie siatki głębi oraz wykrywanie ścian.

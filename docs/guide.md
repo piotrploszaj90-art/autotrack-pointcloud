@@ -22,7 +22,7 @@ AutoTrack Point Cloud is a free add-on for Blender that allows you to turn a reg
 ## 2. How to Download the Add-on
 
 1. Go to the official release page of the add-on on GitHub: [https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest).
-2. Download the ZIP file with the add-on package (the name looks like this: `autotrack_pointcloud-1.5.0.zip`, the number may be newer).
+2. Download the ZIP file with the add-on package (the name looks like this: `autotrack_pointcloud-1.6.0.zip`, the number may be newer).
 3. **Important:** Do not unpack the downloaded ZIP file. Blender must install it in its untouched format.
 4. *Note:* Do not download the "Source code (zip)" link, as it contains raw source code intended for developers, not a ready add-on installer.
 
@@ -99,7 +99,7 @@ In the scene, you will find a camera that moves like your phone, as well as:
 * **Podloga** ("Floor"), **Sufit** ("Ceiling"), **Sciana_1** ("Wall_1"), **Sciana_2** ("Wall_2"), etc., in the **Sciany** ("Walls") collection. Only what the add-on recognized in the video is created.
 * **Szafa_lub_drzwi** ("Wardrobe_or_door"): a narrow plane standing in front of the wall.
 * **AutoTrack Points**: point cloud, helpful for placing objects.
-* **AutoTrack Depth Mesh**: depth mesh from which the add-on reads walls. It is uneven, and that is normal. You can hide it with the **Pokaż siatkę** ("Show mesh") option in the **Zaawansowane** ("Advanced") > **Siatka głębi** ("Depth mesh") section.
+* **AutoTrack Depth Mesh**: depth mesh from which the add-on reads walls. It is uneven, and that is normal, so it is hidden once walls are detected. You can show it with the **Pokaż siatkę** ("Show mesh") option in the **Zaawansowane** ("Advanced") > **Siatka głębi** ("Depth mesh") section.
 * **AutoTrack Root**: empty parent object that can be used to scale the entire scene up or down.
 
 ### How to check if it succeeded:
@@ -113,7 +113,7 @@ In the scene, you will find a camera that moves like your phone, as well as:
 3. Move it with the **G** key, then **Shift+Z**, so it only moves along the floor and doesn't change height. If the object's origin is not at its bottom, lift it (**G**, then **Z**).
 
 ### How to combine it with video:
-In the **Zaawansowane** ("Advanced") > **Wstawianie, render i eksport** ("Insertion, render and export") section, click **Render na tle wideo** ("Render on video background"). The add-on will prepare the scene so your object is visible over the footage. Set the render engine to **Cycles**: then the depth mesh only catches object shadows and does not obscure the video. If walls from the **Sciany** ("Walls") collection obscure the footage, disable rendering for them (camera icon in the Outliner). Then render the video as usual (**Render > Render Animation**).
+In the **Zaawansowane** ("Advanced") > **Wstawianie, render i eksport** ("Insertion, render and export") section, click **Render na tle wideo** ("Render on video background"). The add-on will prepare the scene so your object is visible over the footage. Set the render engine to **Cycles**: then the walls and the floor only catch object shadows and do not obscure the video. Then render the video as usual (**Render > Render Animation**).
 
 ---
 
@@ -128,6 +128,7 @@ In the add-on side panel, you will find several useful configuration options:
 | **LightGlue** | More accurate feature matching using AI (much slower, NVIDIA cards only). |
 | **Wygładź ruch** ("Smooth motion") | Removes camera shakes and jumps. |
 | **Wysokość kamery** ("Camera height") | Defines typical camera height above the floor during scene scaling. |
+| **Wyrównaj pokój** ("Straighten the room") | Sets walls straight and joins them at the corners. Turn it off for rooms with an unusual shape. |
 | **Czułość** ("Sensitivity") | Slider regulating how eagerly walls are detected from the depth mesh (higher value finds more walls). |
 
 ---

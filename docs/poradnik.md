@@ -20,7 +20,7 @@ AutoTrack Point Cloud to darmowy dodatek do Blendera, który pozwala jednym przy
 ## 2. Jak pobrać dodatek
 
 1. Wejdź na oficjalną stronę wydania dodatku na GitHubie: [https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest).
-2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.5.0.zip`, numer może być nowszy).
+2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.6.0.zip`, numer może być nowszy).
 3. **Ważne:** Nie rozpakowuj pobranego pliku ZIP. Blender musi zainstalować go w nienaruszonym formacie.
 4. *Uwaga:* Nie pobieraj linku „Source code (zip)”, ponieważ zawiera on surowy kod źródłowy przeznaczony dla programistów, a nie gotowy instalator dodatku.
 
@@ -97,7 +97,7 @@ W scenie znajdziesz kamerę, która porusza się tak jak Twój telefon, oraz:
 * **Podloga**, **Sufit**, **Sciana_1**, **Sciana_2** itd. w kolekcji **Sciany**. Powstaje tylko to, co dodatek rozpoznał na filmie.
 * **Szafa_lub_drzwi**: wąska płaszczyzna stojąca przed ścianą.
 * **AutoTrack Points**: chmura punktów, pomocna przy ustawianiu obiektów.
-* **AutoTrack Depth Mesh**: siatka głębi, z której dodatek odczytuje ściany. Jest nierówna i to normalne. Ukryjesz ją opcją **Pokaż siatkę** w sekcji **Zaawansowane > Siatka głębi**.
+* **AutoTrack Depth Mesh**: siatka głębi, z której dodatek odczytuje ściany. Jest nierówna i to normalne, dlatego po wykryciu ścian jest ukrywana. Pokażesz ją opcją **Pokaż siatkę** w sekcji **Zaawansowane > Siatka głębi**.
 * **AutoTrack Root**: pusty obiekt nadrzędny, którym można powiększyć lub pomniejszyć całą scenę.
 
 ### Jak sprawdzić, czy się udało:
@@ -111,7 +111,7 @@ W scenie znajdziesz kamerę, która porusza się tak jak Twój telefon, oraz:
 3. Przesuń go klawiszem **G**, a potem **Shift+Z**, żeby ruszał się tylko po podłodze i nie zmieniał wysokości. Jeśli środek obiektu nie jest na jego spodzie, podnieś go (**G**, potem **Z**).
 
 ### Jak połączyć go z filmem:
-W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij **Render na tle wideo**. Dodatek przygotuje scenę tak, żeby Twój przedmiot był widoczny na nagraniu. Ustaw silnik renderowania **Cycles**: wtedy siatka głębi łapie tylko cienie przedmiotu i nie zasłania filmu. Jeśli ściany z kolekcji **Sciany** zasłaniają nagranie, wyłącz im renderowanie (ikona aparatu w Outlinerze). Potem wyrenderuj film jak zwykle (**Render > Render Animation**).
+W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij **Render na tle wideo**. Dodatek przygotuje scenę tak, żeby Twój przedmiot był widoczny na nagraniu. Ustaw silnik renderowania **Cycles**: wtedy ściany i podłoga łapią tylko cienie przedmiotu i nie zasłaniają filmu. Potem wyrenderuj film jak zwykle (**Render > Render Animation**).
 
 ---
 
@@ -126,6 +126,7 @@ W panelu bocznym dodatku znajdziesz kilka przydatnych opcji konfiguracyjnych:
 | **LightGlue** | Dokładniejsze dopasowywanie cech za pomocą AI (znacznie wolniejsze, tylko dla kart NVIDIA). |
 | **Wygładź ruch** | Usuwa drgania i skoki kamery. |
 | **Wysokość kamery** | Określa typową wysokość kamery nad podłogą podczas skalowania sceny. |
+| **Wyrównaj pokój** | Ustawia ściany prosto i łączy je w rogach. Wyłącz, gdy pokój ma nietypowy kształt. |
 | **Czułość** | Suwak regulujący, jak chętnie wykrywane są ściany z siatki głębi (większa wartość znajduje więcej ścian). |
 
 ---

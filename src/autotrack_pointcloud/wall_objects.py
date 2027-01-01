@@ -6,7 +6,7 @@ import math
 import bpy
 import numpy as np
 
-from . import walls
+from . import room_shape, walls
 
 _TAG = "autotrack_surface"
 _COLLECTION_NAME = "Sciany"
@@ -34,6 +34,15 @@ def _inverse_transpose_3x3(m):
     return inv.T
 
 
+def _world_matrix(ob):
+    """World matrix, also of an object hidden in viewports, which Blender does not update."""
+    if not getattr(ob, "hide_viewport", False):
+        return ob.matrix_world
+    if ob.parent is None:
+        return ob.matrix_basis
+    return _world_matrix(ob.parent) @ ob.matrix_parent_inverse @ ob.matrix_basis
+
+
 def surfaces_from_object(ob, **options):
     """Read a mesh object in world space and find its floor, ceiling and walls."""
     if ob is None or getattr(ob, "type", None) != "MESH" or ob.data is None:
@@ -52,7 +61,7 @@ def surfaces_from_object(ob, **options):
     except (AttributeError, TypeError, RuntimeError):
         vn = np.array([tuple(v.vector) for v in mesh.vertex_normals], dtype=np.float64)
 
-    m = ob.matrix_world
+    m = _world_matrix(ob)
     px, py, pz = co[:, 0], co[:, 1], co[:, 2]
     wx = m[0][0] * px + m[0][1] * py + m[0][2] * pz + m[0][3]
     wy = m[1][0] * px + m[1][1] * py + m[1][2] * pz + m[1][3]
@@ -70,6 +79,29 @@ def surfaces_from_object(ob, **options):
 
     options.setdefault("up", (0, 0, 1))
     return walls.find_surfaces(world_points, world_normals, **options)
+
+
+def _wall_material():
+    """One shared material for all wall objects; do not touch an existing one."""
+    mat = bpy.data.materials.get("AutoTrack Sciany")
+    if mat is not None:
+        return mat
+    mat = bpy.data.materials.new("AutoTrack Sciany")
+    try:
+        mat.diffuse_color = (0.8, 0.8, 0.8, 1.0)
+    except AttributeError:
+        pass
+    mat.use_nodes = True
+    tree = mat.node_tree
+    bsdf = next((n for n in tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+    if bsdf is not None:
+        base = bsdf.inputs.get("Base Color")
+        if base is not None:
+            base.default_value = (0.8, 0.8, 0.8, 1.0)
+        rough = bsdf.inputs.get("Roughness")
+        if rough is not None:
+            rough.default_value = 0.9
+    return mat
 
 
 def _collection_in_scene(scene, name):
@@ -154,10 +186,13 @@ def create_objects(scene, surfaces):
             [(0, 1, 2, 3)],
         )
         mesh.update()
+        mesh.materials.append(_wall_material())
 
         ob = bpy.data.objects.new(name, mesh)
         ob.location = (float(center[0]), float(center[1]), float(center[2]))
         ob[_TAG] = ob.name
+        # Like the depth mesh: renders over the footage get only the shadows of added objects (Cycles).
+        ob.is_shadow_catcher = True
         collection.objects.link(ob)
         created.append(ob)
     return created
@@ -210,5 +245,8 @@ def detect_in_scene(scene):
     surfaces = surfaces_from_object(ob, min_share=min_share)
     if not surfaces:
         return [], "Nie znaleziono podłogi, sufitu ani ścian w siatce głębi"
+    if settings.walls_tidy:
+        surfaces = room_shape.tidy_room(surfaces) or surfaces
     created = create_objects(scene, surfaces)
+    settings.depth_show = False  # the bumpy mesh is only the source of the flat walls
     return created, _found_message(created, surfaces)

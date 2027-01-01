@@ -267,6 +267,7 @@ def _draw_walls(layout, context):
     col.enabled = has_depth
     col.operator("autotrack.detect_walls", text="Wykryj ściany", icon='MESH_GRID')
     body.prop(s, "walls_sensitivity")
+    body.prop(s, "walls_tidy")
     if has_depth:
         _dlugi_napis(body, "Wykrywa podłogę, sufit i ściany z siatki głębi", 'INFO', context)
     else:

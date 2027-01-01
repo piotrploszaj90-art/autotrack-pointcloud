@@ -12,6 +12,7 @@ from .walls import _cross, _dot, _perpendicular_basis, _unit
 
 _SNAP_ANGLE = math.radians(12.0)   # a wall close enough to the main direction snaps exactly to it
 _MERGE_ANGLE = math.radians(8.0)   # the largest angle between pieces of one slanted wall
+_AGREE_ANGLE = math.radians(4.0)   # walls this close to one of them agree on a direction
 _CORNER_ANGLE = math.radians(15.0)  # walls too close to parallel have no shared corner
 _MERGE_GAP_H = 0.08    # gap between the planes of one wall; larger means a front or a step (like _FRONT_GAP_H)
 _MERGE_ALONG_H = 0.20  # gap along the wall that may be covered up (narrower than a door)
@@ -45,16 +46,29 @@ def _turn(a, b, period=2.0 * math.pi):
 
 
 def _main_direction(pieces):
-    """Direction (mod 90 degrees) at which most walls lie, weighted by their share."""
+    """Direction (mod 90 degrees) at which most walls lie, weighted by their share.
+
+    The heaviest group of agreeing walls near that direction defines it instead, if it
+    has at least 3 walls or at least half the weight of the walls behind that direction.
+    """
     quarter = 0.5 * math.pi
-    best = None
-    for start in pieces:
-        near = [(p["weight"], _turn(p["angle"], start["angle"], quarter)) for p in pieces]
-        near = [(w, t) for w, t in near if abs(t) <= _SNAP_ANGLE]
-        total = sum(w for w, _ in near)
-        if best is None or total > best[0]:
-            best = (total, start["angle"] + sum(w * t for w, t in near) / total)
-    return best[1]
+
+    def groups(reach):
+        """(weight, mean direction, size) of the walls within reach of each wall."""
+        for start in pieces:
+            turns = [(p["weight"], _turn(p["angle"], start["angle"], quarter)) for p in pieces]
+            near = [(w, t) for w, t in turns if abs(t) <= reach]
+            total = sum(w for w, _ in near)
+            yield total, start["angle"] + sum(w * t for w, t in near) / total, len(near)
+
+    weight, main, _ = max(groups(_SNAP_ANGLE), key=lambda g: g[0])
+    agreeing = [g for g in groups(_AGREE_ANGLE)
+                if g[2] >= 2 and abs(_turn(g[1], main, quarter)) <= _SNAP_ANGLE]
+    if agreeing:
+        agreed_weight, agreed, size = max(agreeing, key=lambda g: g[0])
+        if size >= 3 or agreed_weight >= 0.5 * weight:
+            return agreed
+    return main
 
 
 def _common_level(values, weights):

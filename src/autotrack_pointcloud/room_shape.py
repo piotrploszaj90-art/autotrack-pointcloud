@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Układanie wykrytych ścian w równy pokój (tylko NumPy, bez bpy).
+"""Fitting detected walls into a rectangular room (NumPy only, no bpy).
 
-Wszystkie progi długości są ułamkami wysokości pokoju, bo skala filmu nie
-zawsze jest metrowa.
+All length thresholds are fractions of the room height, because the film scale is not always metric.
 """
 
 import math
@@ -11,20 +10,20 @@ import numpy as np
 
 from .walls import _cross, _dot, _perpendicular_basis, _unit
 
-_SNAP_ANGLE = math.radians(12.0)   # ściana tak blisko głównego kierunku ustawia się dokładnie w nim
-_MERGE_ANGLE = math.radians(8.0)   # największy kąt między kawałkami jednej skośnej ściany
-_CORNER_ANGLE = math.radians(15.0)  # ściany bliższe równoległości nie mają wspólnego rogu
-_MERGE_GAP_H = 0.08    # odstęp płaszczyzn jednej ściany; większy to front albo uskok (jak _FRONT_GAP_H)
-_MERGE_ALONG_H = 0.20  # przerwa wzdłuż ściany, którą wolno zasłonić (węższa niż drzwi)
-_CORNER_H = 0.22       # o tyle najwyżej przesuwa się koniec ściany do rogu (drzwi to ok. 0,35)
-_FLOOR_H = 0.30        # o tyle podłoga/sufit można opuścić pod ścianę bez doklejania
-_PASS_H = 0.15         # ściana wystająca dalej za przecięcie biegnie dalej: druga tylko do niej dochodzi
-_FRONT_DROP_H = 0.25   # front zaczynający się niżej nad podłogą sięga do niej
-_MIN_KEPT = 0.5        # róg nie może zabrać ścianie więcej niż połowy długości
+_SNAP_ANGLE = math.radians(12.0)   # a wall close enough to the main direction snaps exactly to it
+_MERGE_ANGLE = math.radians(8.0)   # the largest angle between pieces of one slanted wall
+_CORNER_ANGLE = math.radians(15.0)  # walls too close to parallel have no shared corner
+_MERGE_GAP_H = 0.08    # gap between the planes of one wall; larger means a front or a step (like _FRONT_GAP_H)
+_MERGE_ALONG_H = 0.20  # gap along the wall that may be covered up (narrower than a door)
+_CORNER_H = 0.22       # how far a wall end may be moved at most to the corner (a door is about 0.35)
+_FLOOR_H = 0.30        # how far past the walls a floor or ceiling is still trimmed to them
+_PASS_H = 0.15         # a wall sticking out farther past the intersection runs on: the other only reaches it
+_FRONT_DROP_H = 0.25   # a front starting lower above the floor reaches it
+_MIN_KEPT = 0.5        # a corner may take no more than half of a wall's length
 
 
 def _valid(surface):
-    """Kopia powierzchni z tablicami NumPy albo None, gdy dane są uszkodzone."""
+    """Copy of the surface with NumPy arrays, or None when the data is broken."""
     try:
         normal = _unit(surface["normal"])
         corners = np.array(surface["corners"], dtype=np.float64)
@@ -41,12 +40,12 @@ def _valid(surface):
 
 
 def _turn(a, b, period=2.0 * math.pi):
-    """Najkrótszy obrót od kąta b do a, z dokładnością do okresu."""
+    """Shortest rotation from angle b to angle a, modulo the period."""
     return (a - b + 0.5 * period) % period - 0.5 * period
 
 
 def _main_direction(pieces):
-    """Kierunek (mod 90 stopni), przy którym leży najwięcej ścian, ważony ich udziałem."""
+    """Direction (mod 90 degrees) at which most walls lie, weighted by their share."""
     quarter = 0.5 * math.pi
     best = None
     for start in pieces:
@@ -59,7 +58,7 @@ def _main_direction(pieces):
 
 
 def _common_level(values, weights):
-    """Mediana ważona; przy co najmniej 3 ścianach żadna sama nie ma większości."""
+    """Weighted median; with at least 3 walls no single value holds a majority."""
     weights = list(weights)
     if len(values) >= 3:
         total = sum(weights)
@@ -73,7 +72,7 @@ def _common_level(values, weights):
 
 
 def _axes(piece):
-    """Normalna i kierunek wzdłuż ściany w rzucie z góry (u = up x n)."""
+    """Normal and along-wall direction in a top-down projection (u = up x n)."""
     c, s = math.cos(piece["angle"]), math.sin(piece["angle"])
     return np.array([c, s]), np.array([-s, c])
 
@@ -91,7 +90,7 @@ def _center(piece):
 
 
 def _merge_gap(a, b, height):
-    """Odstęp płaszczyzn dwóch kawałków jednej ściany albo None, gdy to różne ściany."""
+    """Gap between the planes of two pieces of one wall, or None when they are different walls."""
     if a["kind"] != b["kind"] or abs(_turn(a["angle"], b["angle"])) > _MERGE_ANGLE:
         return None
     (na, ua), (nb, _) = _axes(a), _axes(b)
@@ -123,7 +122,7 @@ def _joined(a, b):
 
 
 def _merge(pieces, height):
-    """Łączy kawałki tej samej ściany, zaczynając od najbliższych sobie."""
+    """Merges pieces of the same wall, starting with the closest pair."""
     pieces = list(pieces)
     while True:
         best = None
@@ -139,10 +138,10 @@ def _merge(pieces, height):
 
 
 def _join_corners(walls, height):
-    """Dociąga lub przycina końce sąsiednich ścian do linii ich przecięcia.
+    """Extends or trims the ends of adjacent walls to the line of their intersection.
 
-    Gdy jedna ze ścian biegnie daleko za przecięcie, zostaje cała, a rusza się
-    tylko koniec drugiej."""
+    When one wall runs far past the intersection, it stays whole and only the
+    end of the other moves."""
     reach = _CORNER_H * height
     found = []
     for i, a in enumerate(walls):
@@ -180,11 +179,11 @@ def _join_corners(walls, height):
 
 
 def tidy_room(surfaces, up=(0, 0, 1)):
-    """Układa powierzchnie z ``walls.find_surfaces`` w równy pokój.
+    """Arranges surfaces from ``walls.find_surfaces`` into a rectangular room.
 
-    Zwraca nową listę w tym samym formacie: podłoga, sufit, potem ściany i
-    fronty od największych. Wejścia nie zmienia; uszkodzone powierzchnie (NaN)
-    pomija. Podłogi ani sufitu, których nie wykryto, nie dodaje.
+    Returns a new list in the same format: floor, ceiling, then walls and
+    fronts from largest. Does not modify the inputs; skips broken surfaces (NaN).
+    Adds no floor or ceiling that was not detected.
     """
     checked = [s for s in (_valid(s) for s in (surfaces if surfaces is not None else ())) if s is not None]
     up = _unit(up)
@@ -206,7 +205,7 @@ def tidy_room(surfaces, up=(0, 0, 1)):
             flats.append((s, c))
             continue
         x, y = _dot(s["normal"], e1), _dot(s["normal"], e2)
-        if math.hypot(x, y) < 0.5:  # to nie jest pionowa powierzchnia
+        if math.hypot(x, y) < 0.5:  # this is not a vertical surface
             continue
         piece = {"kind": s["kind"], "angle": math.atan2(y, x), "snapped": False, "source": s,
                  "share": s["share"], "weight": max(s["share"], 1e-9),
@@ -215,13 +214,13 @@ def tidy_room(surfaces, up=(0, 0, 1)):
         _set_line(piece, c[:, :2].mean(axis=0), 0.5 * float(along.max() - along.min()))
         pieces.append(piece)
 
-    # --- Kawałki jednej ściany łączone przed ustawieniem ----------------------
+    # --- Pieces of one wall merged before snapping --------------------------------
     measured = [p for p in pieces if p["kind"] == "wall"] or pieces
     weights = [p["weight"] for p in measured]
     if pieces:
         pieces = _merge(pieces, float(np.median([p["z1"] - p["z0"] for p in pieces])))
 
-    # --- Główny kierunek pokoju ---------------------------------------------
+    # --- Main direction of the room ----------------------------------------------
     main = None
     if pieces:
         main = _main_direction(pieces)
@@ -232,23 +231,23 @@ def tidy_room(surfaces, up=(0, 0, 1)):
                 p["angle"], p["snapped"] = p["angle"] - turn, True
                 _set_line(p, center, half)
 
-    # --- Wspólna wysokość ---------------------------------------------------
+    # --- Common height ----------------------------------------------------------
     levels = {}
     for s, c in flats:
         levels.setdefault(s["kind"], float(c[:, 2].mean()))
     floor, ceiling = levels.get("floor"), levels.get("ceiling")
     bottom = top = height = None
-    if measured:  # z kawałków przed łączeniem: połączona ściana przejęłaby ich skrajne wysokości
+    if measured:  # from pieces before merging; a merged wall would take the extreme heights
         bottom = floor if floor is not None else _common_level([p["z0"] for p in measured], weights)
         tops = [p["z1"] for p in measured]
         top = ceiling if ceiling is not None else (max(tops) if len(tops) < 3 else _common_level(tops, weights))
         height = top - bottom
         own = float(np.median([p["z1"] - p["z0"] for p in measured]))
-        if height < 0.5 * own:  # sprzeczne poziomy: ściany zostają przy swoich wysokościach
+        if height < 0.5 * own:  # contradictory levels: walls keep their own heights
             bottom = top = None
             height = own
 
-    # --- Ściany -------------------------------------------------------------
+    # --- Walls ----------------------------------------------------------------
     if pieces:
         pieces = _merge(pieces, height)
         _join_corners([p for p in pieces if p["kind"] == "wall"], height)
@@ -272,7 +271,7 @@ def tidy_room(surfaces, up=(0, 0, 1)):
             p["source"], normal=normal, d=-p["offset"], share=p["share"],
             corners=world([(a[0], a[1], z0), (b[0], b[1], z0), (b[0], b[1], z1), (a[0], a[1], z1)])))
 
-    # --- Podłoga i sufit ----------------------------------------------------
+    # --- Floor and ceiling ------------------------------------------------------
     result = []
     for s, c in sorted(flats, key=lambda item: {"floor": 0, "ceiling": 1}.get(item[0]["kind"], 2)):
         level = float(c[:, 2].mean())
@@ -289,7 +288,7 @@ def tidy_room(surfaces, up=(0, 0, 1)):
             if outline:
                 walls_at = np.array(outline) @ axis
                 w_lo, w_hi = float(walls_at.min()), float(walls_at.max())
-                # Trochę za ścianą to szum; dalej to prawdziwa podłoga, np. za drzwiami.
+                # A bit past the wall is noise; farther is a real floor, e.g. beyond the door.
                 if w_hi - w_lo > _FLOOR_H * height:
                     lo = w_lo if lo >= w_lo - _FLOOR_H * height else lo
                     hi = w_hi if hi <= w_hi + _FLOOR_H * height else hi

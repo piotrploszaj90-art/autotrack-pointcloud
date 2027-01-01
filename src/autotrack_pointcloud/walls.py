@@ -24,6 +24,10 @@ _SIN_ALONG = math.sin(math.radians(12.0))  # ...or to a right angle share one di
 _SHARED = 0.3        # a wall with more of its points on a larger wall is that wall again
 _FLOOR_SHARE = 0.02  # a floor mostly hidden by furniture still counts from this share on ...
 _BELOW_FLOOR = 0.03  # ... and a surface with more of the scene below it is a table top
+_WEAK_SHARE = 0.4      # a wall may hold this part of the usual minimum of points if it is...
+_WEAK_WIDTH_H = 0.4    # ...this wide (share of scene height),
+_WEAK_GRID = 6         # ...and of this many by this many cells of its rectangle
+_WEAK_FILL = 0.85      # ...this share has points
 _FRONT_GAP_H = 0.08     # front offset before wall as a share of scene height (for 2.5 m: 0.20 m)
 _FRONT_MARGIN_H = 0.06  # wall area margin as a share of scene height (for 2.5 m: 0.15 m)
 _FRONT_MIN_TOL = 3.0    # dolna granica obu progow: kilka tolerancji, zeby grubosc szumu nie robila frontow
@@ -305,6 +309,21 @@ def _wall_directions(angles, min_count, max_dirs):
     return chosen
 
 
+def _is_covered(cloud, surface, heights, up, min_width):
+    """Wide enough, and points all over its rectangle, not only in a few places."""
+    idx = surface["inliers"]
+    along = _unit(_cross(up, surface["normal"]))
+    if along is None:
+        return False
+    a = cloud.distance(idx, along, 0.0)
+    h = heights[idx]
+    box = [tuple(np.percentile(c, [2.0, 98.0])) for c in (a, h)]
+    if box[0][1] - box[0][0] < min_width or box[1][1] <= box[1][0]:
+        return False
+    cells = np.histogram2d(a, h, bins=_WEAK_GRID, range=box)[0]
+    return float((cells > 0).mean()) >= _WEAK_FILL
+
+
 def _wall_surfaces(cloud, idx, up, tol, min_count, max_walls):
     """Planes within MAX_WALL_TILT of vertical. The lean of a wall is measured, not taken as zero."""
     e1, e2 = _perpendicular_basis(up)
@@ -538,10 +557,20 @@ def find_surfaces(points, normals, up=(0, 0, 1), tolerance=None, min_share=0.02,
     v_idx = np.nonzero(upright <= _SIN_CLASS)[0]
     if v_idx.size >= 3 and max_walls > 0:
         middle = [float(np.median(c)) for c in cloud.p]
-        for wall in _wall_surfaces(cloud, v_idx, up_vec, tol, min_count, max_walls):
+        weak_count = max(3.0, _WEAK_SHARE * min_count)
+        candidates = _wall_surfaces(cloud, v_idx, up_vec, tol, weak_count, max_walls)
+        # A weak wall must also run along, or at a right angle to, a wall with enough points.
+        strong = [_unit(_cross(up_vec, w["normal"])) for w in candidates if w["inliers"].size >= min_count]
+        for wall in candidates:
             w2, w98 = np.percentile(heights[wall["inliers"]], [2.0, 98.0])
             if float(w98 - w2) < 0.4 * scene_h:
                 continue
+            if wall["inliers"].size < min_count:
+                own = _unit(_cross(up_vec, wall["normal"]))
+                turns = [abs(_dot(own, other)) for other in strong]
+                if not (any(c >= _COS_ALONG or c <= _SIN_ALONG for c in turns)
+                        and _is_covered(cloud, wall, heights, up_vec, _WEAK_WIDTH_H * scene_h)):
+                    continue
             if _dot(wall["normal"], middle) + wall["d"] < 0.0:  # towards the interior
                 wall = dict(wall, normal=-wall["normal"], d=-wall["d"])
             walls.append(wall)

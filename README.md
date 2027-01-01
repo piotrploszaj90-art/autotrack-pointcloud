@@ -25,12 +25,14 @@ Your video is processed locally and is not uploaded anywhere.
 4. Open your clip in the Movie Clip Editor, press **N**, open the **AutoTrack** tab and click
    **Zrób wszystko: kamera i ściany** ("Do everything: camera and walls").
 
+**Full step-by-step guide: [docs/guide.md](docs/guide.md)**
+
 Wall detection needs the depth model: click **Zainstaluj model głębi** ("Install depth model") once.
 Blender must have **Allow Online Access** switched on for that download.
 
 ## Good to know
 
-- The interface and the guides are in **Polish** for now.
+- The interface is in **Polish** for now. The [English guide](docs/guide.md) translates every button you need.
 - Made for Blender 5.2 or newer. Tested on Linux with Blender 5.3; Windows and macOS have not been tested.
 - Film in good light and walk sideways, do not only turn the phone. Show the floor.
 - Wall detection is approximate and still being improved. Dark or blurry clips give weaker results.

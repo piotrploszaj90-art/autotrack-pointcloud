@@ -168,4 +168,4 @@ Here are the 6 most common problems and their quick solutions:
 6. **Siatka głębi jest w trybie edycji** ("Depth mesh is in edit mode")  
    *Solution:* Switch the object from edit mode to object mode in Blender (using the `Tab` key), and then repeat the operation.
 
-You can find the full, detailed list of messages, warnings, and advanced tips in the [problemy.md](problemy.md) (in Polish) file.
+You can find the full, detailed list of messages, warnings, and advanced tips in the [problems.md](problems.md) file.

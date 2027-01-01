@@ -147,7 +147,7 @@ Jeśli automatycznie wykryte ściany nie pokrywają się idealnie z Twoimi oczek
 Gdy Twoja scena jest gotowa, możesz wyeksportować dane do innych programów graficznych lub silników gier:
 1. W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij przycisk **Eksport do innych programów**.
 2. W oknie dialogowym wybierz folder docelowy.
-3. Kamera zostanie zapisana w formatach takich jak FBX, Alembic lub USD, natomiast chmura punktów oraz siatka głębi zostaną wyeksportowane jako pliki PLY lub OBJ.
+3. Kamera zostanie zapisana w formatach takich jak FBX, Alembic lub USD, natomiast chmura punktów oraz siatka głębi zostaną wyeksportowane jako pliki PLY lub OBJ. Wykryta podłoga, sufit i ściany trafiają do osobnego pliku FBX.
 
 ---
 

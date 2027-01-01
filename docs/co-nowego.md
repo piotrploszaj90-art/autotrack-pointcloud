@@ -11,6 +11,7 @@
 9. **Proste ciemne pokoje** — gdy siatka głębi jest zbyt wygięta, by pokazać, gdzie jest góra, scena jest ustawiana prosto według tego, jak trzymano kamerę.
 10. **Jaśniejsze komunikaty** — komunikaty o błędach mówią, co zrobić dalej, a przy polskim Blenderze wszystkie są po polsku.
 11. **Ściany w eksporcie** — wykryta podłoga, sufit i ściany zapisują się też do pliku `<nazwa>_walls.fbx`, każda jako osobny obiekt.
+12. **Podłoga, nie blat** — stół lub łóżko z większą liczbą punktów niż podłoga pod nim nie jest już brane za podłogę, więc skala i wysokość sceny wychodzą poprawnie.
 
 # Co nowego w wersji 1.7.1
 

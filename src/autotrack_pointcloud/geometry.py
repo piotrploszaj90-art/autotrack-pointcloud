@@ -323,6 +323,12 @@ MIN_SIDE_SPREAD = 0.5 * (1.0 - math.sin(math.radians(30.0)) / math.radians(30.0)
 # The vertical may be at most this far from the mean camera up (cosine, about 70 degrees).
 MIN_COS_UP = 0.35
 
+# A table top or bed can hold more points than the floor under it. A plane lower than the best floor
+# takes over if it is nearly parallel to it (measured on real footage: 2-3 degrees, doubled for noisy
+# fits) and holds at least this share of its points (real floors: 0.37; weak glossy reflections: < 0.2).
+MAX_FLOOR_TILT = math.radians(6.0)
+MIN_LOWER_FLOOR_SHARE = 0.25
+
 
 def level_vertical(cam_up, cam_fwd):
     """Scene vertical from the frame sides (forward x up) of a level-held camera.
@@ -426,12 +432,19 @@ def find_floor(points, cam_pos, cam_up, cam_fwd, rng=None, rel_tolerance=0.012):
     # stare at (top-down shots) wins over the floors that score lower, except a floor standing across it that
     # carries the scene: in a dense cloud a wall in front of level cameras can hold most of the points, while
     # from a drone looking down a roof or a facade facing the top of the frame cuts through the ground.
+    candidates = floors
     if top_down is not None:
         floors = [f for f in floors if f["score"] > top_down["score"] or (
             abs(float(f["normal"] @ top_down["normal"])) < 0.5 and f["beyond"] <= max(0.05, 0.5 * f["fraction"]))]
-    for plane in floors:
+    for plane in candidates:
         del plane["beyond"]
-    return max(floors, key=lambda f: f["score"]) if floors else top_down
+    if not floors:
+        return top_down
+    best = max(floors, key=lambda f: f["score"])
+    lower = [f for f in candidates if f["height"] > best["height"]
+             and float(f["normal"] @ best["normal"]) >= math.cos(MAX_FLOOR_TILT)
+             and f["fraction"] >= MIN_LOWER_FLOOR_SHARE * best["fraction"]]
+    return max(lower, key=lambda f: f["height"]) if lower else best
 
 
 def orientation_matrix(z_axis, forward, origin, scale=1.0):

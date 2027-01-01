@@ -187,20 +187,22 @@ def _cut(surface, rays, margin, sources, points):
         return [surface]
     grid = own.shape
     through = _open_cells(through, own)
+    at = _plane_points(surface, points, margin, grid)
+    solid = _filled_columns(at, grid)
     # points above a door must not hide the opening below them, hence also the count of open cells
     empty = (through.sum(axis=0) > _THROUGH * own.sum(axis=0)) | ((through > 0).sum(axis=0) > _ROWS / 2)
     if grid[1] >= _MIN_COLUMNS:  # a window: a compact open block, though most of its columns is solid
         block = np.lib.stride_tricks.sliding_window_view(through > 0, (_SUPPORT_ROWS, _MIN_COLUMNS))
         for column in np.flatnonzero(block.all(axis=(2, 3)).any(axis=0)):
-            empty[column:column + _MIN_COLUMNS] = True
+            # a column only partly inside the window has points over nearly its whole height
+            empty[column:column + _MIN_COLUMNS] |= ~solid[column:column + _MIN_COLUMNS]
     for start, end in _runs(empty):
         if end - start < _MIN_COLUMNS and start > 0 and end < grid[1]:
             empty[start:end] = False
     for column in passed:  # the person with the camera walked through here
         empty[max(0, column - 1):column + 2] = True
     supported = ~empty & (own.sum(axis=0) >= _SUPPORT * own.sum() / grid[1]) & ((own > 0).sum(axis=0) >= _SUPPORT_ROWS)
-    at = _plane_points(surface, points, margin, grid)
-    filled = supported | (~empty & _filled_columns(at, grid))
+    filled = supported | (~empty & solid)
     runs = []
     for start, end in _runs(~empty):
         columns = np.flatnonzero(filled[start:end])

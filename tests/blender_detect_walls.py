@@ -244,6 +244,37 @@ def run():
     if any(mesh.users == 0 for mesh in bpy.data.meshes):
         raise AssertionError("orphan meshes after cancelled runs")
 
+    # A false wall between the moving camera and the room is not created; without a camera it is.
+    settings.depth_object = room_ob
+    cam = bpy.data.objects.new("Kamera", bpy.data.cameras.new("Kamera"))
+    scene.collection.objects.link(cam)
+    cam.parent = room_ob
+    cam.rotation_euler = (math.radians(90.0), 0.0, 0.0)  # looks along the room's +Y
+    scene.frame_start, scene.frame_end = 1, 40
+    for frame, x in ((1, 1.0), (40, 3.0)):
+        cam.location = (x, 0.5, 1.5)
+        cam.keyframe_insert("location", frame=frame)
+    scene.frame_set(7)
+    m = np.array(room_ob.matrix_world, dtype=np.float64)
+    corners = np.array([(0, 1.5, 0), (4, 1.5, 0), (4, 1.5, 2.5), (0, 1.5, 2.5)]) @ m[:3, :3].T + m[:3, 3]
+    normal = _normalize(np.cross(corners[1] - corners[0], corners[3] - corners[0]))
+    false = {"kind": "wall", "normal": normal, "d": -float(normal @ corners[0]), "corners": corners,
+             "share": 0.01, "fitted": normal}
+    original_tidy = wall_objects.room_shape.tidy_room
+    wall_objects.room_shape.tidy_room = lambda surfaces: original_tidy(surfaces) + [false]
+    try:
+        for camera, expected in ((None, 6), (cam, 5)):
+            settings.camera_object = camera
+            created, _message = wall_objects.detect_in_scene(scene)
+            if len(created) != expected or len(_tracked(scene)) != expected:
+                raise AssertionError(f"camera {camera}: expected {expected} surfaces, got {len(created)}")
+    finally:
+        wall_objects.room_shape.tidy_room = original_tidy
+    if scene.frame_current != 7:
+        raise AssertionError("wall detection moved the current frame")
+    settings.camera_object = None
+    bpy.data.objects.remove(cam, do_unlink=True)
+
     # Unregistering and registering the add-on again must work.
     addon.unregister()
     if hasattr(bpy.types.Scene, "autotrack_pc"):

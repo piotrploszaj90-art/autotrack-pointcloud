@@ -9,7 +9,8 @@ import math
 
 import numpy as np
 
-MAX_TILT = 12.0  # degrees a floor, ceiling or wall may lean (a solved scene is rarely exactly upright)
+MAX_TILT = 12.0  # degrees a floor or ceiling may lean (a solved scene is rarely exactly upright)
+MAX_WALL_TILT = 15.0  # ...and a wall: depth seen from below or above bends it further
 MAX_FLOOR_TILT = 20.0  # a little visible floor may come out bent further: it still is the floor, but is laid level
 _COS_CLASS = math.cos(math.radians(25.0))  # horizontal: |n.up| > cos(25 deg): the tilt and noise of the normals
 _SIN_CLASS = math.sin(math.radians(25.0))  # vertical:   |n.up| <= sin(25 deg)
@@ -305,7 +306,7 @@ def _wall_directions(angles, min_count, max_dirs):
 
 
 def _wall_surfaces(cloud, idx, up, tol, min_count, max_walls):
-    """Planes within MAX_TILT of vertical. The lean of a wall is measured, not taken as zero."""
+    """Planes within MAX_WALL_TILT of vertical. The lean of a wall is measured, not taken as zero."""
     e1, e2 = _perpendicular_basis(up)
     angles = np.degrees(np.arctan2(cloud.facing(idx, e2), cloud.facing(idx, e1))) % 180.0
     found = []
@@ -327,7 +328,7 @@ def _wall_surfaces(cloud, idx, up, tol, min_count, max_walls):
         surface = dict(_snap(cloud, idx, surface, _unit(normal - up * _dot(normal, up)), tol), fitted=normal)
         if surface["inliers"].size < min_count or not _is_flat_area(cloud, surface["inliers"], tol):
             continue
-        if abs(_dot(surface["normal"], up)) <= math.sin(math.radians(MAX_TILT)):
+        if abs(_dot(surface["normal"], up)) <= math.sin(math.radians(MAX_WALL_TILT)):
             out.append(surface)
     return out
 

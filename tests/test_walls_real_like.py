@@ -252,7 +252,7 @@ class TestRealLikeScenes(unittest.TestCase):
     def test_leaning_wall_is_found_whole(self):
         """One wall leans, the others stand: it keeps its points and its lean."""
         rng = np.random.default_rng(1234)
-        for lean in (3.4, -8.0):
+        for lean in (3.4, -8.0, 13.6):
             parts = _room_parts(rng)
             p, n = parts[2]
             rot = _rot_y(lean)

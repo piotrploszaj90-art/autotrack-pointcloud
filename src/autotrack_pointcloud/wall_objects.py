@@ -8,13 +8,14 @@ import numpy as np
 from mathutils import Matrix, Vector
 
 from .i18n import tr
-from . import room_shape, walls
+from . import room_shape, visibility, walls
 
 _TAG = "autotrack_surface"
 _COLLECTION_NAME = "Walls"
 _OLD_COLLECTION_NAME = "Sciany"  # scenes made before version 1.7
 _NAMES = {"floor": "Floor", "ceiling": "Ceiling", "front": "Wardrobe_or_Door"}  # else "Wall_<n>"
 _OLD_NAMES = {"floor": "Podloga", "ceiling": "Sufit", "front": "Szafa_lub_drzwi"}
+_VIEWS = 30            # camera positions that check whether a wall covers the scene
 _SAME_COS = 0.94       # a wall found again is turned by less than 20 degrees...
 _SAME_DISTANCE = 0.1   # ...and moved by less than this part of the room's diagonal
 
@@ -58,6 +59,17 @@ def _world_matrix(ob):
     return _world_matrix(ob.parent) @ ob.matrix_parent_inverse @ ob.matrix_basis
 
 
+def _world_points(ob):
+    """Vertices of a mesh object in world space."""
+    count = len(ob.data.vertices)
+    co = np.empty(count * 3, dtype=np.float32)
+    ob.data.vertices.foreach_get("co", co)
+    co = co.reshape(count, 3).astype(np.float64)
+    m = _world_matrix(ob)
+    px, py, pz = co[:, 0], co[:, 1], co[:, 2]
+    return np.stack([m[i][0] * px + m[i][1] * py + m[i][2] * pz + m[i][3] for i in range(3)], axis=1)
+
+
 def surfaces_from_object(ob, **options):
     """Read a mesh object in world space and find its floor, ceiling and walls."""
     if ob is None or getattr(ob, "type", None) != "MESH" or ob.data is None:
@@ -66,9 +78,6 @@ def surfaces_from_object(ob, **options):
     count = len(mesh.vertices)
     if count < 100:
         return []
-    co = np.empty(count * 3, dtype=np.float32)
-    mesh.vertices.foreach_get("co", co)
-    co = co.reshape(count, 3).astype(np.float64)
     try:
         vn = np.empty(count * 3, dtype=np.float32)
         mesh.vertex_normals.foreach_get("vector", vn)
@@ -77,11 +86,7 @@ def surfaces_from_object(ob, **options):
         vn = np.array([tuple(v.vector) for v in mesh.vertex_normals], dtype=np.float64)
 
     m = _world_matrix(ob)
-    px, py, pz = co[:, 0], co[:, 1], co[:, 2]
-    wx = m[0][0] * px + m[0][1] * py + m[0][2] * pz + m[0][3]
-    wy = m[1][0] * px + m[1][1] * py + m[1][2] * pz + m[1][3]
-    wz = m[2][0] * px + m[2][1] * py + m[2][2] * pz + m[2][3]
-    world_points = np.stack([wx, wy, wz], axis=1)
+    world_points = _world_points(ob)
 
     g = _inverse_transpose_3x3(m)
     if g is None:
@@ -345,6 +350,28 @@ def _found_message(created, surfaces):
     return tr("Found: ") + ", ".join(parts)
 
 
+def _camera_views(scene, settings):
+    """Camera on up to 30 frames of the footage, as visibility.open_walls needs it."""
+    cam = settings.camera_object
+    if cam is None or cam.type != "CAMERA" or scene.objects.get(cam.name) != cam or cam.data.type != "PERSP":
+        return []
+    clip = settings.solved_clip or settings.clip
+    first, count = (clip.frame_start, clip.frame_duration) if clip is not None else (
+        scene.frame_start, scene.frame_end - scene.frame_start + 1)
+    frame = [tuple(corner) for corner in cam.data.view_frame(scene=scene)]
+    xs, ys = ([corner[k] / -corner[2] for corner in frame] for k in (0, 1))
+    views = []
+    current, subframe = scene.frame_current, scene.frame_subframe
+    try:
+        for offset in sorted({round(k * (count - 1) / (_VIEWS - 1)) for k in range(_VIEWS)}):
+            scene.frame_set(first + offset)
+            m = _world_matrix(cam).normalized()
+            views.append((np.array(m.translation), np.array(m.to_3x3()), (min(xs), max(xs), min(ys), max(ys))))
+    finally:
+        scene.frame_set(current, subframe=subframe)
+    return views
+
+
 def detect_in_scene(scene):
     """Find surfaces in the scene's depth mesh and create their objects.
 
@@ -366,11 +393,15 @@ def detect_in_scene(scene):
     surfaces = surfaces_from_object(ob, min_share=min_share)
     if not surfaces:
         return [], tr("No floor, ceiling or walls found in depth mesh")
+    found = surfaces
     if settings.walls_tidy:
         surfaces = room_shape.tidy_room(surfaces) or surfaces
     edited = next((wall.name for wall in _old_walls(scene) if wall.mode == "EDIT"), None)
     if edited is not None:  # Blender does not change the mesh of an object in Edit Mode
         return [], tr("%s is in Edit Mode: switch to Object Mode and detect again") % edited
+    surfaces = visibility.open_walls(surfaces, _world_points(ob), _camera_views(scene, settings), found)
+    if not surfaces:
+        return [], tr("No floor, ceiling or walls found in depth mesh")
     created = create_objects(scene, surfaces)
     message = _found_message(created, surfaces)
     if _any_visible(scene, created):

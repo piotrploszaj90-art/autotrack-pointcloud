@@ -22,7 +22,7 @@ import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-LIMIT = 180  # s, cała próba
+LIMIT = 480  # s, cała próba (sama głębia bez karty graficznej trwa ponad minutę)
 ESC_LIMIT = 4.0  # s, tyle najwyżej może trwać anulowanie
 LONG_FILTER = 12.0  # s, tyle trwa filtr słabych klatek na długim filmie
 
@@ -309,7 +309,7 @@ def scenario():
 
     def start(label):
         r = region(area, 'UI')
-        for down in (56, 50, 64, 72):  # przycisk jest pierwszy w panelu, pod nagłówkiem
+        for down in (96, 88, 104, 76, 56):  # przycisk jest pod nagłówkiem i wierszem z następnym krokiem
             click(r.x + r.width * 0.4, r.y + r.height - down)
             yield 0.4
             if run.running:
@@ -370,6 +370,7 @@ def scenario():
     engine.TARGET_ERROR_SMOOTH, engine.TARGET_ERROR_NO_SMOOTH = targets
 
     # 2 i 4. Ponowny start, całość do końca, pasek postępu
+    yield from picture("07_po_esc_w_filtrze", "po Esc w filtrze")
     yield from start("ponowny start po Esc w filtrze")
     progress, t0, pictured = [], time.time(), False
     while run.running:

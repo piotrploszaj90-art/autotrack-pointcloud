@@ -1129,7 +1129,7 @@ class ColmapPipeline:
                 if best is None or _model_size(retry_model) >= _model_size(best):
                     best = retry_model
         if best is None:
-            raise PipelineError(tr("COLMAP could not reconstruct camera: %s") % (self.last_error or "no model"))
+            raise PipelineError(tr("COLMAP could not reconstruct camera: %s") % (self.last_error or tr("no model")))
         return best
 
     def _map_global(self, database, p0, p1, total, image_list=None):
@@ -1159,7 +1159,7 @@ class ColmapPipeline:
         models = [os.path.join(sparse, d) for d in os.listdir(sparse) if os.path.isdir(os.path.join(sparse, d))]
         models = [m for m in models if _model_size(m) >= 2]
         if code != 0 or not models:
-            raise PipelineError(self.last_error or "no model")
+            raise PipelineError(self.last_error or tr("no model"))
         return max(models, key=_model_size)
 
     @staticmethod
@@ -1283,7 +1283,7 @@ class ColmapPipeline:
             if match:
                 self.frame_of[name] = int(match.group(1)) - offset
         if code != 0 or len(self.frame_of) < 3:
-            reason = self.last_error or "no images"
+            reason = self.last_error or tr("no images")
             try:
                 with open(os.path.join(self.workspace, "export.log"), encoding="utf-8", errors="replace") as fh:
                     reason = next((ln.split(" ", 1)[1].strip() for ln in fh

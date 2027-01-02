@@ -499,7 +499,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         self.summary = tr("Solve error %.2f px, tracks: %d, points: %d, equivalent lens %.1f mm") % (
             self.final_error, s.result_tracks, s.result_points, equivalent)
         if self.tripod_used and not s.tripod:
-            self.summary += " (tripod shot detected)"
+            self.summary += tr(" (tripod shot detected)")
         self._log("done: %s (%s)" % (self.summary, info["orientation"]))
         self._status(1.0, tr("Done"))
         yield False

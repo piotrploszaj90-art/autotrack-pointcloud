@@ -17,6 +17,7 @@
 13. **Export into a folder without write access** — one message asks for another folder before anything is exported, instead of a "disk may be full" error for every file.
 14. **Model install messages** — a folder without write access or a full disk is now named as the cause, instead of the advice to check the internet connection.
 15. **Stopping a solve** — stopping with Esc at the wrong moment no longer makes **Densify** refuse with "A tripod shot has no depth".
+16. **Polish messages** — the last English fragments in solve messages are now translated in a Polish Blender.
 
 ## 1.7.2
 

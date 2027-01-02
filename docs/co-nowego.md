@@ -15,6 +15,7 @@
 13. **Eksport do folderu bez prawa zapisu** — przed eksportem pojawia się jeden komunikat z prośbą o wybranie innego folderu, zamiast błędu „dysk może być pełny” przy każdym pliku.
 14. **Instalacja modelu głębi** — gdy w folderze nie można zapisać albo dysk jest pełny, program mówi to wprost, zamiast radzić sprawdzenie internetu.
 15. **Przerwanie liczenia** — po naciśnięciu Esc w złym momencie dogęszczanie punktów nie odmawia już z powodu rzekomego filmu ze statywu.
+16. **Polskie komunikaty** — ostatnie angielskie wstawki w komunikatach po liczeniu są już po polsku.
 
 # Co nowego w wersji 1.7.2
 

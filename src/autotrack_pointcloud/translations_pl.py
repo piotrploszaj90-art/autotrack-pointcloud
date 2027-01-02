@@ -1052,4 +1052,10 @@ POLISH = {
         "Śledzę klatkę %d / %d  (aktywne ślady: %d)",
     "Tracking backwards, frame %d  (%d tracks)":
         "Śledzę wstecz, klatka %d  (ślady: %d)",
+    "no model":
+        "brak modelu",
+    "no images":
+        "brak obrazów",
+    " (tripod shot detected)":
+        " (wykryto ujęcie ze statywu)",
 }

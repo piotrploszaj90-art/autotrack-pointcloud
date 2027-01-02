@@ -19,6 +19,7 @@
 17. **Zatrzymywanie** — po anulowaniu albo przekroczeniu czasu dodatek zamyka także programy, które uruchomił COLMAP lub model głębi, więc nic nie zostaje w tle.
 18. **Zniknięte obrazy** — gdy film jest zrobiony z pojedynczych obrazów, a te zostały usunięte lub przeniesione, przed liczeniem pojawia się komunikat o brakującym pliku.
 19. **Właściwa przyczyna błędu** — gdy nie uda się odtworzyć kamery, komunikat nie pokazuje już problemu z wcześniejszego kroku, który program sam rozwiązał.
+20. **Kilka scen w jednym pliku** — stożki próbne, punkty i płaszczyzna z jednej sceny nie znikają już po użyciu tego samego narzędzia w innej scenie, a wynik ze zmienioną przez Ciebie nazwą zostaje.
 
 # Co nowego w wersji 1.7.2
 

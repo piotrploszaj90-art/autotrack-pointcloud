@@ -115,6 +115,77 @@ def weak_frames(frames, errors, counts, limit=3):
 
 
 TEST_CONES_NAME = "AutoTrack Test Cones"
+_TAG = "autotrack_result"  # custom property: the full name a result was created with
+_NAME_TAG = "autotrack_result_name"  # custom property: the name Blender really gave it (maybe with .001)
+
+
+def mark_ours(ob, name):
+    """Tag a new result object; `name` is its full intended name (Blender may still add .001)."""
+    ob[_TAG] = name
+    ob[_NAME_TAG] = ob.name
+
+
+def _is_local(block):
+    """Not linked from another file, so it can be changed."""
+    return block.library is None and block.override_library is None
+
+
+def _own_collections(scene):
+    """The scene's root collection and the local ones below it that no other scene uses."""
+    foreign = {coll for other in bpy.data.scenes if other != scene for coll in other.collection.children_recursive}
+    return [scene.collection] + [coll for coll in scene.collection.children_recursive
+                                 if _is_local(coll) and coll not in foreign]
+
+
+def find_old_object(scene, name):
+    """Our earlier object `name` in this scene only: tagged, or an exact-name one from an older
+    version. A renamed or duplicated one belongs to the user. One in a collection shared with another
+    scene is left out, because it cannot be taken out of this scene alone.
+    Blender's own suffixes are never stripped: Track and Track.001 are different results."""
+    own = _own_collections(scene)
+    shared = [coll for coll in scene.collection.children_recursive if coll not in own]
+    for ob in scene.objects:
+        tag = ob.get(_TAG)
+        ours = ob.name == name if tag is None else tag == name and ob.get(_NAME_TAG) == ob.name
+        if ours and _is_local(ob) and not any(coll in shared for coll in ob.users_collection):
+            return ob
+    return None
+
+
+def remove_scene_object(scene, ob):
+    """Take `ob` out of this scene; delete it from the file unless another scene still uses it.
+    Collections that another scene uses too are left alone."""
+    shared = len(ob.users_scene) > 1
+    for coll in _own_collections(scene):
+        if ob.name in coll.objects:
+            coll.objects.unlink(ob)
+    if shared:
+        return
+    data = ob.data
+    bpy.data.objects.remove(ob)
+    if data is not None and data.users == 0 and data.library is None:
+        bpy.data.meshes.remove(data)
+
+
+def cones_collection(scene):
+    """The test-cone collection of this scene; every scene gets its own tagged one."""
+    own = _own_collections(scene)
+    # Tagged ones first, then those from an older version, known by name only.
+    ours = [coll for coll in scene.collection.children_recursive if _is_local(coll) and coll.get(_TAG) is True]
+    ours += [coll for coll in scene.collection.children_recursive
+             if _is_local(coll) and coll.get(_TAG) is None and coll.name == TEST_CONES_NAME]
+    for coll in ours:
+        if coll in own:
+            coll[_TAG] = True
+            return coll
+    for coll in ours:  # shared with another scene (a linked copy): leave it to that one
+        for parent in own:
+            if coll in parent.children[:]:
+                parent.children.unlink(coll)
+    coll = bpy.data.collections.new(TEST_CONES_NAME)
+    coll[_TAG] = True
+    scene.collection.children.link(coll)
+    return coll
 
 
 def solved_points(s):
@@ -191,17 +262,9 @@ def add_test_cones(scene, s, count=9, max_error=0.6, min_length=30):
         if len(in_cell):
             chosen.append(in_cell[np.argmin(score[np.searchsorted(idx, in_cell)])])
     chosen = chosen[:count]
-    coll = bpy.data.collections.get(TEST_CONES_NAME)
-    if coll is not None:
-        for ob in list(coll.objects):
-            data_block = ob.data
-            bpy.data.objects.remove(ob)
-            if data_block is not None and data_block.users == 0:
-                bpy.data.meshes.remove(data_block)
-    else:
-        coll = bpy.data.collections.new(TEST_CONES_NAME)
-    if coll.name not in scene.collection.children:
-        scene.collection.children.link(coll)
+    coll = cones_collection(scene)
+    for ob in list(coll.objects):
+        remove_scene_object(scene, ob)
     mat = bpy.data.materials.get(TEST_CONES_NAME) or bpy.data.materials.new(TEST_CONES_NAME)
     mat.diffuse_color = (1.0, 0.25, 0.0, 1.0)
     for k, i in enumerate(chosen):
@@ -216,6 +279,7 @@ def add_test_cones(scene, s, count=9, max_error=0.6, min_length=30):
         mesh.materials.append(mat)
         ob = bpy.data.objects.new(mesh.name, mesh)
         ob.location = points[i]
+        mark_ours(ob, mesh.name)
         coll.objects.link(ob)
     return len(chosen)
 
@@ -387,14 +451,12 @@ def add_tracked_plane(scene, corners, normal, toward):
     for loop, co in zip(mesh.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
         uv.data[loop.index].uv = co
     mesh.update()
-    old = bpy.data.objects.get(TRACKED_PLANE_NAME)
+    old = find_old_object(scene, TRACKED_PLANE_NAME)
     if old is not None:
-        data_block = old.data
-        bpy.data.objects.remove(old)
-        if data_block is not None and data_block.users == 0:
-            bpy.data.meshes.remove(data_block)
+        remove_scene_object(scene, old)
     ob = bpy.data.objects.new(TRACKED_PLANE_NAME, mesh)
     ob.location = centre
+    mark_ours(ob, TRACKED_PLANE_NAME)
     scene.collection.objects.link(ob)
     return ob
 

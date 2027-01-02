@@ -744,13 +744,14 @@ class AUTOTRACK_OT_plane_from_tracks(bpy.types.Operator):
 
     @staticmethod
     def _empty(scene, name, location, size):
-        old = bpy.data.objects.get(name)
+        old = scene_setup.find_old_object(scene, name)
         if old is not None and old.type == 'EMPTY':
-            bpy.data.objects.remove(old)
+            scene_setup.remove_scene_object(scene, old)
         ob = bpy.data.objects.new(name, None)
         ob.empty_display_type = 'SPHERE'
         ob.empty_display_size = size
         ob.location = Vector(location)
+        scene_setup.mark_ours(ob, name)
         scene.collection.objects.link(ob)
         return ob
 

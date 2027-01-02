@@ -400,6 +400,13 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
                 depth_mesh = None
             walls = [ob for ob in scene.objects
                      if ob.type == 'MESH' and isinstance(ob.get(_TAG), str)] if self.walls_fbx else []
+            skipped = []  # made for a previous camera: they do not fit this one
+            if walls and s.walls_outdated:
+                walls = []
+                skipped.append(tr("walls skipped, made for the previous camera: click Detect Walls to build them again"))
+            if depth_mesh and s.depth_outdated:
+                depth_mesh = None
+                skipped.append(tr("depth mesh skipped, made for the previous camera: click Build Depth Mesh to build it again"))
             shown = list(dict.fromkeys(walls + ([depth_mesh] if depth_mesh else [])))
             if shown:
                 # The exporters skip hidden objects ('Show Depth Mesh' off hides the mesh) and
@@ -482,15 +489,16 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
             view_layer.objects.active = active
         for path in written:
             log("export: wrote %s" % path)
-        if failed:
-            self.report({'WARNING'}, tr("AutoTrack export: %d files written to %s; failed: %s")
-                        % (len(written), folder, "; ".join(failed)))
-        elif not written:
+        if not (written or failed or skipped):
             self.report({'WARNING'}, tr("AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud, depth mesh or walls)"))
             return {'CANCELLED'}
+        if failed:
+            message = (tr("AutoTrack export: %d files written to %s; failed: %s")
+                       % (len(written), folder, "; ".join(failed)))
         else:
-            self.report({'INFO'}, tr("AutoTrack export: %d files written to %s") % (len(written), folder))
-        return {'FINISHED'}
+            message = tr("AutoTrack export: %d files written to %s") % (len(written), folder)
+        self.report({'WARNING'} if failed or skipped else {'INFO'}, " | ".join([message] + skipped))
+        return {'FINISHED'} if written or failed else {'CANCELLED'}
 
 
 def register():

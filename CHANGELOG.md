@@ -45,6 +45,7 @@
 36. Your own compositing stays in the file when rendering over the footage is set up, and a changed colour of the test cones is kept.
 37. Walls and the depth mesh from an earlier solve are no longer shown as done for a new camera: the panel offers to build them again.
 38. Stopping the work, or an error before there is a new camera, brings back the previous resolution, frame rate and frame range of the scene.
+39. Export leaves out walls and a depth mesh made for a previous camera, and says so, instead of writing them next to a camera they do not fit.
 
 ## 1.7.2
 

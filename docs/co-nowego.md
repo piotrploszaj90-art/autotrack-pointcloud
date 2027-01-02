@@ -41,6 +41,7 @@
 36. **Własna kompozycja i kolor stożków** — dodatek zostawia w pliku kompozycję użytkownika i nie zmienia koloru, który użytkownik nadał stożkom próbnym.
 37. **Stare ściany po nowej kamerze** — ściany i siatka głębi z poprzedniej kamery nie są już pokazywane jako gotowe; panel proponuje zbudować je od nowa.
 38. **Przerwanie pracy** — Esc albo błąd, zanim powstanie nowa kamera, przywraca poprzednią rozdzielczość, liczbę klatek na sekundę i zakres klatek sceny.
+39. **Eksport bez starych ścian** — ściany i siatka głębi zrobione dla poprzedniej kamery nie są zapisywane obok nowej, a dodatek o tym mówi.
 
 # Co nowego w wersji 1.7.2
 

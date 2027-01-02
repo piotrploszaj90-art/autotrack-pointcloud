@@ -114,6 +114,10 @@ POLISH = {
         "Anulowano AutoTrack",
     "AutoTrack export: %d files written to %s":
         "Eksport AutoTrack: zapisano %d plików do %s",
+    "walls skipped, made for the previous camera: click Detect Walls to build them again":
+        "pominięto ściany zrobione dla poprzedniej kamery: kliknij Wykryj ściany, aby zbudować je od nowa",
+    "depth mesh skipped, made for the previous camera: click Build Depth Mesh to build it again":
+        "pominięto siatkę głębi zrobioną dla poprzedniej kamery: kliknij Zbuduj siatkę głębi, aby zbudować ją od nowa",
     "AutoTrack export: %d files written to %s; failed: %s":
         "Eksport AutoTrack: zapisano %d plików do %s; nieudane: %s",
     "AutoTrack export: nothing to export. Tick a file type for something that is in the scene (camera, point cloud, depth mesh or walls)":

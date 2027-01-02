@@ -29,6 +29,8 @@
 25. **Depth mesh no longer lost to a failed scale correction**: when the correction of a camera scale jump has to reject all the points that connect both parts of the shot, the camera stays as it was and the mesh and the walls are still built.
 26. **Render Over Footage says when the video is missing**: when the video file was moved or deleted, the button stops with a message naming the file and leaves the scene unchanged. Before, it reported success.
 27. **No second set of walls in an appended or copied scene**: when a scene with walls is appended to a file that already has walls, or copied with Full Copy, Detect Walls updates its walls instead of adding a second set. Walls you duplicated or renamed yourself are still left alone.
+28. **Built-in tracker: a camera on only part of the film is no longer called good.** When the built-in tracker finds the
+    camera for only some of the frames, the panel now says on how many, and the rating takes the missing frames into account.
 
 ## 1.7.2
 

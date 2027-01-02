@@ -474,11 +474,16 @@ class Pipeline(SolveMixin, DensifyMixin):
         s.result_engine = 'BLENDER'
         s.solved_clip = self.clip
         s.result_error = self.final_error
-        s.result_filled = 0
-        s.result_frames = self.clip.frame_duration
+        # The solver may leave some frames of the computed range without a camera.
+        solved = {c.frame for c in self.tobj.reconstruction.cameras if self.sfra <= c.frame <= self.efra}
+        s.result_frames = self.efra - self.sfra + 1
+        s.result_filled = s.result_frames - len(solved)
         s.result_tracks = len(self.tobj.tracks)
         s.result_points = info["points"]
         s.result_message = info["orientation"]
+        if s.result_filled:
+            s.result_message = tr("Camera on %d of %d frames%s. %s") % (
+                len(solved), s.result_frames, "", s.result_message)
         cam_ob = s.camera_object
         if cam_ob is not None:
             cams = self.tobj.reconstruction.cameras

@@ -27,6 +27,8 @@
 25. **Nieudana poprawka skali nie zabiera już siatki**: gdy przy poprawianiu skoku skali kamery trzeba odrzucić wszystkie punkty łączące obie części ujęcia, kamera zostaje bez zmian, a siatka i ściany dalej powstają.
 26. **„Render na tle wideo” mówi, że brakuje filmu**: gdy plik filmu został przeniesiony albo skasowany, przycisk przerywa pracę, podaje w komunikacie brakujący plik i nie zmienia sceny. Wcześniej zgłaszał, że wszystko się udało.
 27. **Bez drugiego kompletu ścian w dołączonej lub skopiowanej scenie**: gdy scena ze ścianami zostanie dołączona do pliku, w którym już są ściany, albo skopiowana w całości (Full Copy), „Wykryj ściany” odświeża jej ściany, zamiast dokładać drugi komplet. Ściany, które użytkownik sam skopiował albo nazwał po swojemu, dalej zostają nietknięte.
+28. **Wbudowane śledzenie: kamera tylko w części filmu nie jest już oceniana jako dobra.** Gdy wbudowane śledzenie znajdzie
+    kamerę tylko w części klatek, panel pisze, w ilu, a ocena uwzględnia brakujące klatki.
 
 # Co nowego w wersji 1.7.2
 

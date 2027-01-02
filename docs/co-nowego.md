@@ -14,6 +14,7 @@
 12. **Podłoga, nie blat** — stół lub łóżko z większą liczbą punktów niż podłoga pod nim nie jest już brane za podłogę, więc skala i wysokość sceny wychodzą poprawnie.
 13. **Eksport do folderu bez prawa zapisu** — przed eksportem pojawia się jeden komunikat z prośbą o wybranie innego folderu, zamiast błędu „dysk może być pełny” przy każdym pliku.
 14. **Instalacja modelu głębi** — gdy w folderze nie można zapisać albo dysk jest pełny, program mówi to wprost, zamiast radzić sprawdzenie internetu.
+15. **Przerwanie liczenia** — po naciśnięciu Esc w złym momencie dogęszczanie punktów nie odmawia już z powodu rzekomego filmu ze statywu.
 
 # Co nowego w wersji 1.7.2
 

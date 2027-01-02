@@ -154,8 +154,17 @@ class Pipeline(SolveMixin, DensifyMixin):
                 yield from self._track_backward()
             yield from self._prefilter()
             yield from self._thin_for_solve()
-        yield from self._solve()
-        yield from self._finish()
+        ts = self.tracking.settings
+        before = ts.use_tripod_solver, ts.use_keyframe_selection
+        done = False
+        try:
+            yield from self._solve()
+            yield from self._finish()
+            done = True
+        finally:
+            # Esc or an error during the tripod attempt must not leave the clip on the tripod solver.
+            if not done:
+                ts.use_tripod_solver, ts.use_keyframe_selection = before
 
     def _prepare(self):
         s = self.s

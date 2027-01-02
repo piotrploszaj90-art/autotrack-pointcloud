@@ -372,6 +372,12 @@ POLISH = {
         "Pobierz: %s",
     "Downloading %s failed: %s. Check the internet connection and try again":
         "Pobieranie %s nie powiodło się: %s. Sprawdź połączenie z internetem i spróbuj jeszcze raz",
+    "Downloading %s failed: the file is no longer on the server (HTTP error %d). Update the add-on":
+        "Pobieranie %s nie powiodło się: tego pliku nie ma już na serwerze (błąd HTTP %d). Zaktualizuj dodatek",
+    "Downloading %s failed: the server is not answering right now (HTTP error %d). Try again later":
+        "Pobieranie %s nie powiodło się: serwer chwilowo nie odpowiada (błąd HTTP %d). Spróbuj ponownie później",
+    "Downloading %s failed: the server refused the request (HTTP error %d). Update the add-on or try again later":
+        "Pobieranie %s nie powiodło się: serwer odmówił wysłania pliku (błąd HTTP %d). Zaktualizuj dodatek albo spróbuj później",
     "Downloading %s: %d of %d MB":
         "Pobieranie %s: %d z %d MB",
     "Draw the point cloud in the 3D viewports":
@@ -508,6 +514,8 @@ POLISH = {
         "Zainstaluj GPU (ok. %d MB)",
     "Install GPU Runtime for NVIDIA (about %d MB)":
         "Zainstaluj obsługę karty NVIDIA (ok. %d MB)",
+    "Check the internet connection. If it works, ONNX Runtime may have no version for this Blender (%s)":
+        "Sprawdź połączenie z internetem. Jeśli działa, to ONNX Runtime może nie mieć wersji dla tego Blendera (%s)",
     "Install Runtime":
         "Zainstaluj środowisko",
     "Installing ONNX Runtime failed: %s":
@@ -984,6 +992,8 @@ POLISH = {
         "brak pliku",
     "filtering unavailable (%s): COLMAP point_filtering":
         "filtr oszczędzający niedostępny (%s): point_filtering COLMAP-a",
+    "pip stopped without a message (exit code %s)":
+        "pip zakończył pracę bez komunikatu (kod wyjścia %s)",
     "floor":
         "podłoga",
     "internet access is disabled":

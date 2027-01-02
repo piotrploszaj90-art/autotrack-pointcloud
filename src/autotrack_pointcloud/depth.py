@@ -25,6 +25,7 @@ import sysconfig
 import tempfile
 import threading
 import time
+import urllib.error
 import urllib.request
 
 import bpy
@@ -307,6 +308,23 @@ def _last_line(text, limit=3):
     return " | ".join(lines[-limit:])
 
 
+# no package found for this Python, or no connection
+_PIP_NO_PACKAGE = ("no matching distribution", "from versions: none", "newconnectionerror",
+                   "failed to establish a new connection", "connecttimeouterror", "readtimeouterror",
+                   "read timed out", "connection broken", "connection refused", "connection reset",
+                   "proxyerror", "name resolution", "getaddrinfo failed")
+
+
+def _pip_reason(code, tail):
+    """Why pip failed, in the user's words."""
+    # a retried connection that later worked is not the reason
+    text = "\n".join(ln for ln in tail.decode("utf-8", "replace").lower().splitlines()
+                     if not ln.lstrip().startswith("warning: retrying"))
+    if any(sign in text for sign in _PIP_NO_PACKAGE):
+        return tr("Check the internet connection. If it works, ONNX Runtime may have no version for this Blender (%s)") % _last_line(tail)
+    return _last_line(tail) or tr("pip stopped without a message (exit code %s)") % code
+
+
 # ---------------------------------------------------------------------------
 # Installing the runtime and downloading the models
 # ---------------------------------------------------------------------------
@@ -344,6 +362,7 @@ class _Download(threading.Thread):
         self.done = 0
         self.error = None
         self.errno = None
+        self.http = None
         self.cancel = False
 
     def run(self):
@@ -382,6 +401,8 @@ class _Download(threading.Thread):
             os.replace(part, self.path)
         except Exception as ex:
             self.error = str(ex)
+            if isinstance(ex, urllib.error.HTTPError):
+                self.http = ex.code
             # urllib keeps a network errno in .reason; SSLError numbers are not system errnos.
             if not isinstance(ex, ssl.SSLError):
                 self.errno = getattr(ex, "errno", None)
@@ -484,7 +505,7 @@ class DepthSetup:
                           "--report", report, GPU_RUNTIME_REQUIREMENT],
             "Resolving ONNX Runtime for NVIDIA cards", "install_resolve.log", 600.0)
         if code != 0:
-            raise PipelineError(tr("Resolving the CUDA runtime failed: %s") % _last_line(tail))
+            raise PipelineError(tr("Resolving the CUDA runtime failed: %s") % _pip_reason(code, tail))
         try:
             with open(report, encoding="utf-8") as fh:
                 items = json.load(fh).get("install", [])
@@ -531,7 +552,7 @@ class DepthSetup:
                 self._job = None
             shutil.rmtree(temp, ignore_errors=True)
         if code != 0:
-            raise PipelineError(tr("Installing ONNX Runtime failed: %s") % _last_line(tail))
+            raise PipelineError(tr("Installing ONNX Runtime failed: %s") % _pip_reason(code, tail))
         if not runtime_ready() or (gpu and not gpu_runtime_ready()):
             raise PipelineError(tr("ONNX Runtime was installed but does not work. Try the installation again"))
 
@@ -558,10 +579,19 @@ class DepthSetup:
             if bpy.app.background:
                 time.sleep(0.1)
             yield True
-        error, code = self._download.error, self._download.errno
+        error, code, http = self._download.error, self._download.errno, self._download.http
         self._download = None
         if code in _NO_SPACE + _NO_WRITE:
             raise OSError(code, os.strerror(code))  # run() words it
+        if http in (404, 410):
+            raise PipelineError(tr("Downloading %s failed: the file is no longer on the server (HTTP error %d). Update the add-on")
+                                % (info["label"], http))
+        if http is not None and (http in (408, 429) or http >= 500):
+            raise PipelineError(tr("Downloading %s failed: the server is not answering right now (HTTP error %d). Try again later")
+                                % (info["label"], http))
+        if http is not None and http >= 400:
+            raise PipelineError(tr("Downloading %s failed: the server refused the request (HTTP error %d). Update the add-on or try again later")
+                                % (info["label"], http))
         if error or not model_ready(key):
             raise PipelineError(tr("Downloading %s failed: %s. Check the internet connection and try again") % (info["label"], error or tr("file missing")))
 

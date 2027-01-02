@@ -22,6 +22,7 @@
 18. **Missing images** — when the footage is an image sequence and its images were deleted or moved, a message names the missing file before the solve starts.
 19. **Right reason for an error** — when the camera cannot be reconstructed, the message no longer shows a problem from an earlier step that was already solved.
 20. **Several scenes in one file** — test cones, tracked points and the tracked plane made in one scene no longer disappear when the same tool is used in another scene, and a result you renamed is kept.
+21. **Clear download messages** — when a depth model or the depth runtime cannot be downloaded, the message tells a missing file, a busy server and a broken internet connection apart and says what to do.
 
 ## 1.7.2
 

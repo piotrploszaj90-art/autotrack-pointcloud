@@ -18,6 +18,7 @@
 16. **Polskie komunikaty** — ostatnie angielskie wstawki w komunikatach po liczeniu są już po polsku.
 17. **Zatrzymywanie** — po anulowaniu albo przekroczeniu czasu dodatek zamyka także programy, które uruchomił COLMAP lub model głębi, więc nic nie zostaje w tle.
 18. **Zniknięte obrazy** — gdy film jest zrobiony z pojedynczych obrazów, a te zostały usunięte lub przeniesione, przed liczeniem pojawia się komunikat o brakującym pliku.
+19. **Właściwa przyczyna błędu** — gdy nie uda się odtworzyć kamery, komunikat nie pokazuje już problemu z wcześniejszego kroku, który program sam rozwiązał.
 
 # Co nowego w wersji 1.7.2
 

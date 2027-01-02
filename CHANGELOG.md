@@ -20,6 +20,7 @@
 16. **Polish messages** — the last English fragments in solve messages are now translated in a Polish Blender.
 17. **Cancelling** — after a cancel or a time limit the add-on also closes the programs that COLMAP or the depth model started, so nothing keeps running in the background.
 18. **Missing images** — when the footage is an image sequence and its images were deleted or moved, a message names the missing file before the solve starts.
+19. **Right reason for an error** — when the camera cannot be reconstructed, the message no longer shows a problem from an earlier step that was already solved.
 
 ## 1.7.2
 

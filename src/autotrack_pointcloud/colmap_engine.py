@@ -782,6 +782,7 @@ class ColmapPipeline:
         counters COLMAP prints, from the number of registered frames, or from
         the number of files written to `count_dir`.
         """
+        self.last_error = ""
         log_path = os.path.join(self.workspace, label + ".log")
         self.log_handle = open(log_path, "wb")
         self._log("%s started" % label)
@@ -827,6 +828,7 @@ class ColmapPipeline:
 
     def _run_export(self, label, title, commands, p0, p1, total, env, count_dir):
         """Run the movie frame export as several Blender processes at once."""
+        self.last_error = ""
         log_path = os.path.join(self.workspace, label + ".log")
         parts = [os.path.join(self.workspace, "%s_%d.log" % (label, i + 1)) for i in range(len(commands))]
         handles, codes = [], None
@@ -1791,7 +1793,7 @@ class ColmapPipeline:
                 ("database_path", database), ("input_path", adjusted), ("output_path", registered),
                 ("Mapper.fix_existing_frames", 1)] + self.fixed_focal + self.fixed_distortion, 0.76, 0.79, total)
             if code != 0 or _model_size(registered) < 2:
-                raise PipelineError(tr("COLMAP could not place frames between keyframes: %s") % self.last_error)
+                raise PipelineError(tr("COLMAP could not place frames between keyframes: %s") % (self.last_error or tr("no model")))
             final = yield from self._finish(registered, True)
         return final
 

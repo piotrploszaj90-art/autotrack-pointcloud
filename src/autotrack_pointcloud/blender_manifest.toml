@@ -1,7 +1,7 @@
 schema_version = "1.0.0"
 
 id = "autotrack_pointcloud"
-version = "1.7.1"
+version = "1.7.2"
 name = "AutoTrack Point Cloud"
 tagline = "One-click camera tracking with a point cloud and AI depth mesh"
 maintainer = "AutoTrack Point Cloud contributors"

@@ -1,3 +1,7 @@
+# Co nowego w wersji 1.7.2
+
+1. **Liczenie bez COLMAP-a znowu działa** — na silniku wbudowanym w Blendera wersje 1.7.0 i 1.7.1 kończyły się błędem zaraz po obliczeniu kamery, więc nie powstawała ani kamera, ani punkty. Jeśli nie używasz COLMAP-a, zaktualizuj dodatek.
+
 # Co nowego w wersji 1.7.1
 
 1. **Usuwanie fałszywych ścian** — fałszywe ściany stojące przed kamerą są usuwane.

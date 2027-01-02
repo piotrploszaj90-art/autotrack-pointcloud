@@ -20,7 +20,7 @@ AutoTrack Point Cloud is a free add-on for Blender that allows you to turn a reg
 ## 2. How to Download the Add-on
 
 1. Go to the official release page of the add-on on GitHub: [https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest).
-2. Download the ZIP file with the add-on package (the name looks like this: `autotrack_pointcloud-1.7.1.zip`, the number may be newer).
+2. Download the ZIP file with the add-on package (the name looks like this: `autotrack_pointcloud-1.7.2.zip`, the number may be newer).
 3. **Important:** Do not unpack the downloaded ZIP file. Blender must install it in its untouched format.
 4. *Note:* Do not download the "Source code (zip)" link, as it contains raw source code intended for developers, not a ready add-on installer.
 

@@ -22,7 +22,7 @@ AutoTrack Point Cloud to darmowy dodatek do Blendera, który pozwala jednym przy
 ## 2. Jak pobrać dodatek
 
 1. Wejdź na oficjalną stronę wydania dodatku na GitHubie: [https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest).
-2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.7.1.zip`, numer może być nowszy).
+2. Pobierz plik ZIP z paczką dodatku (nazwa wygląda tak: `autotrack_pointcloud-1.7.2.zip`, numer może być nowszy).
 3. **Ważne:** Nie rozpakowuj pobranego pliku ZIP. Blender musi zainstalować go w nienaruszonym formacie.
 4. *Uwaga:* Nie pobieraj linku „Source code (zip)”, ponieważ zawiera on surowy kod źródłowy przeznaczony dla programistów, a nie gotowy instalator dodatku.
 

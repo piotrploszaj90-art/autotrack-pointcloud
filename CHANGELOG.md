@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.7.2
+
+1. **Solving without COLMAP works again** — with Blender's built-in tracker, versions 1.7.0 and 1.7.1 stopped with an error right after the solve, so no camera and no point cloud appeared. If you do not use COLMAP, please update.
+
 ## 1.7.1
 
 1. **False walls removed** — false walls standing in front of the camera are removed.

@@ -468,6 +468,7 @@ class AUTOTRACK_OT_export(bpy.types.Operator):
                 for action in actions:  # made by the bake, nothing else uses them
                     if action.users == 0:
                         bpy.data.actions.remove(action)
+                view_layer.update()  # drops the stale entry of the removed camera copy
             for ob in view_layer.objects:
                 ob.select_set(ob in selected)
             view_layer.objects.active = active

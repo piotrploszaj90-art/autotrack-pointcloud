@@ -22,6 +22,7 @@
 20. **Kilka scen w jednym pliku** — stożki próbne, punkty i płaszczyzna z jednej sceny nie znikają już po użyciu tego samego narzędzia w innej scenie, a wynik ze zmienioną przez Ciebie nazwą zostaje.
 21. **Jasne komunikaty pobierania** — gdy nie uda się pobrać modelu głębi albo jego środowiska, komunikat odróżnia brak pliku, zajęty serwer i brak internetu oraz mówi, co zrobić.
 22. **Zakres sceny poza filmem** — gdy włączony jest „Zakres sceny”, a zakres klatek sceny omija film, komunikat podaje oba zakresy i mówi, co zmienić, zamiast tylko prosić o więcej klatek.
+23. **Eksport samej kamery** — eksport sceny, w której jest tylko obliczona kamera, nie kończy się już błędem programu po zapisaniu plików.
 
 # Co nowego w wersji 1.7.2
 

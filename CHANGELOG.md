@@ -31,6 +31,10 @@
 27. **No second set of walls in an appended or copied scene**: when a scene with walls is appended to a file that already has walls, or copied with Full Copy, Detect Walls updates its walls instead of adding a second set. Walls you duplicated or renamed yourself are still left alone.
 28. **Built-in tracker: a camera on only part of the film is no longer called good.** When the built-in tracker finds the
     camera for only some of the frames, the panel now says on how many, and the rating takes the missing frames into account.
+29. Add Test Cones replaces only its own cones. Your objects in the "AutoTrack Test Cones"
+    collection used to be deleted, and a light there stopped the button with an error.
+30. Repeated frames are also found in re-encoded films, where compression leaves them slightly different
+    (for example 25 fps saved as 30). They used to be treated as new views.
 
 ## 1.7.2
 

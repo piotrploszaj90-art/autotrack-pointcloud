@@ -164,7 +164,7 @@ def remove_scene_object(scene, ob):
     data = ob.data
     bpy.data.objects.remove(ob)
     if data is not None and data.users == 0 and data.library is None:
-        bpy.data.meshes.remove(data)
+        bpy.data.batch_remove((data,))  # a mesh, a light, a camera...
 
 
 def cones_collection(scene):
@@ -186,6 +186,33 @@ def cones_collection(scene):
     coll[_TAG] = True
     scene.collection.children.link(coll)
     return coll
+
+
+def _old_cones(scene, coll):
+    """Cones made here earlier; anything else in the collection belongs to the user.
+
+    Append and Full Copy rename a cone (".001") but keep its marks. Such a cone is ours if the
+    one it was copied from exists outside this scene; one per original, the lowest number.
+    """
+    cone = re.escape(TEST_CONES_NAME) + r" \d+"
+    own, copies = [], {}
+    for ob in coll.objects:
+        if ob.type != 'MESH' or not _is_local(ob):
+            continue
+        tag, made = ob.get(_TAG), ob.get(_NAME_TAG)
+        if tag is None:
+            if re.fullmatch(cone, ob.name):
+                own.append(ob)
+            continue
+        if not isinstance(tag, str) or not re.fullmatch(cone + r"(\.\d+)?", tag) or not isinstance(made, str):
+            continue
+        if ob.name == made:
+            own.append(ob)
+        elif (ob.name.split(".")[0] == made.split(".")[0]
+              and made in bpy.data.objects and made not in scene.objects):
+            if made not in copies or ob.name < copies[made].name:
+                copies[made] = ob
+    return own + list(copies.values())
 
 
 def solved_points(s):
@@ -263,7 +290,7 @@ def add_test_cones(scene, s, count=9, max_error=0.6, min_length=30):
             chosen.append(in_cell[np.argmin(score[np.searchsorted(idx, in_cell)])])
     chosen = chosen[:count]
     coll = cones_collection(scene)
-    for ob in list(coll.objects):
+    for ob in _old_cones(scene, coll):
         remove_scene_object(scene, ob)
     mat = bpy.data.materials.get(TEST_CONES_NAME) or bpy.data.materials.new(TEST_CONES_NAME)
     mat.diffuse_color = (1.0, 0.25, 0.0, 1.0)

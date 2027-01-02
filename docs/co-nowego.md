@@ -29,6 +29,10 @@
 27. **Bez drugiego kompletu ścian w dołączonej lub skopiowanej scenie**: gdy scena ze ścianami zostanie dołączona do pliku, w którym już są ściany, albo skopiowana w całości (Full Copy), „Wykryj ściany” odświeża jej ściany, zamiast dokładać drugi komplet. Ściany, które użytkownik sam skopiował albo nazwał po swojemu, dalej zostają nietknięte.
 28. **Wbudowane śledzenie: kamera tylko w części filmu nie jest już oceniana jako dobra.** Gdy wbudowane śledzenie znajdzie
     kamerę tylko w części klatek, panel pisze, w ilu, a ocena uwzględnia brakujące klatki.
+29. „Add Test Cones” podmienia tylko własne stożki. Wcześniej kasował też Twoje obiekty z kolekcji
+    „AutoTrack Test Cones”, a gdy było tam światło, przycisk kończył się błędem.
+30. Powtórzone klatki są znajdowane także w filmach zapisanych ponownie, gdzie kompresja lekko je zmienia
+    (na przykład 25 klatek na sekundę zapisane jako 30). Wcześniej program brał je za nowe ujęcia.
 
 # Co nowego w wersji 1.7.2
 

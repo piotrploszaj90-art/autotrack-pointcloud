@@ -23,6 +23,7 @@
 19. **Right reason for an error** — when the camera cannot be reconstructed, the message no longer shows a problem from an earlier step that was already solved.
 20. **Several scenes in one file** — test cones, tracked points and the tracked plane made in one scene no longer disappear when the same tool is used in another scene, and a result you renamed is kept.
 21. **Clear download messages** — when a depth model or the depth runtime cannot be downloaded, the message tells a missing file, a busy server and a broken internet connection apart and says what to do.
+22. **Scene range outside the footage** — with **Scene Range** on, when the frame range of the scene misses the footage, the message names both ranges and says what to change, instead of only asking for more frames.
 
 ## 1.7.2
 

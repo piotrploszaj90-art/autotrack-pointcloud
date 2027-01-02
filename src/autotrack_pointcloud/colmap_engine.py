@@ -38,6 +38,7 @@ from . import metadata
 from . import model_binary
 from . import observation_filter
 from . import pair_check
+from .pipeline import too_few_frames_message
 from . import pose_filter
 from . import scene_setup
 from .utils import PipelineError, child_command, log, stop_program, work_base
@@ -1204,7 +1205,8 @@ class ColmapPipeline:
         else:
             self.sfra, self.efra = 1, duration
         if self.efra - self.sfra + 1 < 3:
-            raise PipelineError(tr("At least 3 frames are needed"))
+            raise PipelineError(too_few_frames_message(
+                self.scene, clip, s.use_scene_range, 3, tr("At least 3 frames are needed")))
         if s.match_scene:
             scene_setup.match_scene_to_clip(self.scene, clip, self.sfra, self.efra)
 

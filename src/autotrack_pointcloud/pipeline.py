@@ -45,6 +45,16 @@ def solve_track_budget(frames):
     return max(MIN_LONG_SHOT_TRACKS, int(MAX_SOLVE_TRACKS * LONG_SHOT_FRAMES / frames))
 
 
+def too_few_frames_message(scene, clip, use_scene_range, minimum, film_too_short):
+    """The error text: blames the scene range only when the film itself is long enough."""
+    duration = max(1, clip.frame_duration)
+    if not use_scene_range or duration < minimum:
+        return film_too_short
+    return tr("Scene range %d-%d covers too few frames of the film, which is on scene frames %d-%d. "
+              "Change the scene range or turn off \"Scene Range\"") % (
+        scene.frame_start, scene.frame_end, clip.frame_start, clip.frame_start + duration - 1)
+
+
 class Pipeline(SolveMixin, DensifyMixin):
     def __init__(self, scene, clip, settings, clip_ctx, mode='FULL'):
         self.scene = scene
@@ -183,7 +193,9 @@ class Pipeline(SolveMixin, DensifyMixin):
         else:
             self.sfra, self.efra = 1, duration
         if self.efra - self.sfra + 1 < 5:
-            raise PipelineError(tr("At least 5 frames are needed (found %d)") % max(0, self.efra - self.sfra + 1))
+            raise PipelineError(too_few_frames_message(
+                self.scene, clip, s.use_scene_range, 5,
+                tr("At least 5 frames are needed (found %d)") % max(0, self.efra - self.sfra + 1)))
 
         # Tracking time grows with the fourth power of this factor, so it is
         # capped: 4K footage is tracked with the sizes of 2.7K footage.

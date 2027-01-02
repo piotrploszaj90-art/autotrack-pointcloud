@@ -782,6 +782,10 @@ POLISH = {
         "Skaluj z obrazem",
     "Scene Orientation":
         "Orientacja sceny",
+    "Scene range %d-%d covers too few frames of the film, which is on scene frames %d-%d. Change the scene range "
+    "or turn off \"Scene Range\"":
+        "Zakres klatek sceny %d-%d obejmuje za mało klatek filmu, który zajmuje klatki %d-%d sceny. "
+        "Zmień zakres sceny albo wyłącz „Zakres sceny”",
     "Scene Range":
         "Zakres sceny",
     "Screen or sign without points: track its corners and select them":

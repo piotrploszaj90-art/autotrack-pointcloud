@@ -64,8 +64,9 @@ def _depth_install_mb(s):
 
 
 def _has_depth_mesh(context):
-    ob = context.scene.autotrack_pc.depth_object
-    return utils.scene_has_object(context.scene, ob) and ob.type == 'MESH'
+    s = context.scene.autotrack_pc
+    ob = s.depth_object
+    return not s.depth_outdated and utils.scene_has_object(context.scene, ob) and ob.type == 'MESH'
 
 
 def _has_result(s, clip):
@@ -77,7 +78,7 @@ def _draw_step(layout, context, clip):
     """The next step and its button, the only big one. Returns the step."""
     s = context.scene.autotrack_pc
     step = next_step(clip is not None, depth.ready(s), RunState.running, _has_result(s, clip),
-                     bool(wall_objects._old_walls(context.scene)))
+                     not s.walls_outdated and bool(wall_objects._old_walls(context.scene)))
     if step == "WAIT":
         return step
     col = layout.column(align=True)

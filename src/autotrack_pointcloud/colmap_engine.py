@@ -735,6 +735,7 @@ class ColmapPipeline:
         self.procs = []
         self.log_handle = None
         self.succeeded = False
+        self.solved = False  # the new camera is in the scene
         self.fixed_focal = []
         self.fixed_distortion = []
         # Matcher options per pass: on the graphics card (None: no such pass) and on the processor.
@@ -2262,6 +2263,8 @@ class ColmapPipeline:
 
         equivalent = lens.equivalent_from_px(f, self.width, self.height)
         s.result_valid = True
+        scene_setup.mark_new_solve(s)
+        self.solved = True
         s.result_engine = 'COLMAP'
         s.solved_clip = self.clip
         s.result_error = mean_error

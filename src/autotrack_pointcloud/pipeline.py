@@ -73,6 +73,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         self.message = ""
         self.last_error = ""
         self.det_distance = None
+        self.solved = False  # the new camera is in the scene
         self.det_threshold = None
         self.final_error = 0.0
         self.summary = ""
@@ -471,6 +472,8 @@ class Pipeline(SolveMixin, DensifyMixin):
         info = scene_setup.finish(self.scene, self.clip, self.s)
         s = self.s
         s.result_valid = True
+        scene_setup.mark_new_solve(s)
+        self.solved = True
         s.result_engine = 'BLENDER'
         s.solved_clip = self.clip
         s.result_error = self.final_error

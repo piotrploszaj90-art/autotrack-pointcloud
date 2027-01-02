@@ -43,6 +43,8 @@
 34. With a second video selected, the panel no longer shows "Done" and the camera rating of the first one. It offers the big button for the new video, and choosing the first video again brings its result back.
 35. Rendering over the footage works in several scenes of one file. Setting it up in one scene used to put its video into the compositing of the other.
 36. Your own compositing stays in the file when rendering over the footage is set up, and a changed colour of the test cones is kept.
+37. Walls and the depth mesh from an earlier solve are no longer shown as done for a new camera: the panel offers to build them again.
+38. Stopping the work, or an error before there is a new camera, brings back the previous resolution, frame rate and frame range of the scene.
 
 ## 1.7.2
 

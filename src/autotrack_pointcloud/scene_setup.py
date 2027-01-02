@@ -577,6 +577,12 @@ def match_scene_to_clip(scene, clip, sfra, efra):
     scene.frame_end = efra + clip.frame_start - 1
 
 
+def mark_new_solve(s):
+    """A new camera solve: the depth mesh and the walls belong to the previous one."""
+    s.depth_outdated = True
+    s.walls_outdated = True
+
+
 def ensure_collection(scene, s):
     coll = s.collection
     if coll is not None:

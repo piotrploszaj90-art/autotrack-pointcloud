@@ -766,6 +766,7 @@ def set_depth_mesh(scene, clip, s, verts, quads, colors):
         if old is not None and old.users == 0:
             bpy.data.meshes.remove(old)
     scene_setup._reset_child(ob, root)
+    s.depth_outdated = False
     s.depth_show = True  # detected walls hide it; a newly built one is to be seen
     return ob
 

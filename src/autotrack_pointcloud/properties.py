@@ -423,6 +423,9 @@ class AutoTrackSettings(bpy.types.PropertyGroup):
     depth_object: PointerProperty(type=bpy.types.Object)
     depth_message: StringProperty(default="")
     cloud_has_color: BoolProperty(default=False)
+    # Made before the last solve, whose camera differs in layout and scale. False by default: old files stay as they were.
+    depth_outdated: BoolProperty(default=False)
+    walls_outdated: BoolProperty(default=False)
 
     # -- last result --------------------------------------------------------
     result_valid: BoolProperty(default=False)

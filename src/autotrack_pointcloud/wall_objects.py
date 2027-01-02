@@ -415,6 +415,8 @@ def detect_in_scene(scene):
             valid = False
     if not valid:
         return [], tr("Build the depth mesh first (Advanced > Depth Mesh)")
+    if settings.depth_outdated:
+        return [], tr("Build the depth mesh first")
     sensitivity = max(0.0, min(1.0, float(settings.walls_sensitivity)))
     min_share = 0.04 * (0.25 ** sensitivity)
     surfaces = surfaces_from_object(ob, min_share=min_share)
@@ -430,6 +432,7 @@ def detect_in_scene(scene):
     if not surfaces:
         return [], tr("No floor, ceiling or walls found in depth mesh")
     created = create_objects(scene, surfaces)
+    settings.walls_outdated = False
     message = _found_message(created, surfaces)
     if _any_visible(scene, created):
         settings.depth_show = False  # the bumpy mesh is only the source of the flat walls

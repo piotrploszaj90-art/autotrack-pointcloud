@@ -187,7 +187,10 @@ class BladDyskuTest(unittest.TestCase):
         try:
             op = Fake()
             settings = types.SimpleNamespace(result_valid=True)
-            gen = operators.AUTOTRACK_OT_track_solve._run_all(op, None, None, settings, True)
+            render = types.SimpleNamespace(resolution_x=1920, resolution_y=1080, resolution_percentage=100,
+                                           fps=24, fps_base=1.0)
+            scene = types.SimpleNamespace(render=render, frame_start=1, frame_end=250)
+            gen = operators.AUTOTRACK_OT_track_solve._run_all(op, scene, None, settings, True)
             with self.assertRaises(StopIteration):
                 while True:
                     next(gen)

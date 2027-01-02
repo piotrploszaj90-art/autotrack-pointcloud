@@ -211,8 +211,20 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
 
     def _run_all(self, scene, clip, settings, with_depth):
         """The solve, then (optionally) the depth mesh of the solved shot."""
-        yield from self._copy_from_device(clip)
-        yield from self._pipe.run()
+        # The run may set the scene up for another video before it has a camera for it.
+        render = scene.render
+        before = [(render, name, getattr(render, name)) for name in
+                  ("resolution_x", "resolution_y", "resolution_percentage", "fps", "fps_base")]
+        # frame_start twice: Blender moves the other end of the range when one end passes it.
+        before += [(scene, name, getattr(scene, name)) for name in ("frame_start", "frame_end")]
+        before.append(before[-2])
+        try:
+            yield from self._copy_from_device(clip)
+            yield from self._pipe.run()
+        finally:
+            if not getattr(self._pipe, "solved", False):  # Esc or an error before there was a new camera
+                for owner, name, value in before:
+                    setattr(owner, name, value)
         self._summary = self._pipe.summary
         if not with_depth or not settings.result_valid:
             if self.mode == 'ALL' and not self._depth_ready:

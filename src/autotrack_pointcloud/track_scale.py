@@ -254,10 +254,10 @@ def rescale(frames, rot, centers, points, ranges, log_factor, focal, error):
         seen = np.maximum(np.bincount(pt, minlength=len(points)), 1)
         bad = keep & (np.bincount(pt, moved, len(points)) > MAX_OFF * seen)
         keep &= ~bad
+        if (loose & ~keep).sum() > MAX_DROPPED * loose.sum():
+            return None
         if not bad.any():
             break
-    if (loose & ~keep).sum() > MAX_DROPPED * loose.sum():
-        return None
     # The old misses and the new ones are independent. A long track counts by its length.
     share = keep[pt] * ((last - first + 1) / seen)[pt]
     error = float((np.hypot(error, moved) * share).sum() / share.sum())

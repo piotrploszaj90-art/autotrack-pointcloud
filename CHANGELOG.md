@@ -26,6 +26,7 @@
 22. **Scene range outside the footage** — with **Scene Range** on, when the frame range of the scene misses the footage, the message names both ranges and says what to change, instead of only asking for more frames.
 23. **Export with only a camera** — exporting a scene that holds nothing but the solved camera no longer ends with a Python error after the files are written.
 24. **Clear message about the Work Folder**: when the Work Folder in the preferences is a file, cannot be created or does not allow writing, the message names that folder and says where to change it.
+25. **Depth mesh no longer lost to a failed scale correction**: when the correction of a camera scale jump has to reject all the points that connect both parts of the shot, the camera stays as it was and the mesh and the walls are still built.
 
 ## 1.7.2
 

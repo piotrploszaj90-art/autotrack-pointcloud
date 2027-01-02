@@ -1076,6 +1076,8 @@ POLISH = {
         "brak modelu",
     "no images":
         "brak obrazów",
+    "File %s is missing, so the footage ends there. Add the file and click again":
+        "Brakuje pliku %s, film kończy się w tym miejscu. Uzupełnij plik i kliknij jeszcze raz",
     " (tripod shot detected)":
         " (wykryto ujęcie ze statywu)",
 }

@@ -67,6 +67,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
     _ctx = None
     _summary = ""
     _note = ""
+    _missing = None
     _depth_built = False
     _depth_ready = False
 
@@ -110,6 +111,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
             return "Densify is not needed here: the COLMAP solve already has its points"
         self._summary = ""
         self._note = ""
+        self._missing = None
         self._depth_built = False
         self._depth_ready = depth.ready(settings)
         if self.mode == 'DEPTH':
@@ -226,6 +228,7 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
                 for owner, name, value in before:
                     setattr(owner, name, value)
         self._summary = self._pipe.summary
+        self._missing = getattr(self._pipe, "missing", None)
         if not with_depth or not settings.result_valid:
             if self.mode == 'ALL' and not self._depth_ready:
                 self._summary += tr(" | Walls require depth model: click Install Depth Model")
@@ -291,7 +294,10 @@ class AUTOTRACK_OT_track_solve(bpy.types.Operator):
         summary = self._summary or self._pipe.summary
         if self._note:
             summary = "%s | %s" % (self._note, summary)
-        self.report({'INFO'}, "AutoTrack: " + summary)
+        if self._missing:  # first, so that a narrow status bar does not cut it off
+            summary = "%s | %s" % (tr("File %s is missing, so the footage ends there. Add the file and click "
+                                      "again") % self._missing, summary)
+        self.report({'WARNING'} if self._missing else {'INFO'}, "AutoTrack: " + summary)
 
     # -- blocking execution (scripts, background mode) --------------------
 

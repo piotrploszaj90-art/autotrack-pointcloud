@@ -46,6 +46,7 @@
 37. Walls and the depth mesh from an earlier solve are no longer shown as done for a new camera: the panel offers to build them again.
 38. Stopping the work, or an error before there is a new camera, brings back the previous resolution, frame rate and frame range of the scene.
 39. Export leaves out walls and a depth mesh made for a previous camera, and says so, instead of writing them next to a camera they do not fit.
+40. When a file is missing in the middle of an image sequence, the add-on names it in a warning. Blender ends the footage at the gap, and until now nothing said so.
 
 ## 1.7.2
 

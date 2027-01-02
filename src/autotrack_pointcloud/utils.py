@@ -181,6 +181,32 @@ def _has_frame(path):
         return False
 
 
+def missing_file(clip, last_frame):
+    """Name of the file whose absence ends an image sequence, when work up to last_frame (a clip
+    frame) reaches that end and the series goes on in the folder. Else None."""
+    if clip.source != 'SEQUENCE' or last_frame < clip.frame_duration:
+        return None
+    folder, name = os.path.split(clip_path(clip))
+    stem, ext = os.path.splitext(name)
+    parts = re.fullmatch(r'(.*?)(\d+)(\D*)', stem, re.DOTALL)
+    if parts is None:
+        return None
+    head, digits, tail = parts[1], parts[2], parts[3] + ext
+    pattern = re.compile(re.escape(head) + r'(\d{%d})' % len(digits) + re.escape(tail))
+    try:
+        with os.scandir(folder) as entries:
+            matches = (pattern.fullmatch(entry.name) for entry in entries if entry.is_file())
+            numbers = {int(match[1]) for match in matches if match}
+    except OSError:
+        return None
+    number = int(digits) + max(0, clip.frame_offset)
+    while number in numbers:
+        number += 1
+    if number > max(numbers, default=0):
+        return None
+    return "%s%0*d%s" % (head, len(digits), number, tail)
+
+
 def footage_problem(clip):
     """Why the clip's footage cannot be read now, or None when it can."""
     path = clip_path(clip)

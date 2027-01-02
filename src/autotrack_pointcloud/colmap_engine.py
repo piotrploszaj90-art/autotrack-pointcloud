@@ -41,7 +41,7 @@ from . import pair_check
 from .pipeline import too_few_frames_message
 from . import pose_filter
 from . import scene_setup
-from .utils import PipelineError, child_command, log, make_job_folder, stop_program, work_base
+from .utils import PipelineError, child_command, log, make_job_folder, stop_program, work_base, missing_file
 from .workspace_cleanup import keep_workspace, mark_temporary_workspace, remove_old_job_folders
 
 EXPORT_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "colmap_export.py")
@@ -722,6 +722,7 @@ class ColmapPipeline:
         self.progress = 0.0
         self.message = ""
         self.summary = ""
+        self.missing = None  # file whose absence ends the footage
         self.last_error = ""
         self.t0 = time.time()
         self.known_lens = None
@@ -1205,6 +1206,7 @@ class ColmapPipeline:
             self.efra = min(duration, self.scene.frame_end - clip.frame_start + 1)
         else:
             self.sfra, self.efra = 1, duration
+        self.missing = missing_file(clip, self.efra)
         if self.efra - self.sfra + 1 < 3:
             raise PipelineError(too_few_frames_message(
                 self.scene, clip, s.use_scene_range, 3, tr("At least 3 frames are needed")))

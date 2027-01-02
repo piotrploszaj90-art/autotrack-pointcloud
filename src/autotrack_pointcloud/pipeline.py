@@ -20,7 +20,7 @@ from . import metadata
 from . import scene_setup
 from .densify import DensifyMixin
 from .solver import SolveMixin, MIN_SOLVE_TRACKS, LONG_SHOT_FRAMES
-from .utils import PipelineError, log, camera_tracking_object, marker_arrays, gather_positions
+from .utils import PipelineError, log, camera_tracking_object, marker_arrays, gather_positions, missing_file
 
 MIN_DETECT_THRESHOLD = 0.0002
 MIN_ALIVE_TRACKS = 12
@@ -77,6 +77,7 @@ class Pipeline(SolveMixin, DensifyMixin):
         self.det_threshold = None
         self.final_error = 0.0
         self.summary = ""
+        self.missing = None  # file whose absence ends the footage
         self.passes_left = 0
         self.pass_index = 0
         self.initial_bundles = 0
@@ -193,6 +194,7 @@ class Pipeline(SolveMixin, DensifyMixin):
             self.efra = min(duration, self.scene.frame_end - clip.frame_start + 1)
         else:
             self.sfra, self.efra = 1, duration
+        self.missing = missing_file(clip, self.efra)
         if self.efra - self.sfra + 1 < 5:
             raise PipelineError(too_few_frames_message(
                 self.scene, clip, s.use_scene_range, 5,

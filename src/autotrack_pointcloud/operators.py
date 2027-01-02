@@ -619,6 +619,10 @@ class AUTOTRACK_OT_render_over_footage(bpy.types.Operator):
     def execute(self, context):
         s = context.scene.autotrack_pc
         clip = s.solved_clip or s.clip
+        problem = utils.footage_problem(clip)
+        if problem:
+            self.report({'WARNING'}, problem)
+            return {'CANCELLED'}
         scene_setup.setup_compositing(context.scene, clip)
         if utils.scene_has_object(context.scene, s.camera_object):
             context.scene.camera = s.camera_object

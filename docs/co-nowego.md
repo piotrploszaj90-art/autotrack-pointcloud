@@ -25,6 +25,7 @@
 23. **Eksport samej kamery** — eksport sceny, w której jest tylko obliczona kamera, nie kończy się już błędem programu po zapisaniu plików.
 24. **Jasny komunikat o folderze roboczym**: gdy Folder roboczy z ustawień jest plikiem, nie da się go utworzyć albo nie pozwala na zapis, komunikat podaje ten folder i mówi, gdzie go zmienić.
 25. **Nieudana poprawka skali nie zabiera już siatki**: gdy przy poprawianiu skoku skali kamery trzeba odrzucić wszystkie punkty łączące obie części ujęcia, kamera zostaje bez zmian, a siatka i ściany dalej powstają.
+26. **„Render na filmie” mówi, że brakuje filmu**: gdy plik filmu został przeniesiony albo skasowany, przycisk przerywa pracę, podaje w komunikacie brakujący plik i nie zmienia sceny. Wcześniej zgłaszał, że wszystko się udało.
 
 # Co nowego w wersji 1.7.2
 

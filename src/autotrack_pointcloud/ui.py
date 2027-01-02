@@ -68,10 +68,15 @@ def _has_depth_mesh(context):
     return utils.scene_has_object(context.scene, ob) and ob.type == 'MESH'
 
 
+def _has_result(s, clip):
+    """Is there a result for the selected video? Older files do not store which video was solved."""
+    return s.result_valid and (clip is None or s.solved_clip in (None, clip))
+
+
 def _draw_step(layout, context, clip):
     """The next step and its button, the only big one. Returns the step."""
     s = context.scene.autotrack_pc
-    step = next_step(clip is not None, depth.ready(s), RunState.running, s.result_valid,
+    step = next_step(clip is not None, depth.ready(s), RunState.running, _has_result(s, clip),
                      bool(wall_objects._old_walls(context.scene)))
     if step == "WAIT":
         return step
@@ -121,7 +126,7 @@ def _draw_run(layout, context, clip, step):
         col.enabled = clip is not None
         op = col.operator("autotrack.track_solve", text=tr("Do Everything: Camera and Walls"), icon='TRACKER')
         op.mode = 'ALL'
-    if s.result_valid:
+    if _has_result(s, clip):
         box = layout.box()
         col = box.column(align=True)
         # Scenes solved by an older version have no frame count stored.

@@ -40,6 +40,7 @@
 32. The inner walls of a U-shaped room are named walls. They used to be taken for a wardrobe or a door, because
     another wall stood a few metres behind them.
 33. No false beam under the ceiling in a passage that reaches the ceiling.
+34. With a second video selected, the panel no longer shows "Done" and the camera rating of the first one. It offers the big button for the new video, and choosing the first video again brings its result back.
 
 ## 1.7.2
 

@@ -36,6 +36,7 @@
 31. **Nazwy plików eksportu** — zostają litery z każdego alfabetu, a dwa filmy o długich, podobnych nazwach dostają osobne pliki. Wcześniej drugi eksport do tego samego folderu kasował pierwszy bez ostrzeżenia.
 32. **Pokój w kształcie U** — wewnętrzne ściany są ścianami. Wcześniej dodatek brał je za szafę lub drzwi, bo kilka metrów za nimi stała inna ściana.
 33. **Przejścia aż do sufitu** — pod sufitem nie powstaje już fałszywa belka.
+34. **Drugi film w tej samej scenie** — po wybraniu innego filmu panel nie pokazuje już „Gotowe” i oceny kamery z pierwszego, tylko duży przycisk dla nowego filmu. Po powrocie do pierwszego filmu jego wynik znów jest widoczny.
 
 # Co nowego w wersji 1.7.2
 

@@ -853,7 +853,7 @@ POLISH = {
     "Solving camera motion, %s":
         "Dopasowywanie ruchu kamery, %s",
     "Standard (full frame 35-50 mm)":
-        "Standardowy (pełnoekran 35-50 mm)",
+        "Standardowy (pełna klatka, 35-50 mm)",
     "Start from the focal length above and let the solver improve it":
         "Rozpocznij od powyższej ogniskowej i pozwól solverowi ją udoskonalić",
     "Starting point for the tracking settings":

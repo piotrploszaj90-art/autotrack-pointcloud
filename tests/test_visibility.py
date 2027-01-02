@@ -15,7 +15,7 @@ H = 2.5
 
 
 def _sheet(origin, u, v, step=0.03):
-    """Punkty prostokąta."""
+    """Rectangle points."""
     origin, u, v = (np.array(x, dtype=float) for x in (origin, u, v))
     a, b = (np.linspace(0.0, 1.0, int(np.linalg.norm(x) / step) + 1) for x in (u, v))
     a, b = np.meshgrid(a, b)
@@ -44,7 +44,7 @@ def _width(surface):
 
 
 class OpenWallsTest(unittest.TestCase):
-    """Pokój 4 x 5 m: kamera patrzy w stronę +Y na ścianę y = 5."""
+    """Room 4 x 5 m: camera looks towards +Y at wall y = 5."""
 
     def setUp(self):
         self.floor = _surface("floor", (0, 0, 0), (4, 0, 0), (0, 5, 0))
@@ -78,7 +78,7 @@ class OpenWallsTest(unittest.TestCase):
         self.assertAlmostEqual(_width(result[1]), 1.5, delta=0.25)
         self.assertAlmostEqual(result[1]["corners"][0][0], 0.0, delta=0.25)
         self.assertAlmostEqual(result[1]["corners"][2][2], H)
-        self.assertAlmostEqual(_width(long), 4.0)  # wejście bez zmian
+        self.assertAlmostEqual(_width(long), 4.0)  # entry unchanged
 
     def test_door_is_cut_out_and_wall_above_it_stays(self):
         wall = _surface("wall", (0, 2.5, 0), (4, 0, 0), (0, 0, H))

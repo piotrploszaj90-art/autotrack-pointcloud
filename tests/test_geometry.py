@@ -1,4 +1,4 @@
-"""Testy geometry.py (bez Blendera)."""
+"""Geometry tests (without Blender)."""
 
 import importlib.util
 import sys
@@ -36,7 +36,7 @@ def _two_views(seed=42, n=40):
 
 class GeometryTests(unittest.TestCase):
     def test_fundamental_ransac_correct_data_stable(self):
-        # Te same poprawne dane i ziarno muszą dać ten sam wynik co przed zmianą.
+        # The same valid data and seed must produce the same result as before the change.
         p1, p2 = _two_views()
         res = geometry.fundamental_ransac(p1, p2, 1.5, rng=np.random.default_rng(0))
         self.assertIsNotNone(res)
@@ -45,7 +45,7 @@ class GeometryTests(unittest.TestCase):
         self.assertEqual(dist.shape, (40,))
         self.assertEqual(mask.sum(), 40)
         self.assertLess(float(np.median(dist[mask])), 1e-6)
-        # te wyrazy są zerem numerycznym: dokładna wartość zależy od wersji numpy
+        # these elements are numerical zeros: the exact value depends on the numpy version
         self.assertLess(abs(float(F[0, 0])), 1e-15)
         self.assertLess(abs(float(F[2, 2])), 1e-10)
 
@@ -58,19 +58,19 @@ class GeometryTests(unittest.TestCase):
         res = geometry.fundamental_ransac(p1b, p2b, 1.5, rng=np.random.default_rng(0))
         self.assertIsNotNone(res)
         F, dist, mask = res
-        # maska ma długość wejścia; odsiane pary są False
+        # mask has input length; filtered out pairs are False
         self.assertEqual(mask.shape, (40,))
         self.assertEqual(dist.shape, (40,))
         self.assertFalse(mask[0])
         self.assertFalse(mask[5])
         self.assertTrue(np.isinf(dist[0]))
         self.assertTrue(np.isinf(dist[5]))
-        # pozostałe dobre pary nadal dają sensowny wynik
+        # remaining good pairs still yield a sensible result
         self.assertGreater(int(mask.sum()), 30)
         self.assertLess(float(np.median(dist[mask])), 1e-6)
 
     def test_fundamental_ransac_collinear_returns_none(self):
-        # punkty na jednej prostej w obu obrazach: brak wiarygodnego wyniku
+        # points on a single line in both images: no reliable result
         t = np.linspace(0, 100, 20)
         p1 = np.column_stack([t * 10, t * 5])
         p2 = p1 + np.array([1.0, 0.0])
@@ -78,10 +78,10 @@ class GeometryTests(unittest.TestCase):
         self.assertIsNone(res)
 
     def test_fundamental_ransac_planar_spread_still_works(self):
-        # płaska ściana, punkty rozrzucone w 2 kierunkach: ma działać jak dotąd
+        # flat wall, points spread in 2 directions: should work as before
         rng = np.random.default_rng(7)
         xy = rng.normal(size=(50, 2)) * 100
-        # prawie płaskie (mała głębokość), ale rozrzut w X i Y
+        # almost flat (small depth), but spread in X and Y
         pts = np.column_stack([xy[:, 0], xy[:, 1], 1000.0 + rng.normal(0, 1.0, 50)])
         def proj(pts, tx):
             p = pts.copy(); p[:, 0] -= tx
@@ -97,8 +97,8 @@ class GeometryTests(unittest.TestCase):
         p1 = np.array([[i, i * 0.5] for i in range(8)], dtype=float)
         p2 = p1 + 1.0
         p1[0, 0] = np.nan
-        # po odsieaniu zostaje 7 punktów (<4? nie, 7) — ale jeden NaN usunięty
-        # wymuś za mało dobrych:
+        # after filtering 7 points remain (<4? no, 7) — but one NaN removed
+        # force too few good ones:
         p1b = p1.copy()
         p1b[:] = np.nan
         self.assertIsNone(geometry.homography_dlt(p1b, p2))

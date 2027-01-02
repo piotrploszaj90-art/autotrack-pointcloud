@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Układanie wykrytych ścian w równy pokój."""
+"""Arranging detected walls into a clean room."""
 
 import copy
 import importlib
@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-# Sam katalog modułów jako pakiet: __init__ dodatku wymaga Blendera.
+# Module directory as package: addon __init__ requires Blender.
 _package = types.ModuleType("autotrack_bez_bpy")
 _package.__path__ = [str(Path(__file__).resolve().parents[1] / "src" / "autotrack_pointcloud")]
 sys.modules[_package.__name__] = _package
@@ -21,7 +21,7 @@ UP = np.array([0.0, 0.0, 1.0])
 
 
 def upright(a, b, z0=0.0, z1=2.5, share=0.1, tilt=0.0, kind="wall"):
-    """Ściana od a do b; wnętrze po lewej stronie kierunku a -> b. tilt w stopniach."""
+    """Wall from a to b; interior on the left side of direction a -> b. tilt in degrees."""
     a, b = np.array([*a, 0.0]), np.array([*b, 0.0])
     u = (b - a) / np.linalg.norm(b - a)
     flat = np.cross(UP, u)
@@ -60,7 +60,7 @@ def length(surface):
 
 
 def crooked_room():
-    """Pokój 4 x 3 x 2,5 z pochyłymi ścianami, złymi kątami i dziurami w rogach."""
+    """Room 4 x 3 x 2.5 with slanted walls, bad angles and gaps in corners."""
     return [
         level("floor", 0.5, 3.0, 0.4, 2.5, 0.0, lean=6.0),
         level("ceiling", 0.5, 3.0, 0.4, 2.5, 2.5, lean=-4.0),
@@ -89,7 +89,7 @@ class TidyRoomTest(unittest.TestCase):
             for other in walls:
                 dot = abs(float(w["normal"] @ other["normal"]))
                 self.assertAlmostEqual(min(dot, 1.0 - dot), 0.0, places=9)
-        # Każdy koniec ściany jest dokładnie w rogu dokładnie jednej innej.
+        # Each wall end is exactly in the corner of exactly one other.
         ends = [c for w in walls for c in w["corners"][:2]]
         for i, end in enumerate(ends):
             same = [j for j, e in enumerate(ends) if j != i and np.linalg.norm(e - end) < 1e-9]
@@ -97,7 +97,7 @@ class TidyRoomTest(unittest.TestCase):
         floor, ceiling = out[:2]
         np.testing.assert_allclose(floor["normal"], UP, atol=1e-12)
         np.testing.assert_allclose(ceiling["normal"], -UP, atol=1e-12)
-        for flat in (floor, ceiling):  # rogi podłogi i sufitu to rogi pokoju
+        for flat in (floor, ceiling):  # floor and ceiling corners are room corners
             for c in flat["corners"]:
                 self.assertLess(min(np.linalg.norm((c - e)[:2]) for e in ends), 1e-9)
 
@@ -158,7 +158,7 @@ class TidyRoomTest(unittest.TestCase):
             self.assertLess(min(np.linalg.norm(c - [4, 0, 0]) for c in w["corners"]), 1e-9)
 
     def test_wall_ending_at_the_middle_of_another_leaves_it_whole(self):
-        for start in (0.2, -0.2):  # nie dochodzi, przechodzi na drugą stronę
+        for start in (0.2, -0.2):  # does not reach, passes to the other side
             out = tidy_room([upright((0, 0), (4, 0), share=0.3), upright((2.5, start), (2.5, 3), share=0.2)])
             self.assertAlmostEqual(length(out[0]), 4.0)
             self.assertAlmostEqual(length(out[1]), 3.0)

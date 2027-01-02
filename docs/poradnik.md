@@ -64,7 +64,7 @@ COLMAP to osobny, darmowy program. Dodatek uruchamia go sam w tle, nie musisz um
 Do wykrywania ścian i budowania trójwymiarowej siatki niezbędny jest model głębi oparty na sztucznej inteligencji.
 
 1. **Zgoda na internet:** Blender musi mieć włączoną opcję dostępu do sieci. Wejdź w **Edit > Preferences > System** i upewnij się, że zaznaczona jest opcja **Allow Online Access** (Zezwalaj na dostęp online).
-2. **Instalacja modelu:** W panelu bocznym dodatku w edytorze klipów wideo znajdziesz przycisk **Zainstaluj model głębi**. Obok niego widać, ile danych się pobierze. Wystarczy kliknąć raz.
+2. **Instalacja modelu:** W panelu bocznym dodatku w edytorze klipów wideo znajdziesz przycisk **Zainstaluj model głębi**. Rozmiar pobierania jest w nazwie przycisku. Wystarczy kliknąć raz.
 
 ---
 
@@ -79,6 +79,7 @@ Od jakości nagrania zależy precyzja śledzenia kamery i wykrywania ścian. Oto
 | **Stabilność** | Stabilny marsz bez nagłych szarpnięć | Szybkie, gwałtowne machanie telefonem |
 | **Otoczenie** | Widoczna podłoga i ściany, na których coś jest: meble, obrazy, drzwi | Same gładkie, białe ściany bez żadnych szczegółów |
 | **Długość** | Na początek 15-20 sekund | Kilka minut: liczenie trwa bardzo długo |
+| **Światło i kadr** | Włącz światło; przez kilka sekund pokaż podłogę tam, gdzie styka się ze ścianami; jeśli chcesz mieć sufit, powoli skieruj na niego telefon. Dodatek tworzy tylko to, co widać na filmie. | Ciemny pokój, całkowicie puste lub pozbawione cech powierzchnie |
 | **Zoom** | Jeden obiektyw przez cały film | Przybliżanie w trakcie nagrywania |
 
 ---

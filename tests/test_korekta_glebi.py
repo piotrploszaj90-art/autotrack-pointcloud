@@ -1,4 +1,4 @@
-"""Testy ograniczenia zbyt mocnej wspólnej korekty głębi (numpy, bez Blendera)."""
+"""Tests of limiting overly strong joint depth correction (numpy, without Blender)."""
 
 import importlib.util
 import unittest
@@ -14,7 +14,7 @@ _spec.loader.exec_module(dw)
 
 
 def joint(bend, count=300):
-    """Dwie klatki z tego samego miejsca; punkty ciągną głębię do kształtu pochylonego o `bend`."""
+    """Two frames from the same place; points pull depth towards a shape tilted by `bend`."""
     camera = dw.Camera({"fx": 100.0, "fy": 100.0, "cx": 100.0, "cy": 100.0}, 200, 200)
     rays = dw.PixelRays(camera).get(200, 200)
     rng = np.random.default_rng(0)

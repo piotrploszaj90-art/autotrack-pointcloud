@@ -17,13 +17,13 @@ def _load_module(name, path):
 
 lens = _load_module("lens", LENS_PATH)
 
-# poziomy obraz (szeroki) i pionowy obraz (wysoki), inna proporcja
+# horizontal image (wide) and vertical image (tall), different aspect ratio
 LANDSCAPE = (1920, 1080)
 PORTRAIT = (1080, 1920)
 
 
 class TestLensPixelConversions(unittest.TestCase):
-    """obraz pionowy i poziomy, zero i liczby ujemne, przelzenie tam i z powrotem."""
+    """Vertical and landscape image, zero and negative numbers, roundtrip conversion."""
 
     def test_equivalent_from_px_landscape(self):
         w, h = LANDSCAPE
@@ -31,7 +31,7 @@ class TestLensPixelConversions(unittest.TestCase):
         self.assertAlmostEqual(eq, 1000.0 * lens.DIAG_35MM / math.hypot(w, h))
 
     def test_equivalent_from_px_portrait_same_diagonal(self):
-        # pionowy obraz ma tę samą diagonal, więc wynik jest taki sam
+        # portrait image has the same diagonal, so the result is identical
         eq_landscape = lens.equivalent_from_px(1000, *LANDSCAPE)
         eq_portrait = lens.equivalent_from_px(1000, *PORTRAIT)
         self.assertAlmostEqual(eq_portrait, eq_landscape)
@@ -77,7 +77,7 @@ class TestLensPixelConversions(unittest.TestCase):
 
 
 class TestLensKnownVideoFocal(unittest.TestCase):
-    """nieznane urządzenie i None."""
+    """Unknown device and None."""
 
     def test_known_device_is_case_insensitive(self):
         self.assertEqual(lens.known_video_focal("Google Pixel 10A"), 26.3)
@@ -93,7 +93,7 @@ class TestLensKnownVideoFocal(unittest.TestCase):
 
 
 class TestLensSearchEquivalents(unittest.TestCase):
-    """search_equivalents: kolejność, krok i zakres."""
+    """search_equivalents: order, step, and range."""
 
     def test_values_step_from_min_up_to_max(self):
         values = lens.search_equivalents()
@@ -107,7 +107,7 @@ class TestLensSearchEquivalents(unittest.TestCase):
 
 
 class TestLensDescribe(unittest.TestCase):
-    """describe: klasy kamery przy granicach i niezliczalne wartości."""
+    """describe: camera classes at boundaries and non-finite values."""
 
     def test_class_boundaries(self):
         self.assertEqual(lens.describe(9.9), "Extreme Wide (action camera, fisheye)")
@@ -123,14 +123,14 @@ class TestLensDescribe(unittest.TestCase):
         self.assertEqual(lens.describe(float("-inf")), "Unknown")
 
     def test_zero_and_negative_current_behaviour(self):
-        # zero i liczby ujemne nie wyrzucają się; kod klasyfikuje je
-        # tak samo jak wartości poniżej 10 (granica 10 jest wykluczona)
+        # zero and negative numbers do not raise; the code classifies them
+        # the same way as values below 10 (boundary 10 is excluded)
         self.assertEqual(lens.describe(0.0), "Extreme Wide (action camera, fisheye)")
         self.assertEqual(lens.describe(-5.0), "Extreme Wide (action camera, fisheye)")
 
 
 class TestLensDescribeDistortion(unittest.TestCase):
-    """describe_distortion: k1, próg, bardzo duża zniekształcenie."""
+    """describe_distortion: k1, threshold, very large distortion."""
 
     def test_zero_k1(self):
         self.assertEqual(lens.describe_distortion(0.0), "Low Distortion (Corrected Lens)")

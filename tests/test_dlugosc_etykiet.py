@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Pilnuje długości napisów w wąskim panelu bocznym (ok. 240 px)."""
+"""Ensures label lengths in narrow side panels (approx. 240 px)."""
 
 import ast
 import os
@@ -8,17 +8,17 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[1] / "src" / "autotrack_pointcloud"
 
-# Sekcje rysowane w „Zaawansowane” i „Ściany” (wąski panel).
+# Sections drawn in "Advanced" and "Walls" (narrow panel).
 FUNKCJE_WASKIE = {
     "_draw_advanced", "_draw_track_solve_modes", "_draw_tracking",
     "_draw_depth", "_draw_scene", "_draw_walls",
 }
 
-# Prop-y z dłuższą etykietą, których nie da się sensownie skrócić
-# (pełny opis jest w dymku). Trzymaj tę listę krótką.
+# Props with longer labels that cannot be reasonably shortened
+# (full description is in the tooltip). Keep this list short.
 WYJATKI_PROP = set()
 
-# Przyciski na całą szerokość z dłuższym tekstem (krótka lista).
+# Full-width buttons with longer text (short list).
 WYJATKI_PRZYCISK = set()
 
 
@@ -27,7 +27,7 @@ def _wczytaj(nazwa):
 
 
 def _nazwy_wlasciwosci():
-    """Mapa: nazwa pola -> etykieta (name=) z properties.py."""
+    """Map: field name -> label (name=) from properties.py."""
     tree = ast.parse(_wczytaj("properties.py"))
     wynik = {}
     for node in ast.walk(tree):
@@ -50,7 +50,7 @@ def _nazwy_wlasciwosci():
 
 
 def _prop_y_w_waskich():
-    """Nazwy pól przekazanych do prop() w wąskich sekcjach."""
+    """Names of fields passed to prop() in narrow sections."""
     tree = ast.parse(_wczytaj("ui.py"))
     pola = []
     for node in ast.walk(tree):
@@ -68,7 +68,7 @@ def _prop_y_w_waskich():
 
 
 def _teksty_przyciskow_w_waskich():
-    """Teksty przycisków (text= / bl_label używany przez operator) w wąskich sekcjach."""
+    """Button texts (text= / bl_label used by operator) in narrow sections."""
     tree = ast.parse(_wczytaj("ui.py"))
     wyniki = []
     for node in ast.walk(tree):
@@ -80,16 +80,16 @@ def _teksty_przyciskow_w_waskich():
             f = pod.func
             if not (isinstance(f, ast.Attribute) and f.attr == "operator"):
                 continue
-            # jawny text=
+            # explicit text=
             for kw in pod.keywords:
                 if kw.arg == "text" and isinstance(kw.value, ast.Constant):
                     wyniki.append((node.name, kw.value.value))
-            # bez text= -> użyty zostanie bl_label operatora (sprawdzamy niżej osobno)
+            # no text= -> bl_label of the operator will be used (checked separately below)
     return wyniki
 
 
 def _bl_label_operatorow():
-    """Mapa: bl_idname -> bl_label z operators.py i export.py."""
+    """Map: bl_idname -> bl_label from operators.py and export.py."""
     wynik = {}
     for nazwa in ("operators.py", "export.py"):
         sciezka = SRC / nazwa
@@ -116,7 +116,7 @@ def _bl_label_operatorow():
 
 
 def _operatory_bez_tekstu_w_waskich():
-    """Operatory w wąskich sekcjach bez własnego text= (biorą bl_label)."""
+    """Operators in narrow sections without explicit text= (uses bl_label)."""
     tree = ast.parse(_wczytaj("ui.py"))
     wyniki = []
     for node in ast.walk(tree):
@@ -139,7 +139,7 @@ def _operatory_bez_tekstu_w_waskich():
 
 class TestDlugoscEtykiet(unittest.TestCase):
     def test_etykiety_prop_w_waskich_sekcjach(self):
-        # Etykieta dzieli wiersz na pół z wartością: na nią zostaje ok. 16 znaków.
+        # Label splits the row in half with the value: approx 16 characters left.
         nazwy = _nazwy_wlasciwosci()
         za_dluga = []
         for funkcja, pole in _prop_y_w_waskich():
@@ -147,25 +147,25 @@ class TestDlugoscEtykiet(unittest.TestCase):
             if etykieta is None or pole in WYJATKI_PROP:
                 continue
             if len(etykieta) > 16:
-                za_dluga.append("%s: %s (%d znaków) -> \"%s\"" % (funkcja, pole, len(etykieta), etykieta))
-        self.assertEqual(za_dluga, [], "Za długa etykieta (skróć name= albo daj osobną linijkę):\n" + "\n".join(za_dluga))
+                za_dluga.append("%s: %s (%d chars) -> \"%s\"" % (funkcja, pole, len(etykieta), etykieta))
+        self.assertEqual(za_dluga, [], "Label too long (shorten name= or use a separate line):\n" + "\n".join(za_dluga))
 
     def test_przyciski_w_waskich_sekcjach(self):
-        # Przycisk na całą szerokość mieści ok. 30 znaków.
+        # Full-width button accommodates approx 30 characters.
         za_dlugi = []
         for funkcja, tekst in _teksty_przyciskow_w_waskich():
             if tekst in WYJATKI_PRZYCISK:
                 continue
             if len(tekst) > 30:
-                za_dlugi.append("%s: (%d znaków) -> \"%s\"" % (funkcja, len(tekst), tekst))
+                za_dlugi.append("%s: (%d chars) -> \"%s\"" % (funkcja, len(tekst), tekst))
         bl = _bl_label_operatorow()
         for funkcja, op_id in _operatory_bez_tekstu_w_waskich():
             tekst = bl.get(op_id)
             if tekst is None or tekst in WYJATKI_PRZYCISK:
                 continue
             if len(tekst) > 30:
-                za_dlugi.append("%s: %s (%d znaków) -> \"%s\"" % (funkcja, op_id, len(tekst), tekst))
-        self.assertEqual(za_dlugi, [], "Za długi napis na przycisku (max ok. 30 znaków):\n" + "\n".join(za_dlugi))
+                za_dlugi.append("%s: %s (%d chars) -> \"%s\"" % (funkcja, op_id, len(tekst), tekst))
+        self.assertEqual(za_dlugi, [], "Button text too long (max approx 30 characters):\n" + "\n".join(za_dlugi))
 
 
 if __name__ == "__main__":

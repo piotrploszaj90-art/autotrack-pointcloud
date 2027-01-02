@@ -1,4 +1,4 @@
-"""Testy brzegowe odczytu binarnego modelu COLMAP (bez Blendera)."""
+"""Edge tests for reading binary COLMAP models (no Blender)."""
 
 import importlib.util
 import os
@@ -174,7 +174,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
         return txt, binf
 
     def test_empty_frame_and_all_minus_one(self):
-        # 1. klatka bez żadnych punktów i klatka, w której wszystkie punkty mają id -1
+        # 1. frame without any points and frame where all points have id -1
         cameras = [(1, "SIMPLE_RADIAL", 1920, 1080, [1200.0, 960.0, 540.0, -0.01])]
         images = [
             (1, [1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 1, "pusta.png", []),
@@ -194,7 +194,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
             a = colmap_engine.read_model(txt)
             b = colmap_engine.read_model(binf)
             _compare_model(self, a, b)
-            # sanity: pusta klatka i same -1 nie dają widocznych punktów
+            # sanity: empty frame and all -1 do not yield visible points
             self.assertEqual(len(a["views"]["pusta.png"][0]), 0)
             self.assertEqual(len(a["views"]["same_minus1.png"][0]), 0)
             self.assertEqual(len(a["views"]["mieszana.png"][0]), 1)
@@ -202,7 +202,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_polish_name_with_spaces(self):
-        # 2. nazwa pliku klatki ze spacją i polskimi literami
+        # 2. frame filename with space and polish letters
         cameras = [(1, "PINHOLE", 1280, 720, [900.0, 901.5, 640.0, 360.0])]
         name = "ujęcie żółć 001.png"
         images = [
@@ -227,7 +227,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_model_without_points(self):
-        # 3a. model bez punktów 3D
+        # 3a. model without 3D points
         cameras = [(1, "SIMPLE_RADIAL", 640, 480, [500.0, 320.0, 240.0, 0.0])]
         images = [
             (1, [1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 1, "frame.png",
@@ -248,7 +248,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_model_without_images(self):
-        # 3b. model bez klatek
+        # 3b. model without frames
         cameras = [(1, "SIMPLE_RADIAL", 640, 480, [500.0, 320.0, 240.0, 0.0])]
         images = []
         points = [
@@ -272,11 +272,11 @@ class ModelBinaryEdgeTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             reader(path)
         dt = time.perf_counter() - t0
-        self.assertLess(dt, 1.0, "odczyt trwał za długo (możliwe zawieszenie): %s" % path)
+        self.assertLess(dt, 1.0, "read took too long (possible hang): %s" % path)
 
     def test_truncated_each_file_several_places(self):
-        # 4. każdy z trzech plików ucięty w kilku miejscach = ValueError, nigdy
-        # zawieszenie ani MemoryError (też gdy licznik na początku pliku jest absurdalnie duży)
+        # 4. each of the three files truncated in several places = ValueError, never
+        # hanging or MemoryError (even when the counter at the start of the file is absurdly large)
         cameras = [
             (1, "SIMPLE_RADIAL", 1920, 1080, [1200.5, 960.25, 540.75, -0.0123]),
         ]
@@ -302,8 +302,8 @@ class ModelBinaryEdgeTests(unittest.TestCase):
             for filename, reader in readers.items():
                 data = _read_bytes(os.path.join(full, filename))
                 size = len(data)
-                # kilka miejsc cięcia: puste, częściowy nagłówek, sam nagłówek,
-                # środek rekordu, tuż przed końcem, minus 1
+                # several cut points: empty, partial header, header only,
+                # middle of record, just before end, minus 1
                 cut_points = sorted(set([
                     0, 1, 4, 7, 8, 9, 15, size // 4, size // 2, size - 2, size - 1
                 ]))
@@ -315,7 +315,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
                         fh.write(data[:cut])
                     self._assert_truncated_raises(reader, path)
 
-                # absurdalnie duży licznik na początku pliku
+                # absurdly large counter at the start of the file
                 for huge in (2**64 - 1, 2**63, 10**18, 10**9):
                     path = os.path.join(tmp, "huge_%s_%s.bin" % (filename[:-4], huge))
                     payload = struct.pack("<Q", huge) + data[8:32]
@@ -323,7 +323,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
                         fh.write(payload)
                     self._assert_truncated_raises(reader, path)
 
-                # licznik większy niż realny, ale plik kompletny rozmiarem "na oko" (mały)
+                # counter larger than real, but file complete in size "by eye" (small)
                 path = os.path.join(tmp, "count_plus1_%s" % filename)
                 real_count = struct.unpack_from("<Q", data, 0)[0]
                 with open(path, "wb") as fh:
@@ -333,7 +333,7 @@ class ModelBinaryEdgeTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_truncated_model_bin_raises(self):
-        # to samo, ale przez read_model_bin (czyta cały folder)
+        # same, but via read_model_bin (reads the whole folder)
         cameras = [(1, "PINHOLE", 100, 100, [50.0, 50.0, 50.0, 50.0])]
         images = [(1, [1.0, 0.0, 0.0, 0.0], [0.0, 0.0, 0.0], 1, "f.png", [(1.0, 2.0, 1)])]
         points = [(1, [0.0, 0.0, 1.0], [0, 0, 0], 0.1, [(1, 0)])]
@@ -359,8 +359,8 @@ class ModelBinaryEdgeTests(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
     def test_filter_bin_and_txt_give_identical_files(self):
-        # 5. filtr (observation_filter.filter_text_model) uruchomiony na modelu .bin i .txt
-        # daje identyczne pliki.
+        # 5. filter (observation_filter.filter_text_model) run on .bin and .txt models
+        # gives identical files.
         cameras = [
             (1, "SIMPLE_RADIAL", 1920, 1080, [1200.5, 960.25, 540.75, -0.0123]),
             (2, "PINHOLE", 1280, 720, [900.0, 901.5, 640.0, 360.0]),

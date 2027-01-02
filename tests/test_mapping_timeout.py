@@ -115,7 +115,7 @@ class MappingTimeoutTests(unittest.TestCase):
             def fake_colmap(label, title, command, options, p0, p1, total=0, stages=None, time_limit=None):
                 calls.append((label, command, time_limit))
                 if command == "mapper":
-                    # symuluj zawieszony/limitowany mapping: brak modelu, kod -1
+                    # simulate suspended/limited mapping: no model, code -1
                     eng._timed_out = True
                     return -1
                     yield  # generator
@@ -132,7 +132,7 @@ class MappingTimeoutTests(unittest.TestCase):
             eng._colmap = fake_colmap
             eng._map_global = fake_global
             eng._names_of = lambda db, pair: ["f000.png", "f001.png"]
-            # podmień connected_frames na stałą
+            # replace connected_frames with constant
             orig_cf = colmap_engine.connected_frames
             colmap_engine.connected_frames = lambda db, names, min_matches=20: len(names)
             try:
@@ -141,11 +141,11 @@ class MappingTimeoutTests(unittest.TestCase):
                 colmap_engine.connected_frames = orig_cf
 
             self.assertEqual(os.path.basename(os.path.dirname(result)), "sparse_global")
-            # mapper dostał limit czasu
+            # mapper got time limit
             mapper_calls = [c for c in calls if c[1] == "mapper"]
             self.assertTrue(mapper_calls)
             self.assertEqual(mapper_calls[0][2], max(150.0, 2.0 * 10))
-            # był fallback do globalnego
+            # there was a fallback to global
             self.assertTrue(any(c[1] == "global_mapper" for c in calls))
         finally:
             if old_env is None:
@@ -165,7 +165,7 @@ class MappingTimeoutTests(unittest.TestCase):
             def fake_colmap(label, title, command, options, p0, p1, total=0, stages=None, time_limit=None):
                 calls.append((label, command, time_limit))
                 if command == "mapper":
-                    # zapisany częściowy model, ale proces przerwany limitem
+                    # saved partial model, but process interrupted by limit
                     sparse = os.path.join(tmp, "sparse")
                     _fake_model(os.path.join(sparse, "0"), 4)
                     eng._timed_out = True
@@ -189,7 +189,7 @@ class MappingTimeoutTests(unittest.TestCase):
             finally:
                 colmap_engine.connected_frames = orig_cf
 
-            # użyty częściowy model z przerwanego mappingu
+            # used partial model from interrupted mapping
             self.assertEqual(os.path.basename(result), "0")
             self.assertIn("sparse", result)
             self.assertTrue(any(c[1] == "global_mapper" for c in calls))
@@ -213,7 +213,7 @@ class MappingTimeoutTests(unittest.TestCase):
                 calls.append((label, command, time_limit))
                 if command == "mapper":
                     sparse = os.path.join(tmp, "sparse")
-                    _fake_model(os.path.join(sparse, "0"), 8)  # przerwany, ale zapisał 8 klatek
+                    _fake_model(os.path.join(sparse, "0"), 8)  # interrupted, but saved 8 frames
                     eng._timed_out = True
                     return -1
                     yield
@@ -298,9 +298,9 @@ class MappingTimeoutTests(unittest.TestCase):
                 calls.append((label, command, time_limit))
                 if command == "mapper":
                     sparse = os.path.join(tmp, "sparse")
-                    _fake_model(os.path.join(sparse, "0"), 4)  # częściowy model na dysku
+                    _fake_model(os.path.join(sparse, "0"), 4)  # partial model on disk
                     eng._timed_out = False
-                    return 1  # zwykły błąd, NIE timeout
+                    return 1  # regular error, NOT timeout
                     yield
                 return 0
                 yield
@@ -322,7 +322,7 @@ class MappingTimeoutTests(unittest.TestCase):
             finally:
                 colmap_engine.connected_frames = orig_cf
 
-            # częściowy model z błędu zwykłego pominięty, użyty global
+            # partial model from regular error skipped, global used
             self.assertEqual(os.path.basename(os.path.dirname(result)), "sparse_global")
         finally:
             if old_env is None:
@@ -344,7 +344,7 @@ class MappingTimeoutTests(unittest.TestCase):
                 calls.append((label, command, time_limit))
                 if command == "mapper" and label != "mapping_retry":
                     sparse = os.path.join(tmp, "sparse")
-                    _fake_model(os.path.join(sparse, "0"), 4)  # częściowy 4/10
+                    _fake_model(os.path.join(sparse, "0"), 4)  # partial 4/10
                     eng._timed_out = True
                     return -1
                     yield

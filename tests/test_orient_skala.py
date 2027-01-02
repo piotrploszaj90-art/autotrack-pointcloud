@@ -144,7 +144,7 @@ class OrientSkalaTest(unittest.TestCase):
         np.testing.assert_allclose(_apply(m1, p1), _apply(m100, p100), rtol=1e-7, atol=1e-6)
         np.testing.assert_allclose(_apply(m1, c1), _apply(m100, c100), rtol=1e-7, atol=1e-6)
 
-        # W obu przypadkach mediana odległości kamery od punktów to 3 m.
+        # In both cases, the median camera distance to points is 3 m.
         for matrix, points, cameras in ((m1, p1, c1), (m100, p100, c100)):
             wp = _apply(matrix, points)
             wc = _apply(matrix, cameras)
@@ -175,7 +175,7 @@ class OrientSkalaTest(unittest.TestCase):
         self.assertAlmostEqual(_root_scale(matrix), 1.0, places=9)
         self.assertEqual(text, "Tripod shot: oriented by camera")
 
-    def test_domyslne_wykrywanie_podlogi_bez_podlogi_też_skaluje(self):
+    def test_default_floor_detection_without_floor_also_scales(self):
         # Less than 12 points: find_floor doesn't trigger, but it's still the "not found" branch.
         scene = _scene(factor=10.0, count=10)
         settings = _Settings(detect_floor=True)
@@ -188,7 +188,7 @@ class OrientSkalaTest(unittest.TestCase):
             np.linalg.norm(world_points - world_cams.mean(axis=0), axis=1))
         self.assertAlmostEqual(float(median), 3.0, places=5)
 
-    # --- odporność --------------------------------------------------------
+    # --- resistance -------------------------------------------------------
 
     def test_nan_i_inf_w_danych_nie_wywracaja(self):
         points, cameras, up, forward = _scene()
@@ -237,7 +237,7 @@ class OrientSkalaTest(unittest.TestCase):
         self.assertEqual(self.ss.no_floor_scale(np.zeros((0, 3)), cameras), 1.0)
         self.assertEqual(self.ss.no_floor_scale(points, np.zeros((0, 3))), 1.0)
 
-    # --- podłoga (regresja skali) ----------------------------------------
+    # --- floor (scale regression) -----------------------------------------
 
     def test_galaz_z_podloga_nadal_skaluje_wedlug_wysokosci_kamery(self):
         rng = np.random.default_rng(1)

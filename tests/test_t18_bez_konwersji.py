@@ -1,4 +1,4 @@
-"""T18: bez zbędnej konwersji modelu w pętli zmniejszania błędu."""
+"""T18: without redundant model conversion in error reduction loop."""
 
 import importlib.util
 import os
@@ -20,7 +20,7 @@ for path in (SRC, TESTS):
 
 import atrapa_bpy  # noqa: E402
 
-# Wspólna atrapa bpy/mathutils, bez nadpisywania bpy.app w całym discover.
+# Common bpy/mathutils mock, without overriding bpy.app in entire discover.
 atrapa_bpy.install()
 
 pkg = types.ModuleType("autotrack_pointcloud")
@@ -53,7 +53,7 @@ spec.loader.exec_module(colmap_engine)
 
 
 def _write_model(folder, error, counts):
-    """Model tekstowy o podanym średnim błędzie; klatka i widzi pierwsze counts[i] punktów."""
+    """Text model with given mean error; frame sees the first counts[i] points."""
     os.makedirs(folder, exist_ok=True)
     with open(os.path.join(folder, "cameras.txt"), "w") as fh:
         fh.write("1 SIMPLE_RADIAL 1000 1000 1000 500 500 0\n")
@@ -115,7 +115,7 @@ class BezKonwersjiTest(unittest.TestCase):
             return round(error, 3), list(counts.values()), limits, convert_calls, p.notes, text, ws
         finally:
             colmap_engine.observation_filter = real_filter
-            # ws zostaje do sprawdzenia w testach; sprzątamy tutaj
+            # ws remains to be checked in tests; we clean up here
             shutil.rmtree(ws, ignore_errors=True)
 
     def test_one_convert_when_improved(self):
@@ -145,7 +145,7 @@ class BezKonwersjiTest(unittest.TestCase):
         many, fewer = [400] * 5, [360] * 5
         error, counts, _limits, converts, notes, _text, _ws = self._run(
             (0.40, many), {0.8: (0.33, fewer), 0.7: (0.30, fewer)}, fail_convert=True)
-        # zostaje stary model (0.40), nie lepszy (0.30)
+        # old model (0.40) remains, not better (0.30)
         self.assertEqual(error, 0.40)
         self.assertEqual(counts, many)
         self.assertEqual(len(converts), 1)

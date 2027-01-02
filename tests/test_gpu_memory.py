@@ -1,4 +1,4 @@
-"""Testy dostępnej pamięci GPU (sam standardowa biblioteka, bez Blendera)."""
+"""Tests of available GPU memory (standard library only, without Blender)."""
 
 import importlib.util
 import subprocess

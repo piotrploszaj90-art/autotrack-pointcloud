@@ -62,7 +62,7 @@ COLMAP is a separate, free program. The add-on runs it in the background automat
 An AI-based depth model is required for wall detection and building a 3D mesh.
 
 1. **Internet permission:** Blender must have network access enabled. Go to **Edit > Preferences > System** and make sure **Allow Online Access** is checked.
-2. **Installing the model:** In the side panel of the add-on in the movie clip editor, you will find the **Install Depth Model** button. Next to it, you can see how much data will be downloaded. Just click once.
+2. **Installing the model:** In the side panel of the add-on in the movie clip editor, you will find the **Install Depth Model** button. The download size is in the button's name. Just click once.
 
 ---
 
@@ -77,6 +77,7 @@ The precision of camera tracking and wall detection depends on recording quality
 | **Stability** | Steady walk without sudden jerks | Fast, violent phone shaking |
 | **Environment** | Visible floor and walls with features: furniture, paintings, doors | Plain, smooth white walls without any details |
 | **Length** | 15-20 seconds to start | Several minutes: calculation takes a very long time |
+| **Light and framing** | Turn on the light; show the floor where it meets the walls for a few seconds; if you want a ceiling, slowly point the phone at it. The add-on only creates what is visible on the video. | Dark room, completely empty or featureless surfaces |
 | **Zoom** | One lens and no zoom throughout the whole video | Zooming while recording |
 
 ---

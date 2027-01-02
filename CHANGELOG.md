@@ -8,7 +8,7 @@
 4. **Narrow pieces of wall** — wall pieces about 40-60 cm wide between a door and a window, or between two windows, now usually stay.
 5. **L-shaped rooms** — walls face the room they were filmed from, and the wall at an inner corner is no longer named a wardrobe.
 6. **More walls found** — walls with few points are found when they are wide, evenly covered and aligned with the room. Narrow passages stay open and the floor is kept.
-7. **Easier panel** — one next step with one big button, and the result rated in plain words with one piece of advice. The numbers are under **Details**.
+7. **Easier panel** — one next step with one big button, and the result rated in plain words. When it could be better, there is one piece of advice. The numbers are under **Details**.
 8. **Full disk** — free space is checked before a model is downloaded, and an interrupted export leaves only whole files.
 9. **Upright dark rooms** — when the depth mesh is too warped to show which way is up, the scene is stood upright by the way the camera was held.
 10. **Clearer messages** — error messages say what to do next, and with Blender set to Polish every message is in Polish.
@@ -47,6 +47,7 @@
 38. Stopping the work, or an error before there is a new camera, brings back the previous resolution, frame rate and frame range of the scene.
 39. Export leaves out walls and a depth mesh made for a previous camera, and says so, instead of writing them next to a camera they do not fit.
 40. When a file is missing in the middle of an image sequence, the add-on names it in a warning. Blender ends the footage at the gap, and until now nothing said so.
+41. **Render Over Footage at any render size** — the footage now fills the render also at 50 % or 200 % size and in a different shape. Before, it was cut off and did not match the model. After changing the shape of the render, click the button again.
 
 ## 1.7.2
 

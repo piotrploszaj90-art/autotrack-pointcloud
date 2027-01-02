@@ -6,7 +6,7 @@
 4. **Wąskie kawałki ściany** — kawałki szerokie na ok. 40-60 cm między drzwiami a oknem albo między dwoma oknami zwykle już zostają.
 5. **Pokoje w kształcie litery L** — ściany są zwrócone do pokoju, z którego je nagrano, a ściana przy wewnętrznym rogu nie jest już nazywana szafą.
 6. **Więcej znalezionych ścian** — ściany z małą liczbą punktów są znajdowane, gdy są szerokie, równo pokryte i zgodne z układem pokoju. Wąskie przejścia zostają otwarte, a podłoga nie znika.
-7. **Łatwiejszy panel** — jeden następny krok z jednym dużym przyciskiem i wynik oceniony prostymi słowami z jedną radą. Liczby są w sekcji „Szczegóły”.
+7. **Łatwiejszy panel** — jeden następny krok z jednym dużym przyciskiem i wynik oceniony prostymi słowami. Gdy może być lepiej, jest jedna rada. Liczby są w sekcji „Szczegóły”.
 8. **Pełny dysk** — wolne miejsce jest sprawdzane przed pobraniem modelu, a przerwany eksport zostawia tylko całe pliki.
 9. **Proste ciemne pokoje** — gdy siatka głębi jest zbyt wygięta, by pokazać, gdzie jest góra, scena jest ustawiana prosto według tego, jak trzymano kamerę.
 10. **Jaśniejsze komunikaty** — komunikaty o błędach mówią, co zrobić dalej, a przy polskim Blenderze wszystkie są po polsku.
@@ -43,6 +43,7 @@
 38. **Przerwanie pracy** — Esc albo błąd, zanim powstanie nowa kamera, przywraca poprzednią rozdzielczość, liczbę klatek na sekundę i zakres klatek sceny.
 39. **Eksport bez starych ścian** — ściany i siatka głębi zrobione dla poprzedniej kamery nie są zapisywane obok nowej, a dodatek o tym mówi.
 40. **Brakujący plik w serii zdjęć** — gdy w środku serii brakuje pliku, dodatek podaje jego nazwę w ostrzeżeniu. Blender kończy film na takiej luce i dotąd nic o tym nie mówiło.
+41. **Render na filmie w każdym rozmiarze** — film wypełnia teraz cały render także przy 50% lub 200% rozmiaru i przy innych proporcjach. Wcześniej był ucięty i nie pasował do modelu. Po zmianie proporcji renderu kliknij przycisk jeszcze raz.
 
 # Co nowego w wersji 1.7.2
 

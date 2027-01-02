@@ -25,7 +25,8 @@ BLUE = (0.0, 0.0, 1.0, 1.0)
 LINKS = {
     ("R_LAYERS", "Image", "MOVIEDISTORTION", "Image"),
     ("MOVIEDISTORTION", "Image", "ALPHAOVER", "Foreground"),
-    ("MOVIECLIP", "Image", "ALPHAOVER", "Background"),
+    ("MOVIECLIP", "Image", "SCALE", "Image"),  # the footage follows the render size
+    ("SCALE", "Image", "ALPHAOVER", "Background"),
     ("ALPHAOVER", "Image", "GROUP_OUTPUT", "Image"),
     ("ALPHAOVER", "Image", "VIEWER", "Image"),
 }

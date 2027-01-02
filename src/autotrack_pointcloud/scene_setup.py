@@ -536,6 +536,23 @@ def setup_compositing(scene, clip):
     footage = nodes.new('CompositorNodeMovieClip')
     footage.clip = clip
     footage.location = (-500, -150)
+    # The clip comes in at its own pixel size; the camera (HORIZONTAL sensor) shows it across the whole
+    # render width. "Render Size" follows later percentage changes; Fit / Crop picks the width-filling scale.
+    r = scene.render
+    width, height = clip.size
+    fit = nodes.new('CompositorNodeScale')
+    fit.inputs["Type"].default_value = 'Render Size'
+    wider = width * r.resolution_y * r.pixel_aspect_y >= height * r.resolution_x * r.pixel_aspect_x
+    fit.inputs["Frame Type"].default_value = 'Fit' if wider else 'Crop'
+    fit.location = (-380, -150)
+    links.new(footage.outputs["Image"], fit.inputs["Image"])
+    picture = fit.outputs["Image"]
+    if r.pixel_aspect_x != r.pixel_aspect_y:  # non-square render pixels change the picture's height
+        squeeze = nodes.new('CompositorNodeScale')
+        squeeze.inputs["Y"].default_value = r.pixel_aspect_x / r.pixel_aspect_y
+        squeeze.location = (-250, -150)
+        links.new(picture, squeeze.inputs["Image"])
+        picture = squeeze.outputs["Image"]
     distort = nodes.new('CompositorNodeMovieDistortion')
     distort.clip = clip
     distort.inputs["Type"].default_value = 'Distort'
@@ -548,7 +565,7 @@ def setup_compositing(scene, clip):
     viewer.location = (250, -150)
     links.new(render.outputs["Image"], distort.inputs["Image"])
     links.new(distort.outputs["Image"], over.inputs["Foreground"])
-    links.new(footage.outputs["Image"], over.inputs["Background"])
+    links.new(picture, over.inputs["Background"])
     links.new(over.outputs["Image"], out.inputs[0])
     links.new(over.outputs["Image"], viewer.inputs["Image"])
     scene.compositing_node_group = tree

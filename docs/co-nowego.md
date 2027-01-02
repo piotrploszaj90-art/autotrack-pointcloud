@@ -44,6 +44,7 @@
 39. **Eksport bez starych ścian** — ściany i siatka głębi zrobione dla poprzedniej kamery nie są zapisywane obok nowej, a dodatek o tym mówi.
 40. **Brakujący plik w serii zdjęć** — gdy w środku serii brakuje pliku, dodatek podaje jego nazwę w ostrzeżeniu. Blender kończy film na takiej luce i dotąd nic o tym nie mówiło.
 41. **Render na filmie w każdym rozmiarze** — film wypełnia teraz cały render także przy 50% lub 200% rozmiaru i przy innych proporcjach. Wcześniej był ucięty i nie pasował do modelu. Po zmianie proporcji renderu kliknij przycisk jeszcze raz.
+42. Rozmiar podglądu (proxy) wybrany w edytorze klipów nie wpływa już na silnik Blendera: liczy on zawsze na pełnych klatkach, a potem wraca Twoje ustawienie. Wcześniej pomniejszony podgląd zmieniał wynik, a bez gotowych plików proxy liczenie kończyło się komunikatem o zbyt małej liczbie punktów.
 
 # Co nowego w wersji 1.7.2
 

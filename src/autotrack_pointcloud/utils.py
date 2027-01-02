@@ -292,6 +292,7 @@ class ClipContext:
         self._restore_ui_type = None
         self._restore_space = None
         self._restore_cache_limit = None
+        self._restore_proxy_size = None
 
     def acquire(self, context):
         screen = self.window.screen
@@ -321,6 +322,12 @@ class ClipContext:
         space.clip = self.clip
         space.mode = 'TRACKING'
         space.view = 'CLIP'
+        # Detection and tracking read the frames the editor previews, so a
+        # reduced proxy size would change the results (or find no frames at all
+        # when the proxy files are missing). Work on full frames.
+        if self._restore_proxy_size is None:
+            self._restore_proxy_size = space.clip_user.proxy_render_size
+        space.clip_user.proxy_render_size = 'FULL'
         # Keep the editor readable while many tracks are alive: disabled markers
         # (the ends of lost tracks) and long track paths turn it into a tangle.
         # These are display settings only; the results do not depend on them.
@@ -369,6 +376,13 @@ class ClipContext:
         area = self.area()
         if area is None:
             return
+        # Before the ui_type: a converted area is no clip editor afterwards.
+        if self._restore_proxy_size is not None and area.type == 'CLIP_EDITOR':
+            try:
+                area.spaces.active.clip_user.proxy_render_size = self._restore_proxy_size
+            except Exception as ex:  # Never fail while cleaning up.
+                log("could not restore the proxy preview size:", ex)
+            self._restore_proxy_size = None
         try:
             if self._restore_ui_type is not None:
                 area.ui_type = self._restore_ui_type

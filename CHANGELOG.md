@@ -48,6 +48,7 @@
 39. Export leaves out walls and a depth mesh made for a previous camera, and says so, instead of writing them next to a camera they do not fit.
 40. When a file is missing in the middle of an image sequence, the add-on names it in a warning. Blender ends the footage at the gap, and until now nothing said so.
 41. **Render Over Footage at any render size** — the footage now fills the render also at 50 % or 200 % size and in a different shape. Before, it was cut off and did not match the model. After changing the shape of the render, click the button again.
+42. The preview (proxy) size chosen in the Movie Clip Editor no longer affects the Blender engine: it always works on full frames, and your preview choice comes back afterwards. Before, a reduced preview changed the result, and with no proxy files the solve stopped with "Could not find enough trackable features".
 
 ## 1.7.2
 

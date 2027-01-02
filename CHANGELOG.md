@@ -35,6 +35,8 @@
     collection used to be deleted, and a light there stopped the button with an error.
 30. Repeated frames are also found in re-encoded films, where compression leaves them slightly different
     (for example 25 fps saved as 30). They used to be treated as new views.
+31. Exported files keep names written in any alphabet, and two films with long, similar names get separate
+    files. The second export to the same folder used to replace the first without a warning.
 
 ## 1.7.2
 

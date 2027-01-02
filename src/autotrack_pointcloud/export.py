@@ -17,6 +17,8 @@ import os
 import re
 import shutil
 import tempfile
+import unicodedata
+import zlib
 
 import bpy
 import numpy as np
@@ -34,7 +36,13 @@ _NO_WRITE = (errno.EACCES, errno.EPERM, errno.EROFS)
 
 
 def _safe(name):
-    return re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.splitext(name)[0])[:40] or "shot"
+    full = unicodedata.normalize("NFC", os.path.splitext(name)[0])
+    # Non-ASCII spaces and controls are not "printable"; the two joiners are kept for emoji and Indic scripts.
+    stem = "".join(c if c.isprintable() or c in "\u200c\u200d" else " " for c in full)
+    stem = re.sub(r"[^A-Za-z0-9_.\x80-\U0010ffff-]+", "_", stem)
+    if len(stem) > 40:  # the checksum keeps two long names apart
+        stem = "%s_%08x" % (stem[:31], zlib.crc32(full.encode("utf-8", "surrogatepass")))
+    return stem or "shot"
 
 
 def _animated(id_data):

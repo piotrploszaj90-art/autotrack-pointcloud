@@ -33,6 +33,7 @@
     „AutoTrack Test Cones”, a gdy było tam światło, przycisk kończył się błędem.
 30. Powtórzone klatki są znajdowane także w filmach zapisanych ponownie, gdzie kompresja lekko je zmienia
     (na przykład 25 klatek na sekundę zapisane jako 30). Wcześniej program brał je za nowe ujęcia.
+31. **Nazwy plików eksportu** — zostają litery z każdego alfabetu, a dwa filmy o długich, podobnych nazwach dostają osobne pliki. Wcześniej drugi eksport do tego samego folderu kasował pierwszy bez ostrzeżenia.
 
 # Co nowego w wersji 1.7.2
 

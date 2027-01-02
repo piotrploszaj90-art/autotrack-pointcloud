@@ -29,6 +29,7 @@ _WEAK_WIDTH_H = 0.4    # ...this wide (share of scene height),
 _WEAK_GRID = 6         # ...and of this many by this many cells of its rectangle
 _WEAK_FILL = 0.85      # ...this share has points
 _FRONT_GAP_H = 0.08     # front offset before wall as a share of scene height (for 2.5 m: 0.20 m)
+_FRONT_DEPTH_H = 0.8    # a wall farther behind than this share of scene height is not a front's background
 _FRONT_MARGIN_H = 0.06  # wall area margin as a share of scene height (for 2.5 m: 0.15 m)
 _FRONT_MIN_TOL = 3.0    # dolna granica obu progow: kilka tolerancji, zeby grubosc szumu nie robila frontow
 _FRONT_COVER = 0.60     # share of front points projecting onto the wall behind (front is on its background)
@@ -398,7 +399,8 @@ def _front_cover(cloud, front, back, margin):
 def _mark_fronts(walls, cloud, scene_h, tol):
     """Marks kind="front" for vertical planes that are cabinet/door fronts:
     parallel (matching normal after orienting towards interior) to a wall,
-    clearly before it and largely on its background. A wall with fewer points
+    clearly before it (but no farther than _FRONT_DEPTH_H: the far side of a
+    U-shaped room is no background) and largely on its background. A wall with fewer points
     (a furniture front is often the denser one) counts only if it is hardly seen
     inside the front's outline: through a doorway it is seen inside.
     Everything uncertain remains wall.
@@ -424,7 +426,8 @@ def _mark_fronts(walls, cloud, scene_h, tol):
             signed = (x[back["inliers"]] * nf[0]
                       + y[back["inliers"]] * nf[1]
                       + z[back["inliers"]] * nf[2] + front["d"])
-            if float(np.median(signed)) >= -gap:
+            offset = float(np.median(signed))
+            if offset >= -gap or offset < -_FRONT_DEPTH_H * scene_h:
                 continue
             if _front_cover(cloud, front, back, margin) < _FRONT_COVER:
                 continue

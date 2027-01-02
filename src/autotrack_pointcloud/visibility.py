@@ -231,9 +231,10 @@ def _cut(surface, rays, margin, sources, points):
             runs[index + 1] = (right, runs[index + 1][1])
         inner = (int(np.ceil(left)), int(right))  # whole columns of the opening
         for band in ((0, low), (high, grid[0])):
-            # floor points along the foot of the wall are not a sill
-            body = at[1] >= (1.0 / _BINS if band[0] == 0 else band[0])
-            part = at[0][body & (at[1] < band[1]) & (at[0] >= inner[0]) & (at[0] < inner[1])]
+            # floor points along the foot of the wall are not a sill, nor ceiling points at its top a lintel
+            bottom, top = (1.0 / _BINS, band[1]) if band[0] == 0 else (band[0], grid[0] - 1.0 / _BINS)
+            body = (at[1] >= bottom) & (at[1] < top)
+            part = at[0][body & (at[0] >= inner[0]) & (at[0] < inner[1])]
             if len(np.unique(part.astype(int))) >= 0.5 * max(1, inner[1] - inner[0]):
                 # rays may cover only a part of the opening: pull the band back to where its points begin
                 wide = body & (at[0] >= inner[0]) & (at[0] < inner[1])

@@ -37,6 +37,9 @@
     (for example 25 fps saved as 30). They used to be treated as new views.
 31. Exported files keep names written in any alphabet, and two films with long, similar names get separate
     files. The second export to the same folder used to replace the first without a warning.
+32. The inner walls of a U-shaped room are named walls. They used to be taken for a wardrobe or a door, because
+    another wall stood a few metres behind them.
+33. No false beam under the ceiling in a passage that reaches the ceiling.
 
 ## 1.7.2
 

@@ -34,6 +34,8 @@
 30. Powtórzone klatki są znajdowane także w filmach zapisanych ponownie, gdzie kompresja lekko je zmienia
     (na przykład 25 klatek na sekundę zapisane jako 30). Wcześniej program brał je za nowe ujęcia.
 31. **Nazwy plików eksportu** — zostają litery z każdego alfabetu, a dwa filmy o długich, podobnych nazwach dostają osobne pliki. Wcześniej drugi eksport do tego samego folderu kasował pierwszy bez ostrzeżenia.
+32. **Pokój w kształcie U** — wewnętrzne ściany są ścianami. Wcześniej dodatek brał je za szafę lub drzwi, bo kilka metrów za nimi stała inna ściana.
+33. **Przejścia aż do sufitu** — pod sufitem nie powstaje już fałszywa belka.
 
 # Co nowego w wersji 1.7.2
 

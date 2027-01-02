@@ -19,6 +19,7 @@
 15. **Stopping a solve** — stopping with Esc at the wrong moment no longer makes **Densify** refuse with "A tripod shot has no depth".
 16. **Polish messages** — the last English fragments in solve messages are now translated in a Polish Blender.
 17. **Cancelling** — after a cancel or a time limit the add-on also closes the programs that COLMAP or the depth model started, so nothing keeps running in the background.
+18. **Missing images** — when the footage is an image sequence and its images were deleted or moved, a message names the missing file before the solve starts.
 
 ## 1.7.2
 

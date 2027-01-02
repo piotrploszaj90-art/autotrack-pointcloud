@@ -154,10 +154,24 @@ def on_device(path):
     return _DEVICE_MOUNT.search(path) is not None
 
 
+def _has_frame(path):
+    """Whether the folder of path still holds a frame of its image series."""
+    folder, name = os.path.split(path)
+    # The frame number is the last run of digits before the extension; a name without one stands alone.
+    stem, ext = os.path.splitext(name)
+    parts = re.fullmatch(r'(.*?)(?:\d+)(\D*)', stem, re.DOTALL)
+    pattern = re.compile(re.escape(parts[1]) + r'\d+' + re.escape(parts[2] + ext) if parts else re.escape(name))
+    try:
+        with os.scandir(folder) as entries:
+            return any(pattern.fullmatch(entry.name) and entry.is_file() for entry in entries)
+    except OSError:
+        return False
+
+
 def footage_problem(clip):
     """Why the clip's footage cannot be read now, or None when it can."""
     path = clip_path(clip)
-    readable = os.path.isdir(os.path.dirname(path)) if clip.source == 'SEQUENCE' else os.path.isfile(path)
+    readable = _has_frame(path) if clip.source == 'SEQUENCE' else os.path.isfile(path)
     if readable:
         return None
     if on_device(path):

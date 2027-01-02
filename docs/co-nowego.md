@@ -17,6 +17,7 @@
 15. **Przerwanie liczenia** — po naciśnięciu Esc w złym momencie dogęszczanie punktów nie odmawia już z powodu rzekomego filmu ze statywu.
 16. **Polskie komunikaty** — ostatnie angielskie wstawki w komunikatach po liczeniu są już po polsku.
 17. **Zatrzymywanie** — po anulowaniu albo przekroczeniu czasu dodatek zamyka także programy, które uruchomił COLMAP lub model głębi, więc nic nie zostaje w tle.
+18. **Zniknięte obrazy** — gdy film jest zrobiony z pojedynczych obrazów, a te zostały usunięte lub przeniesione, przed liczeniem pojawia się komunikat o brakującym pliku.
 
 # Co nowego w wersji 1.7.2
 

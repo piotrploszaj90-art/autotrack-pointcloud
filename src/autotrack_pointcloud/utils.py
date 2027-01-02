@@ -4,6 +4,8 @@
 import os
 import re
 import shutil
+import signal
+import subprocess
 import sys
 import tempfile
 
@@ -56,6 +58,62 @@ def child_command(args):
         if setpriv:
             return [setpriv, "--pdeathsig", "KILL", "--"] + list(args)
     return list(args)
+
+
+def stop_program(proc):
+    """Kill a running helper program together with the programs it started."""
+    if proc.poll() is not None:
+        return  # already reaped: its PID may belong to another process by now
+    try:
+        if os.name == "nt":
+            _kill_tree_windows(proc)
+        else:
+            children = _descendants(proc.pid)  # before the kill re-parents them
+            proc.kill()
+            for pid in children:
+                try:
+                    os.kill(pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+    except (ProcessLookupError, PermissionError):
+        pass
+    try:
+        proc.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def _descendants(root):
+    """PIDs of all programs started below `root`; empty when 'ps' cannot tell."""
+    children = {}
+    try:
+        done = subprocess.run(["ps", "-A", "-o", "pid=", "-o", "ppid="], capture_output=True, timeout=5)
+        if done.returncode != 0:
+            return []
+        for line in done.stdout.splitlines():
+            pid, parent = map(int, line.split())
+            children.setdefault(parent, []).append(pid)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    found, queue, seen = [], [root], {root}
+    while queue:
+        for pid in children.get(queue.pop(), ()):
+            if pid > 1 and pid != os.getpid() and pid not in seen:
+                seen.add(pid)
+                queue.append(pid)
+                found.append(pid)
+    return found
+
+
+def _kill_tree_windows(proc):
+    try:
+        done = subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True,
+                              timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        if done.returncode == 0:
+            return
+    except (OSError, subprocess.SubprocessError):
+        pass
+    proc.kill()
 
 
 def log(*args):

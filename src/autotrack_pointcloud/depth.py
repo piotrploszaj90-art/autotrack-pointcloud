@@ -37,7 +37,7 @@ from . import gpu_memory
 from . import scene_setup
 from . import upright
 from . import wall_objects
-from .utils import PipelineError, camera_tracking_object, child_command, log, scene_has_object, work_base
+from .utils import PipelineError, camera_tracking_object, child_command, log, scene_has_object, stop_program, work_base
 from .workspace_cleanup import keep_workspace, mark_temporary_workspace, remove_old_job_folders
 
 WORKER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "depth_worker.py")
@@ -297,12 +297,7 @@ class _Job:
         return code
 
     def stop(self):
-        if self.proc.poll() is None:
-            self.proc.kill()
-            try:
-                self.proc.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                pass
+        stop_program(self.proc)
         if not self.handle.closed:
             self.handle.close()
 

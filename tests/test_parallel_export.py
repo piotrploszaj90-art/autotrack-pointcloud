@@ -38,6 +38,7 @@ colmap_export = sys.modules["autotrack_pointcloud.colmap_export"]
 
 
 class FakePopen:
+    pid = 2 ** 22 + 1  # above the highest Linux PID: never a real process
     instances = []
     on_start = staticmethod(lambda proc: None)
 

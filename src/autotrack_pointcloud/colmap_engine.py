@@ -40,7 +40,7 @@ from . import observation_filter
 from . import pair_check
 from . import pose_filter
 from . import scene_setup
-from .utils import PipelineError, child_command, log, work_base
+from .utils import PipelineError, child_command, log, stop_program, work_base
 from .workspace_cleanup import keep_workspace, mark_temporary_workspace, remove_old_job_folders
 
 EXPORT_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "colmap_export.py")
@@ -412,7 +412,7 @@ def read_model(folder, cancelled=None):
     if not os.path.exists(os.path.join(folder, "cameras.txt")):
         try:
             return model_binary.read_model_bin(folder, cancelled=cancelled)
-        except (OSError, ValueError, IndexError) as ex:
+        except (OSError, ValueError, IndexError, OverflowError) as ex:
             raise PipelineError(broken) from ex
     camera = None
     try:
@@ -768,12 +768,7 @@ class ColmapPipeline:
         if self.proc is not None:
             procs.append(self.proc)
         for proc in procs:
-            if proc.poll() is None:
-                proc.kill()
-                try:
-                    proc.wait(timeout=10)
-                except subprocess.TimeoutExpired:
-                    pass
+            stop_program(proc)
         self.proc = None
         self.procs = []
         if self.log_handle is not None:

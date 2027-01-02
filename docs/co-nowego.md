@@ -16,6 +16,7 @@
 14. **Instalacja modelu głębi** — gdy w folderze nie można zapisać albo dysk jest pełny, program mówi to wprost, zamiast radzić sprawdzenie internetu.
 15. **Przerwanie liczenia** — po naciśnięciu Esc w złym momencie dogęszczanie punktów nie odmawia już z powodu rzekomego filmu ze statywu.
 16. **Polskie komunikaty** — ostatnie angielskie wstawki w komunikatach po liczeniu są już po polsku.
+17. **Zatrzymywanie** — po anulowaniu albo przekroczeniu czasu dodatek zamyka także programy, które uruchomił COLMAP lub model głębi, więc nic nie zostaje w tle.
 
 # Co nowego w wersji 1.7.2
 

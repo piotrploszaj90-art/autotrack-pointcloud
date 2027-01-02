@@ -18,6 +18,7 @@
 14. **Model install messages** — a folder without write access or a full disk is now named as the cause, instead of the advice to check the internet connection.
 15. **Stopping a solve** — stopping with Esc at the wrong moment no longer makes **Densify** refuse with "A tripod shot has no depth".
 16. **Polish messages** — the last English fragments in solve messages are now translated in a Polish Blender.
+17. **Cancelling** — after a cancel or a time limit the add-on also closes the programs that COLMAP or the depth model started, so nothing keeps running in the background.
 
 ## 1.7.2
 

@@ -146,7 +146,10 @@ If the automatically detected walls do not match your expectations perfectly:
 When your scene is ready, you can export data to other 3D software or game engines:
 1. In the **Advanced** > **Insert, Render and Export** section, click the **Export for Other Programs** button.
 2. In the dialog window, choose the target folder.
-3. The camera will be saved in formats like FBX, Alembic, or USD, while the point cloud and depth mesh will be exported as PLY or OBJ files. The detected floor, ceiling and walls go into a separate FBX file.
+3. The camera will be saved in formats like FBX, Alembic, or USD, while the point cloud will be exported as a PLY file and the depth mesh as PLY or OBJ. The detected floor, ceiling and walls go into a separate FBX file.
+4. If you import the camera FBX back into Blender, set **Animation Offset** (or **Offset**) to **0** in the import window. The default, 1, moves the camera one frame too late.
+
+**Two videos in one file:** one Blender scene holds one result. For the second video, make a new scene first (the new scene button in the top right corner, then **New**). Otherwise the new result replaces the old one.
 
 ---
 

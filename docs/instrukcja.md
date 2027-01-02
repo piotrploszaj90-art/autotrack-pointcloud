@@ -10,8 +10,8 @@
 
 ## 2. Przygotowanie (jeden raz)
 
-1. W ustawieniach dodatku w Preferences wskaż ścieżkę do programu **COLMAP** (pole `COLMAP`). Jeśli go nie ustawisz, dodatek użyje wbudowanego trackera.
-2. W panelu bocznym **AutoTrack** zainstaluj model głębi przyciskiem **Zainstaluj model głębi**. Wymaga to zgody na dostęp do internetu (**Preferences > System > Allow Online Access**). Bez modelu głębi nie powstaną ściany.
+1. W ustawieniach dodatku w Preferences wskaż ścieżkę do programu **COLMAP** (pole `COLMAP`). Jeśli go nie ustawisz, dodatek użyje prostszego śledzenia wbudowanego w Blendera.
+2. W panelu bocznym **AutoTrack** zainstaluj model głębi przyciskiem **Zainstaluj model głębi**. To dodatkowy plik, dzięki któremu dodatek ocenia odległości. Wymaga to zgody na dostęp do internetu (**Preferences > System > Allow Online Access**). Bez modelu głębi nie powstaną ściany.
 
 ## 3. Nagrywanie i uruchamianie
 
@@ -22,7 +22,7 @@
 - widoczna podłoga.
 
 1. Nagraj film (15-20 sekund, jasne światło, powolny marsz, widoczna podłoga i dwie ściany).
-2. Otwórz film w edytorze klipów wideo w Blenderze.
+2. Otwórz film w edytorze klipów wideo w Blenderze (to inne okno niż edytor do montażu) i naciśnij **N**, żeby pokazać boczny panel.
 3. W zakładce **AutoTrack** kliknij przycisk **Zrób wszystko: kamera i ściany**.
 4. Poczekaj (krótki film liczy się kilka minut, a długi nawet pół godziny, zwłaszcza gdy karta graficzna jest zajęta). Klawisz `Esc` przerywa pracę.
 
@@ -56,4 +56,4 @@ Pełną listę komunikatów i kroków naprawy znajdziesz w poradniku `docs/probl
 
 ## 7. Eksport do innych programów
 
-W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij przycisk **Eksport do innych programów**. Otworzy się okno wyboru folderu z polskimi opcjami: kamerę zapiszesz jako FBX, Alembic lub USD, a chmurę i siatkę głębi jako PLY albo OBJ. Przyciski, opisy ustawień, komunikaty i samo okno eksportu są po polsku; po angielsku zostają tylko nazwy własne programów i formatów (np. COLMAP, FBX).
+W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij przycisk **Eksport do innych programów**. Otworzy się okno wyboru folderu z polskimi opcjami: kamerę zapiszesz jako FBX, Alembic lub USD, chmurę punktów jako PLY, a siatkę głębi jako PLY albo OBJ. Gdy wczytujesz kamerę z pliku FBX z powrotem do Blendera, ustaw w oknie importu **Animation Offset** (albo **Offset**) na **0**, bo domyślne 1 opóźnia ruch kamery o jedną klatkę. Przyciski, opisy ustawień, komunikaty i samo okno eksportu są po polsku; po angielsku zostają tylko nazwy własne programów i formatów (np. COLMAP, FBX).

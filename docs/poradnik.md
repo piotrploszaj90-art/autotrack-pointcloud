@@ -148,7 +148,10 @@ Jeśli automatycznie wykryte ściany nie pokrywają się idealnie z Twoimi oczek
 Gdy Twoja scena jest gotowa, możesz wyeksportować dane do innych programów graficznych lub silników gier:
 1. W sekcji **Zaawansowane > Wstawianie, render i eksport** kliknij przycisk **Eksport do innych programów**.
 2. W oknie dialogowym wybierz folder docelowy.
-3. Kamera zostanie zapisana w formatach takich jak FBX, Alembic lub USD, natomiast chmura punktów oraz siatka głębi zostaną wyeksportowane jako pliki PLY lub OBJ. Wykryta podłoga, sufit i ściany trafiają do osobnego pliku FBX.
+3. Kamera zostanie zapisana w formatach takich jak FBX, Alembic lub USD, chmura punktów jako plik PLY, a siatka głębi jako PLY lub OBJ. Wykryta podłoga, sufit i ściany trafiają do osobnego pliku FBX.
+4. Gdy wczytujesz kamerę z pliku FBX z powrotem do Blendera, ustaw w oknie importu **Animation Offset** (albo **Offset**) na **0**. Domyślne 1 opóźnia ruch kamery o jedną klatkę.
+
+**Dwa filmy w jednym pliku:** jedna scena Blendera trzyma jeden wynik. Dla drugiego filmu najpierw utwórz nową scenę (przycisk nowej sceny w prawym górnym rogu okna, potem **New**). Inaczej nowy wynik zastąpi poprzedni.
 
 ---
 

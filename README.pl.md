@@ -7,7 +7,7 @@
 1. Pobierz plik ZIP z [wydań](https://github.com/piotrploszaj90-art/autotrack-pointcloud/releases/latest). Nie rozpakowuj go.
 2. W Blenderze wybierz **Edit > Preferences > Add-ons > Install from Disk...** i wskaż ten plik.
 3. Najlepiej zainstaluj też [COLMAP](https://colmap.github.io) i wskaż go w polu **COLMAP** (**Edit > Preferences > Add-ons > AutoTrack Point Cloud**).
-4. Otwórz film w edytorze klipów, naciśnij **N**, wejdź w zakładkę **AutoTrack** i kliknij
+4. Otwórz film w edytorze klipów wideo (to inne okno niż edytor do montażu), naciśnij **N**, wejdź w zakładkę **AutoTrack** i kliknij
    **Zrób wszystko: kamera i ściany**.
 
 Film jest liczony na Twoim komputerze i nigdzie nie jest wysyłany. Dodatek sprawdzono na Linuksie
@@ -20,4 +20,4 @@ i dalej poprawiane.
 - [Coś nie działa](docs/problemy.md)
 - [Co nowego](docs/co-nowego.md)
 
-> Dodatek jest po angielsku. Po polsku zobaczysz go wtedy, gdy ustawisz polski w samym Blenderze: **Edit > Preferences > Interface > Language**, z włączonymi opcjami tłumaczenia.
+> Dodatek jest po angielsku. Po polsku zobaczysz go wtedy, gdy ustawisz polski w samym Blenderze: **Edit > Preferences > Interface > Translation**, pole **Language**, z zaznaczonymi **Interface** i **Tooltips**.

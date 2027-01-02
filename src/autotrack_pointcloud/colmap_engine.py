@@ -41,7 +41,7 @@ from . import pair_check
 from .pipeline import too_few_frames_message
 from . import pose_filter
 from . import scene_setup
-from .utils import PipelineError, child_command, log, stop_program, work_base
+from .utils import PipelineError, child_command, log, make_job_folder, stop_program, work_base
 from .workspace_cleanup import keep_workspace, mark_temporary_workspace, remove_old_job_folders
 
 EXPORT_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "colmap_export.py")
@@ -1218,8 +1218,8 @@ class ColmapPipeline:
             if removed:
                 self._log("deleted old working folders (%d): %s" % (len(removed), ", ".join(removed)))
         name = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.splitext(clip.name)[0])[:40] or "clip"
-        self.workspace = os.path.join(job_root, "%s_%s" % (name, time.strftime("%Y%m%d_%H%M%S")))
-        os.makedirs(self.workspace, exist_ok=True)
+        workspace = os.path.join(job_root, "%s_%s" % (name, time.strftime("%Y%m%d_%H%M%S")))
+        self.workspace = make_job_folder(base, workspace)
         if not s.colmap_keep_files:
             mark_temporary_workspace(self.workspace)
         self._log("COLMAP %s, workspace %s, frames %d-%d" % (self.colmap, self.workspace, self.sfra, self.efra))

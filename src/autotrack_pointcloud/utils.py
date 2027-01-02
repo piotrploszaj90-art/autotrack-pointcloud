@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Shared helpers: clip lookup, logging, clip-editor context handling."""
 
+import errno
 import os
 import re
 import shutil
@@ -138,6 +139,18 @@ def work_base(folder, env_name):
     else:
         cache = os.environ.get("XDG_CACHE_HOME") or os.path.expanduser("~/.cache")
     return os.path.join(cache, "autotrack")
+
+
+def make_job_folder(base, path):
+    """Create the folder of a job; `base` is the Work Folder named to the user when it cannot be used."""
+    try:
+        os.makedirs(path, exist_ok=True)
+    except OSError as ex:
+        if ex.errno == errno.ENOSPC:
+            raise
+        raise PipelineError(tr("Cannot write to the Work Folder %s (%s). Choose a different Work Folder in the "
+                               "add-on preferences and try again") % (base, ex.strerror or ex)) from None
+    return path
 
 
 # A phone or camera connected over USB (MTP/PTP), as Linux desktops mount it (GNOME gvfs, KDE kio-fuse).

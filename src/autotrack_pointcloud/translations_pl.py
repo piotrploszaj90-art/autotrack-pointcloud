@@ -196,6 +196,8 @@ POLISH = {
         "Nie znaleziono programu COLMAP. Ustaw jego folder w Edycja > Preferencje > Dodatki > AutoTrack Point Cloud albo przełącz silnik na Wbudowany",
     "COLMAP result is incomplete: check if there is free disk space":
         "Wynik COLMAP-a jest niepełny: sprawdź, czy na dysku jest wolne miejsce",
+    "Cannot write to the Work Folder %s (%s). Choose a different Work Folder in the add-on preferences and try again":
+        "Nie można zapisać w folderze %s (%s), który jest ustawiony jako Folder roboczy. Wybierz inny Folder roboczy w ustawieniach dodatku i spróbuj ponownie",
     "COLMAP returned no points":
         "COLMAP nie zwrócił żadnych punktów",
     "COLMAP when it is installed (add-on preferences), otherwise the built-in tracker":

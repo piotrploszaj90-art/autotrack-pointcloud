@@ -38,7 +38,7 @@ from . import gpu_memory
 from . import scene_setup
 from . import upright
 from . import wall_objects
-from .utils import PipelineError, camera_tracking_object, child_command, log, scene_has_object, stop_program, work_base
+from .utils import PipelineError, camera_tracking_object, child_command, log, make_job_folder, scene_has_object, stop_program, work_base
 from .workspace_cleanup import keep_workspace, mark_temporary_workspace, remove_old_job_folders
 
 WORKER_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "depth_worker.py")
@@ -911,8 +911,8 @@ class DepthPipeline:
             if removed:
                 self._log("deleted old working folders (%d): %s" % (len(removed), ", ".join(removed)))
         name = re.sub(r"[^A-Za-z0-9_.-]+", "_", os.path.splitext(self.clip.name)[0])[:40] or "clip"
-        self.workspace = os.path.join(job_root, "%s_%s" % (name, time.strftime("%Y%m%d_%H%M%S")))
-        os.makedirs(self.workspace, exist_ok=True)
+        workspace = os.path.join(job_root, "%s_%s" % (name, time.strftime("%Y%m%d_%H%M%S")))
+        self.workspace = make_job_folder(base, workspace)
         if not s.depth_keep_files:
             mark_temporary_workspace(self.workspace)
         self._log("%d key frames of %d solved, workspace %s" % (len(self.keys), len(frames), self.workspace))

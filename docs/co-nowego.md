@@ -23,6 +23,7 @@
 21. **Jasne komunikaty pobierania** — gdy nie uda się pobrać modelu głębi albo jego środowiska, komunikat odróżnia brak pliku, zajęty serwer i brak internetu oraz mówi, co zrobić.
 22. **Zakres sceny poza filmem** — gdy włączony jest „Zakres sceny”, a zakres klatek sceny omija film, komunikat podaje oba zakresy i mówi, co zmienić, zamiast tylko prosić o więcej klatek.
 23. **Eksport samej kamery** — eksport sceny, w której jest tylko obliczona kamera, nie kończy się już błędem programu po zapisaniu plików.
+24. **Jasny komunikat o folderze roboczym**: gdy Folder roboczy z ustawień jest plikiem, nie da się go utworzyć albo nie pozwala na zapis, komunikat podaje ten folder i mówi, gdzie go zmienić.
 
 # Co nowego w wersji 1.7.2
 

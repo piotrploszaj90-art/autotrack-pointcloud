@@ -28,6 +28,7 @@
 24. **Clear message about the Work Folder**: when the Work Folder in the preferences is a file, cannot be created or does not allow writing, the message names that folder and says where to change it.
 25. **Depth mesh no longer lost to a failed scale correction**: when the correction of a camera scale jump has to reject all the points that connect both parts of the shot, the camera stays as it was and the mesh and the walls are still built.
 26. **Render Over Footage says when the video is missing**: when the video file was moved or deleted, the button stops with a message naming the file and leaves the scene unchanged. Before, it reported success.
+27. **No second set of walls in an appended or copied scene**: when a scene with walls is appended to a file that already has walls, or copied with Full Copy, Detect Walls updates its walls instead of adding a second set. Walls you duplicated or renamed yourself are still left alone.
 
 ## 1.7.2
 

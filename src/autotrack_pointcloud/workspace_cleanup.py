@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """Removing old add-on work folders (COLMAP and depth).
 
-Folders with calculations have exactly the name ``<film>_RRRRMMDD_GGMMSS``
+Folders with calculations have exactly the name ``<film>_YYYYMMDD_HHMMSS``
 and lie directly in the ``autotrack_colmap`` or
 ``autotrack_depth`` folder in the common work folder. When a new computation
 starts, we only clean up such folders of our own, older than two days.
@@ -35,7 +35,7 @@ _MARKER_TEXT = (
 
 
 def mark_temporary_workspace(workspace):
-    """Zapisuje w folderze znacznik folderu tymczasowego.
+    """Write the marker of a temporary folder.
 
     Returns True when marker was created. Save error (e.g. no space or permissions)
     does not interrupt the computation: we return False, and the folder will simply not be cleaned.

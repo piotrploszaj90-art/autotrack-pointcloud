@@ -2,6 +2,7 @@
 """Blender objects for detected room surfaces (floor, ceiling, walls)."""
 
 import math
+import re
 
 import bpy
 import numpy as np
@@ -139,10 +140,31 @@ def _collection_in_scene(scene, name):
     return None
 
 
+def _split_number(name):
+    """("Wall_1", 2) for "Wall_1.002"; the number is 0 without such an ending."""
+    base, number = re.fullmatch(r"(.*?)(?:\.(\d+))?", name, re.DOTALL).groups()
+    return base, int(number or 0)
+
+
 def _old_walls(scene):
-    """Objects made here earlier; a renamed or duplicated one belongs to the user."""
-    return [ob for ob in scene.objects
-            if isinstance(ob.get(_TAG), str) and ob.name == ob[_TAG] and ob.type == "MESH" and _is_local(ob)]
+    """Objects made here earlier; a renamed or duplicated one belongs to the user.
+
+    Append and Full Copy rename an object (".001") but keep its tag. Such an object is ours
+    if the one named by the tag exists outside this scene; one per tag, the lowest number.
+    """
+    own, copies = [], {}
+    for ob in scene.objects:
+        tag = ob.get(_TAG)
+        if not isinstance(tag, str) or ob.type != "MESH" or not _is_local(ob):
+            continue
+        if ob.name == tag:
+            own.append(ob)
+            continue
+        base, number = _split_number(ob.name)
+        if base == _split_number(tag)[0] and tag in bpy.data.objects and tag not in scene.objects:
+            if tag not in copies or number < copies[tag][0]:
+                copies[tag] = number, ob
+    return own + [ob for _, ob in copies.values()]
 
 
 def _remove_unused(mesh):
@@ -290,6 +312,9 @@ def create_objects(scene, surfaces):
                         np.asarray(surface["normal"], dtype=np.float64).reshape(3)))
 
     collection = _collection_in_scene(scene, _COLLECTION_NAME) or _collection_in_scene(scene, _OLD_COLLECTION_NAME)
+    if collection is None:  # renamed by Append or Full Copy, but still marked as ours
+        collection = next((coll for coll in scene.collection.children_recursive
+                           if coll.get(_TAG) is True and _is_local(coll)), None)
     if collection is None:
         collection = bpy.data.collections.new(_COLLECTION_NAME)
         scene.collection.children.link(collection)
@@ -297,6 +322,8 @@ def create_objects(scene, surfaces):
 
     root = _root(scene)
     old = _old_walls(scene)
+    for ob in old:
+        ob[_TAG] = ob.name  # a renamed copy is this scene's own wall from now on
     matched = _match(old, planned)
     kept = {ob.name for ob in matched.values()}
     for ob in old:

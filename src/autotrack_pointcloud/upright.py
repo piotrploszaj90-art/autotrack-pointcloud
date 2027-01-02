@@ -93,7 +93,7 @@ def up_from_surfaces(surfaces, up=(0.0, 0.0, 1.0)):
 def estimate_up(find, up=(0.0, 0.0, 1.0), max_tilt=20.0):
     """`(vertical, confidence 0-1)` of the scene; returns `up` and 0 if no result.
 
-    ``find(up)`` zwraca powierzchnie z ``walls.find_surfaces`` dla danego pionu.
+    ``find(up)`` returns the surfaces of ``walls.find_surfaces`` for the given vertical.
     After correcting the vertical, they are searched again, as heavily tilted ones
     could have been skipped the first time.
     """

@@ -292,8 +292,10 @@ def add_test_cones(scene, s, count=9, max_error=0.6, min_length=30):
     coll = cones_collection(scene)
     for ob in _old_cones(scene, coll):
         remove_scene_object(scene, ob)
-    mat = bpy.data.materials.get(TEST_CONES_NAME) or bpy.data.materials.new(TEST_CONES_NAME)
-    mat.diffuse_color = (1.0, 0.25, 0.0, 1.0)
+    mat = bpy.data.materials.get(TEST_CONES_NAME)
+    if mat is None:  # the colour is set once, the user may change it
+        mat = bpy.data.materials.new(TEST_CONES_NAME)
+        mat.diffuse_color = (1.0, 0.25, 0.0, 1.0)
     for k, i in enumerate(chosen):
         size = 0.03 * float(depth[i])
         mesh = bpy.data.meshes.new("%s %d" % (TEST_CONES_NAME, k + 1))
@@ -491,14 +493,39 @@ def add_tracked_plane(scene, corners, normal, toward):
 COMPOSITING_NAME = "AutoTrack Over Footage"
 
 
+def _is_our_compositing(tree, in_this_scene):
+    """Tagged by us. An untagged one from an older version counts only if this scene already uses it."""
+    if tree.bl_idname != 'CompositorNodeTree' or not _is_local(tree):
+        return False
+    tag = tree.get(_TAG)
+    if tag is None:
+        return in_this_scene and tree.name == COMPOSITING_NAME
+    return tag == COMPOSITING_NAME and tree.get(_NAME_TAG) == tree.name
+
+
+def _compositing_group(scene):
+    """A group of ours that no other scene uses: this scene's one, else a spare one, else a new one."""
+    current = scene.compositing_node_group
+    foreign = [other.compositing_node_group for other in bpy.data.scenes if other != scene]
+    if current is not None:
+        if not _is_our_compositing(current, True):
+            current.use_fake_user = True  # the user's own compositing: keep it in the saved file
+        elif current not in foreign:
+            return current
+    for tree in bpy.data.node_groups:
+        # users == 0: no scene has it and it is not a node inside the user's compositing.
+        if tree.users == 0 and _is_our_compositing(tree, False):
+            return tree
+    return bpy.data.node_groups.new(COMPOSITING_NAME, 'CompositorNodeTree')
+
+
 def setup_compositing(scene, clip):
     """Compositor nodes that lay the render over the original footage, with the clip's lens distortion put
     back onto the render (Movie Distortion, Distort): the solved camera is a distortion-free pinhole, the
     footage is not, so without it rendered objects slide against the footage towards the frame's edges.
     Turns on Film > Transparent. Returns the node group."""
-    tree = bpy.data.node_groups.get(COMPOSITING_NAME)
-    if tree is None or tree.bl_idname != 'CompositorNodeTree':
-        tree = bpy.data.node_groups.new(COMPOSITING_NAME, 'CompositorNodeTree')
+    tree = _compositing_group(scene)
+    mark_ours(tree, COMPOSITING_NAME)
     tree.nodes.clear()
     if not any(item.item_type == 'SOCKET' and item.in_out == 'OUTPUT' for item in tree.interface.items_tree):
         tree.interface.new_socket(name="Image", in_out='OUTPUT', socket_type='NodeSocketColor')

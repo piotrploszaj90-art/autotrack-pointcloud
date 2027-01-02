@@ -41,6 +41,8 @@
     another wall stood a few metres behind them.
 33. No false beam under the ceiling in a passage that reaches the ceiling.
 34. With a second video selected, the panel no longer shows "Done" and the camera rating of the first one. It offers the big button for the new video, and choosing the first video again brings its result back.
+35. Rendering over the footage works in several scenes of one file. Setting it up in one scene used to put its video into the compositing of the other.
+36. Your own compositing stays in the file when rendering over the footage is set up, and a changed colour of the test cones is kept.
 
 ## 1.7.2
 

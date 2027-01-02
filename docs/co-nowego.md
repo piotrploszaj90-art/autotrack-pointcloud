@@ -37,6 +37,8 @@
 32. **Pokój w kształcie U** — wewnętrzne ściany są ścianami. Wcześniej dodatek brał je za szafę lub drzwi, bo kilka metrów za nimi stała inna ściana.
 33. **Przejścia aż do sufitu** — pod sufitem nie powstaje już fałszywa belka.
 34. **Drugi film w tej samej scenie** — po wybraniu innego filmu panel nie pokazuje już „Gotowe” i oceny kamery z pierwszego, tylko duży przycisk dla nowego filmu. Po powrocie do pierwszego filmu jego wynik znów jest widoczny.
+35. **Render na tle filmu w kilku scenach** — ustawienie go w jednej scenie nie podmienia już filmu w drugiej.
+36. **Własna kompozycja i kolor stożków** — dodatek zostawia w pliku kompozycję użytkownika i nie zmienia koloru, który użytkownik nadał stożkom próbnym.
 
 # Co nowego w wersji 1.7.2
 

@@ -464,9 +464,9 @@ class Pipeline(SolveMixin, DensifyMixin):
             q_frames = [c.frame + self.clip.frame_start - 1 for c in cams]
             q_err = [c.average_error for c in cams]
             seen = np.zeros(max([c.frame for c in cams] + [0]) + 2, np.int64)
-            for tr in self.tobj.tracks:
-                if tr.has_bundle:
-                    fr, _, enabled = marker_arrays(tr)
+            for track in self.tobj.tracks:
+                if track.has_bundle:
+                    fr, _, enabled = marker_arrays(track)
                     fr = fr[enabled]
                     fr = fr[(fr >= 0) & (fr < len(seen))]
                     np.add.at(seen, fr, 1)

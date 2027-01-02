@@ -17,6 +17,10 @@
 13. **Export into a folder without write access** — one message asks for another folder before anything is exported, instead of a "disk may be full" error for every file.
 14. **Model install messages** — a folder without write access or a full disk is now named as the cause, instead of the advice to check the internet connection.
 
+## 1.7.2
+
+1. **Solving without COLMAP works again** — with Blender's built-in tracker, versions 1.7.0 and 1.7.1 stopped with an error right after the solve, so no camera and no point cloud appeared. If you do not use COLMAP, please update.
+
 ## 1.7.1
 
 1. **False walls removed** — false walls standing in front of the camera are removed.
